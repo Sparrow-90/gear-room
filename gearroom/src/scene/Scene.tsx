@@ -169,7 +169,11 @@ export function Scene() {
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
 
   return (
-    <div className="scene">
+    <div
+      className="scene"
+      role="region"
+      aria-label="Widok 3D magazynu: regały i sprzęt. Pełna lista sprzętu dostępna z klawiatury w zakładce LISTA."
+    >
       <Canvas
         orthographic
         shadows
