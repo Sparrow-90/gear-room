@@ -6,7 +6,11 @@ export function hasWebGL(search: string = typeof location === 'undefined' ? '' :
   if (search.includes('nowebgl')) return false;
   try {
     const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    if (!gl) return false;
+    // Browsers cap live WebGL contexts; free the probe instead of waiting for GC.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }

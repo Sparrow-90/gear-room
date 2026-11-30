@@ -24,4 +24,13 @@ describe('hasWebGL', () => {
     });
     expect(hasWebGL('')).toBe(false);
   });
+
+  it('releases the probe context after a successful check', () => {
+    const loseContext = vi.fn();
+    const getExtension = vi.fn(() => ({ loseContext }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension } as never);
+    expect(hasWebGL('')).toBe(true);
+    expect(getExtension).toHaveBeenCalledWith('WEBGL_lose_context');
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
 });
