@@ -15,7 +15,7 @@ describe('uuid', () => {
 
   it('falls back to getRandomValues outside a secure context (no randomUUID)', () => {
     const real = globalThis.crypto;
-    vi.stubGlobal('crypto', { getRandomValues: <T extends ArrayBufferView>(a: T) => real.getRandomValues(a) });
+    vi.stubGlobal('crypto', { getRandomValues: real.getRandomValues.bind(real) });
     const a = uuid();
     const b = uuid();
     expect(a).toMatch(V4);

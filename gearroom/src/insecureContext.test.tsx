@@ -9,7 +9,7 @@ describe('without crypto.randomUUID (insecure context)', () => {
     localStorage.clear();
     useGearStore.setState(useGearStore.getInitialState());
     const real = globalThis.crypto;
-    vi.stubGlobal('crypto', { getRandomValues: <T extends ArrayBufferView>(a: T) => real.getRandomValues(a) });
+    vi.stubGlobal('crypto', { getRandomValues: real.getRandomValues.bind(real) });
   });
   afterEach(() => vi.unstubAllGlobals());
 
