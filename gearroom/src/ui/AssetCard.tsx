@@ -201,7 +201,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
             <button
               type="button"
               className="btn btn--primary"
-              disabled={busy}
+              disabled={busy || !report.trim()}
               onClick={() => run('Zgłoszenie wysłane.', () => store().reportIssue(assetId, report, opId))}
             >
               Wyślij zgłoszenie

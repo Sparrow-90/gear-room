@@ -136,4 +136,25 @@ describe('rules', () => {
     ok(checkout(seed, 'GR-0001', ctx('u-member', 'op-4')));
     expect(JSON.stringify(seed)).toBe(seedBefore);
   });
+  it.each(['', '   '])('zwrot NEEDS_ATTENTION z pustą notatką (%j) używa domyślnego opisu', (note) => {
+    const s = ok(returnAsset(checkedOut(), 'GR-0001', { condition: 'NEEDS_ATTENTION', note }, ctx('u-member', 'op-2')));
+    expect(openIssue(s, 'GR-0001')?.description).toBe('Zgłoszono przy zwrocie');
+  });
+
+  it('zwrot z pustą notatką przy otwartym zgłoszeniu nie zapisuje note w payloadzie', () => {
+    let s = ok(reportIssue(checkedOut(), 'GR-0001', 'rysa', ctx('u-member', 'op-2')));
+    s = ok(returnAsset(s, 'GR-0001', { condition: 'NEEDS_ATTENTION', note: '   ' }, ctx('u-member', 'op-3')));
+    expect(s.events.at(-1)?.payload).not.toHaveProperty('note');
+  });
+
+  it('zwrot przycina notatkę', () => {
+    const s = ok(returnAsset(checkedOut(), 'GR-0001', { condition: 'NEEDS_ATTENTION', note: '  luz  ' }, ctx('u-member', 'op-2')));
+    expect(openIssue(s, 'GR-0001')?.description).toBe('luz');
+  });
+
+  it.each(['', '  '])('zgłoszenie z pustym opisem (%j) dostaje domyślny opis, bez nowego błędu', (description) => {
+    const s = ok(reportIssue(createSeed(), 'GR-0001', description, ctx('u-member', 'op-1')));
+    expect(openIssue(s, 'GR-0001')?.description).toBe('Zgłoszono usterkę');
+    expect(s.events.at(-1)?.payload).toMatchObject({ description: 'Zgłoszono usterkę' });
+  });
 });

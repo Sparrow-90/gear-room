@@ -59,15 +59,16 @@ export function returnAsset(
   const slotId = opts.slotId ?? asset.homeSlotId;
   if (slotId !== asset.homeSlotId && !admin) return fail('SLOT_CHANGE_REQUIRES_ADMIN');
 
+  const note = opts.note?.trim();
   const existing = openIssue(s, assetId);
   const createIssue = opts.condition === 'NEEDS_ATTENTION' && !existing;
   const issues = createIssue
-    ? [...s.issues, { id: ctx.newId(), assetId, reporterId: ctx.actorId, description: opts.note ?? 'Zgłoszono przy zwrocie', status: 'OPEN' as const, createdAt: ctx.now }]
+    ? [...s.issues, { id: ctx.newId(), assetId, reporterId: ctx.actorId, description: note || 'Zgłoszono przy zwrocie', status: 'OPEN' as const, createdAt: ctx.now }]
     : s.issues;
   const needsAttention = opts.condition === 'NEEDS_ATTENTION' || !!existing;
   const payload: Record<string, unknown> = { condition: opts.condition, slotId };
   if (loan.borrowerId !== ctx.actorId) payload.onBehalfOf = loan.borrowerId;
-  if (opts.condition === 'NEEDS_ATTENTION' && existing && opts.note) payload.note = opts.note;
+  if (opts.condition === 'NEEDS_ATTENTION' && existing && note) payload.note = note;
 
   return {
     ok: true,
@@ -81,8 +82,9 @@ export function returnAsset(
   };
 }
 
-export function reportIssue(s: GearState, assetId: string, description: string, ctx: OpContext): RuleResult {
+export function reportIssue(s: GearState, assetId: string, rawDescription: string, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
+  const description = rawDescription.trim() || 'Zgłoszono usterkę';
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
   if (openIssue(s, assetId)) return fail('ISSUE_ALREADY_OPEN');

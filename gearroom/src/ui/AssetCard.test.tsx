@@ -104,4 +104,15 @@ describe('AssetCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+  it('disables sending an issue report while the description is blank', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
+    const send = screen.getByRole('button', { name: 'Wyślij zgłoszenie' });
+    expect(send).toBeDisabled();
+    await user.type(screen.getByLabelText('Opis usterki'), '   ');
+    expect(send).toBeDisabled();
+    await user.type(screen.getByLabelText('Opis usterki'), 'Luz');
+    expect(send).toBeEnabled();
+  });
 });
