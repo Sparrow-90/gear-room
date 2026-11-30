@@ -14,6 +14,12 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
   return <OpenSheet onClose={onClose} title={title}>{children}</OpenSheet>;
 }
 
+/** Escape inside a form field belongs to the field; closing the sheet there would discard the form. */
+function isEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.matches('input, textarea, select') || target.isContentEditable;
+}
+
 function OpenSheet({ onClose, title, children }: Omit<BottomSheetProps, 'open'>) {
   const [expanded, setExpanded] = useState(true);
   const titleId = useId();
@@ -21,7 +27,8 @@ function OpenSheet({ onClose, title, children }: Omit<BottomSheetProps, 'open'>)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+      if (e.key !== 'Escape' || e.defaultPrevented || isEditable(e.target)) return;
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

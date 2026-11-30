@@ -16,10 +16,10 @@ export function ListView() {
           <tr>
             <th>KOD</th>
             <th>NAZWA</th>
-            <th>KATEGORIA</th>
+            <th className="list-table__opt">KATEGORIA</th>
             <th>SLOT</th>
             <th>STATUS</th>
-            <th>TRZYMA</th>
+            <th className="list-table__opt">TRZYMA</th>
           </tr>
         </thead>
         <tbody>
@@ -37,11 +37,11 @@ export function ListView() {
                 }}
               >
                 <td>{a.assetCode}</td>
-                <td>{a.name}</td>
-                <td>{CATEGORY_LABEL[a.category]}</td>
+                <td className="list-table__name">{a.name}</td>
+                <td className="list-table__opt">{CATEGORY_LABEL[a.category]}</td>
                 <td>{v?.homeSlot.label ?? '—'}</td>
                 <td><StatusBadge status={a.status} /></td>
-                <td>{v?.borrower?.name ?? '—'}</td>
+                <td className="list-table__opt">{v?.borrower?.name ?? '—'}</td>
               </tr>
             );
           })}

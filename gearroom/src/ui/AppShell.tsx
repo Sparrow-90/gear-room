@@ -20,12 +20,22 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const select = useGearStore((s) => s.select);
 
   return (
-    <div className="app-shell" data-sheet-open={isMobile && selection != null}>
+    <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
       <div className="app-shell__body">
         <main className="app-shell__main">
-          {view === 'explore' && scene}
+          {/* The scene stays mounted outside EXPLORE: unmounting the Canvas tears down drei <Html>
+              roots mid-render (React error + removeChild crash) and would also lose the camera. */}
+          {scene != null && (
+            <div
+              className="app-shell__scene"
+              style={view === 'explore' ? undefined : { visibility: 'hidden' }}
+              inert={view !== 'explore'}
+            >
+              {scene}
+            </div>
+          )}
           {view === 'list' && <ListView />}
           {view === 'activity' && <ActivityLog />}
         </main>

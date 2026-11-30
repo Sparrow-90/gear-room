@@ -42,4 +42,20 @@ describe('BottomSheet', () => {
     expect(screen.getByRole('button', { name: 'Rozwiń panel' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('Treść karty')).not.toBeVisible();
   });
+
+  const fields = {
+    textarea: () => <textarea aria-label="Pole" />,
+    input: () => <input aria-label="Pole" />,
+    select: () => <select aria-label="Pole"><option>A</option></select>,
+  };
+
+  it.each(Object.keys(fields) as (keyof typeof fields)[])('ignores Escape pressed inside a %s', async (tag) => {
+    const Field = fields[tag];
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<BottomSheet open onClose={onClose} title="Sony FX3"><Field /></BottomSheet>);
+    screen.getByLabelText('Pole').focus();
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

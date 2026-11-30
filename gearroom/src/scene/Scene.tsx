@@ -170,7 +170,7 @@ export function Scene() {
         frameloop="demand"
         flat
         dpr={[1, 2]}
-        camera={{ ...DEFAULT_CAMERA, near: 0.1, far: 100 }}
+        camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
         onPointerMissed={() => select(null)}
       >
         <color attach="background" args={[COLORS.bg]} />

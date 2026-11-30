@@ -41,4 +41,17 @@ describe('AppShell layout', () => {
     expect(useGearStore.getState().selection).toBeNull();
     expect(screen.queryByRole('region', { name: 'Sony FX3' })).not.toBeInTheDocument();
   });
+
+  it('keeps the scene mounted but hidden outside EXPLORE (no Canvas teardown on tab switch)', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    expect(screen.getByTestId('scene')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'LISTA' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    expect(screen.getByTestId('scene')).not.toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'EXPLORE' }));
+    expect(screen.getByTestId('scene')).toBeVisible();
+  });
 });

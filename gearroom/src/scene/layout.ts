@@ -46,5 +46,18 @@ export const MODEL_BOUNDS = {
   microphone: [0.52, 0.12, 0.14],
 } as const satisfies Record<string, readonly [number, number, number]>;
 
-/** Start ("default") view of the isometric orthographic camera; it orbits the room origin. */
-export const DEFAULT_CAMERA = { position: [10, 10, 10] as [number, number, number], zoom: 70 };
+/** Camera offset from its orbit target in the default (isometric) view. */
+const DEFAULT_OFFSET: [number, number, number] = [10, 10, 10];
+/** The default view frames the seed shelf F-A (x -1, z -2.6) at mid-height, with the room around it. */
+const DEFAULT_TARGET: [number, number, number] = [-1, SHELF.height / 2, -2.6];
+
+/**
+ * Start ("default") view of the isometric orthographic camera. At zoom 120 the shelf takes roughly
+ * 40% of a 900 px tall viewport while the walls and floor around it stay visible.
+ */
+export const DEFAULT_CAMERA = {
+  target: DEFAULT_TARGET,
+  position: DEFAULT_TARGET.map((v, i) => v + DEFAULT_OFFSET[i]) as [number, number, number],
+  offset: DEFAULT_OFFSET,
+  zoom: 120,
+};

@@ -3,14 +3,17 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
 import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
+import { MOBILE_QUERY } from '../ui/useMediaQuery';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
 
 /** Azimuth of the default camera position, seen from above (π/4 for [10, 10, 10]). */
-const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA.position[0], DEFAULT_CAMERA.position[2]);
+const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA.offset[0], DEFAULT_CAMERA.offset[2]);
 const TILT = Math.PI / 3.3;
 const MIN_ZOOM = 40;
 const MAX_ZOOM = 200;
-const FOCUS_ZOOM = 120;
+const FOCUS_ZOOM = 160;
+/** Expanded bottom-sheet height in EXPLORE on mobile, as a share of the viewport (AppShell.css). */
+const MOBILE_SHEET_SHARE = 0.5;
 const TWEEN_SECONDS = 0.6;
 
 export interface CameraRigHandle {
@@ -31,8 +34,15 @@ interface Tween {
 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const matches = (query: string) => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches;
+const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
+
+/**
+ * Pixels the focused point should sit above the canvas centre. On mobile the bottom sheet covers the
+ * lower MOBILE_SHEET_SHARE of the viewport; the centre of what stays visible is a quarter of the
+ * viewport height above the canvas centre (independent of the top bar height).
+ */
+const focusLiftPx = () => (matches(MOBILE_QUERY) ? (window.innerHeight * MOBILE_SHEET_SHARE) / 2 : 0);
 
 /** World position of an asset's home slot (for CHECKED_OUT assets this is where the marker sits). */
 function homeSlotTarget(assetId: string): Vector3 | null {
@@ -70,7 +80,7 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       if (!c) return;
       const camera = get().camera as OrthographicCamera;
       tween.current = null;
-      c.target.set(0, 0, 0);
+      c.target.set(...DEFAULT_CAMERA.target);
       camera.position.set(...DEFAULT_CAMERA.position);
       applyZoom(camera, DEFAULT_CAMERA.zoom);
       c.update();
@@ -95,7 +105,11 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
         if (!target) return;
         const camera = get().camera as OrthographicCamera;
         const toZoom = clamp(Math.max(camera.zoom, FOCUS_ZOOM), MIN_ZOOM, MAX_ZOOM);
-        if (prefersReducedMotion()) {
+        const lift = focusLiftPx();
+        // Moving the target down the screen by `lift` px shows the asset that far above the centre.
+        if (lift) target.add(new Vector3(0, -1, 0).applyQuaternion(camera.quaternion).multiplyScalar(lift / toZoom));
+        // Jump while the scene is hidden (another tab is open): no frames are spent on an unseen tween.
+        if (prefersReducedMotion() || state.view !== 'explore') {
           tween.current = null;
           moveTargetTo(c, camera, target);
           applyZoom(camera, toZoom);
@@ -136,6 +150,7 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
     <OrbitControls
       ref={controls}
       makeDefault
+      target={DEFAULT_CAMERA.target}
       enableRotate
       enablePan
       enableZoom
