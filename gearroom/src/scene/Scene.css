@@ -1,0 +1,14 @@
+.scene { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+.scene-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--panel);
+  border: var(--line);
+  padding: 3px 6px;
+  pointer-events: none;
+  user-select: none;
+}
+.scene-label--attention { background: var(--accent); color: var(--accent-ink); }
