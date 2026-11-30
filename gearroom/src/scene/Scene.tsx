@@ -115,16 +115,21 @@ function InvalidateOnStore() {
   return null;
 }
 
-/** Contact shadows are baked once; the key re-bakes them when the models on the shelves change. */
+/** Stable reference: drei's ContactShadows re-allocates its two render targets whenever `scale` changes identity. */
+const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
+
+/**
+ * Contact shadows bake one frame per render (drei resets its frame counter on every render), so
+ * subscribing to the assets re-bakes them once when models on the shelves change, without remounting
+ * (a remount leaked the old render targets).
+ */
 function StaticContactShadows() {
-  const assets = useGearStore((s) => s.data.assets);
-  const key = assets.map((a) => `${a.id}:${a.status}:${a.homeSlotId}`).join('|');
+  useGearStore((s) => s.data.assets);
   return (
     <ContactShadows
-      key={key}
       frames={1}
       position={[0, 0.002, 0]}
-      scale={[ROOM.width, ROOM.depth]}
+      scale={SHADOW_SCALE}
       resolution={512}
       blur={2.2}
       far={2.5}
