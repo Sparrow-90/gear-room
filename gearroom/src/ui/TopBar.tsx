@@ -7,7 +7,7 @@ const TABS: { view: View; label: string }[] = [
   { view: 'activity', label: 'AKTYWNOŚĆ' },
 ];
 
-export function TopBar() {
+export function TopBar({ showExplore = true }: { showExplore?: boolean }) {
   const view = useGearStore((s) => s.view);
   const setView = useGearStore((s) => s.setView);
   const users = useGearStore((s) => s.data.users);
@@ -19,7 +19,7 @@ export function TopBar() {
     <header className="topbar">
       <div className="topbar__cell topbar__logo">gearroom.</div>
       <nav className="topbar__tabs" aria-label="Widoki">
-        {TABS.map((t) => (
+        {TABS.filter((t) => showExplore || t.view !== 'explore').map((t) => (
           <button
             key={t.view}
             type="button"

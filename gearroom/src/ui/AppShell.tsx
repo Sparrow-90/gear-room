@@ -6,21 +6,17 @@ import { SidePanel } from './SidePanel';
 import { TopBar } from './TopBar';
 import './AppShell.css';
 
-export function AppShell({ scene }: { scene: ReactNode }) {
+/** `scene={null}` means the 3D view is unavailable: the EXPLORE tab is hidden and `notice` explains why. */
+export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string }) {
   const view = useGearStore((s) => s.view);
 
   return (
     <div className="app-shell">
-      <TopBar />
+      <TopBar showExplore={scene != null} />
+      {notice && <p className="app-shell__notice" role="status">{notice}</p>}
       <div className="app-shell__body">
         <main className="app-shell__main">
-          {view === 'explore' &&
-            (scene ?? (
-              <div className="scene-placeholder">
-                <h2>Widok 3D — wkrótce</h2>
-                <p>Na razie użyj widoku LISTA.</p>
-              </div>
-            ))}
+          {view === 'explore' && scene}
           {view === 'list' && <ListView />}
           {view === 'activity' && <ActivityLog />}
         </main>

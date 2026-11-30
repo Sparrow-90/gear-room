@@ -45,3 +45,6 @@ export const MODEL_BOUNDS = {
   lens: [0.22, 0.32, 0.22],
   microphone: [0.52, 0.12, 0.14],
 } as const satisfies Record<string, readonly [number, number, number]>;
+
+/** Start ("default") view of the isometric orthographic camera; it orbits the room origin. */
+export const DEFAULT_CAMERA = { position: [10, 10, 10] as [number, number, number], zoom: 70 };

@@ -1,15 +1,17 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
+import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
-import { COLORS, degToRad, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
+import { COLORS, DEFAULT_CAMERA, degToRad, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
 import { CameraModel } from './models/CameraModel';
 import { LensModel } from './models/LensModel';
 import { MicModel } from './models/MicModel';
 import { Room } from './Room';
+import { SceneControls } from './SceneControls';
 import { Shelf } from './Shelf';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
@@ -157,6 +159,7 @@ function World() {
 
 export function Scene() {
   const select = useGearStore((s) => s.select);
+  const rig = useRef<CameraRigHandle>(null);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
 
   return (
@@ -167,7 +170,7 @@ export function Scene() {
         frameloop="demand"
         flat
         dpr={[1, 2]}
-        camera={{ position: [10, 10, 10], zoom: 70, near: 0.1, far: 100 }}
+        camera={{ ...DEFAULT_CAMERA, near: 0.1, far: 100 }}
         onPointerMissed={() => select(null)}
       >
         <color attach="background" args={[COLORS.bg]} />
@@ -188,7 +191,9 @@ export function Scene() {
         <StaticContactShadows />
         <InvalidateOnStore />
         <World />
+        <CameraRig ref={rig} />
       </Canvas>
+      <SceneControls rig={rig} />
     </div>
   );
 }
