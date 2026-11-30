@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { selectAssetView } from '../domain/selectors';
+import { uuid } from '../lib/uuid';
 import type { ActivityEvent, EventAction, ReturnCondition } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
@@ -35,7 +36,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const [note, setNote] = useState('');
   const [slotId, setSlotId] = useState('');
   const [report, setReport] = useState('');
-  const [resolveOp, setResolveOp] = useState(() => crypto.randomUUID());
+  const [resolveOp, setResolveOp] = useState(uuid);
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
@@ -54,7 +55,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const open = (m: Mode) => {
     store().clearError();
     setSuccess(null);
-    setOpId(crypto.randomUUID());
+    setOpId(uuid());
     setMode(m);
     if (m === 'return') {
       setCondition('OK');
@@ -113,7 +114,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
                   store().clearError();
                   setSuccess(null);
                   run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
-                  setResolveOp(crypto.randomUUID());
+                  setResolveOp(uuid());
                 }}
               >
                 Zamknij zgłoszenie

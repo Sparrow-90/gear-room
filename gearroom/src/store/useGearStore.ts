@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { checkout, reportIssue, resolveIssue, returnAsset } from '../domain/rules';
 import { createSeed } from '../domain/seed';
+import { uuid } from '../lib/uuid';
 import type { GearState, OpContext, ReturnCondition, RuleError, RuleResult } from '../domain/types';
 
 export type View = 'explore' | 'list' | 'activity';
@@ -64,8 +65,8 @@ export const useGearStore = create<GearStore>()(
         const ctx: OpContext = {
           actorId: currentUserId,
           now: new Date().toISOString(),
-          operationId: operationId ?? crypto.randomUUID(),
-          newId: () => crypto.randomUUID(),
+          operationId: operationId ?? uuid(),
+          newId: uuid,
         };
         const res = op(ctx, data);
         if (res.ok) {
