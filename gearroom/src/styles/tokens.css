@@ -1,0 +1,11 @@
+:root {
+  --bg: #d3d5d0;
+  --panel: #e4e5e1;
+  --ink: #0e0e0e;
+  --accent: #e8743b;
+  --accent-ink: #0e0e0e;
+  --muted: #6b6e69;
+  --line: 1px solid #000;
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
