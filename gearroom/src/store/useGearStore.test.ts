@@ -50,4 +50,15 @@ describe('useGearStore', () => {
     await useGearStore.persist.rehydrate();
     expect(useGearStore.getState().data.assets.length).toBe(3);
   });
+  it('select i focusAsset czyszczą lastError z poprzedniej karty', () => {
+    const id = first().id;
+    useGearStore.getState().checkoutAsset(id);
+    useGearStore.getState().checkoutAsset(id);
+    expect(useGearStore.getState().lastError).toBe('NOT_AVAILABLE');
+    useGearStore.getState().select({ kind: 'asset', id: 'GR-0002' });
+    expect(useGearStore.getState().lastError).toBeNull();
+    useGearStore.getState().checkoutAsset(id);
+    useGearStore.getState().focusAsset('GR-0002');
+    expect(useGearStore.getState().lastError).toBeNull();
+  });
 });

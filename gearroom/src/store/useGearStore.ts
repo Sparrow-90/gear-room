@@ -89,12 +89,14 @@ export const useGearStore = create<GearStore>()(
         reportIssue: (assetId, description, operationId) =>
           run((ctx, d) => reportIssue(d, assetId, description, ctx), operationId),
         resolveIssue: (issueId, operationId) => run((ctx, d) => resolveIssue(d, issueId, ctx), operationId),
-        select: (selection) => set({ selection }),
+        // A rule error belongs to the card it happened on; drop it when the selection changes.
+        select: (selection) => set({ selection, lastError: null }),
         setView: (view) => set({ view }),
         setCurrentUser: (currentUserId) => set({ currentUserId }),
         focusAsset: (assetId) =>
           set((s) => ({
             selection: { kind: 'asset', id: assetId },
+            lastError: null,
             focus: { assetId, nonce: (s.focus?.nonce ?? 0) + 1 },
           })),
         clearError: () => set({ lastError: null }),
