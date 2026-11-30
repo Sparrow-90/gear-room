@@ -25,7 +25,8 @@ interface Tween {
   toTarget: Vector3;
   fromZoom: number;
   toZoom: number;
-  elapsed: number;
+  /** performance.now() at start: R3F's clock does not tick while a demand-rendered canvas is idle. */
+  startedAt: number;
 }
 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
@@ -100,24 +101,24 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
           applyZoom(camera, toZoom);
           c.update();
         } else {
-          tween.current = { fromTarget: c.target.clone(), toTarget: target, fromZoom: camera.zoom, toZoom, elapsed: 0 };
+          tween.current = { fromTarget: c.target.clone(), toTarget: target, fromZoom: camera.zoom, toZoom, startedAt: performance.now() };
         }
         get().invalidate();
       }),
     [get],
   );
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const c = controls.current;
     const tw = tween.current;
     if (!c || !tw) return;
     const camera = state.camera as OrthographicCamera;
-    tw.elapsed = Math.min(TWEEN_SECONDS, tw.elapsed + delta);
-    const k = easeOutCubic(tw.elapsed / TWEEN_SECONDS);
+    const t = Math.min(1, (performance.now() - tw.startedAt) / 1000 / TWEEN_SECONDS);
+    const k = easeOutCubic(t);
     moveTargetTo(c, camera, tw.fromTarget.clone().lerp(tw.toTarget, k));
     applyZoom(camera, tw.fromZoom + (tw.toZoom - tw.fromZoom) * k);
     c.update();
-    if (tw.elapsed >= TWEEN_SECONDS) tween.current = null;
+    if (t >= 1) tween.current = null;
     else state.invalidate();
   });
 

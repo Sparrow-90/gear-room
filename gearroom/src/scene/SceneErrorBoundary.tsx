@@ -8,7 +8,8 @@ export class SceneErrorBoundary extends Component<{ onError: () => void; childre
     return { failed: true };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error: unknown) {
+    console.error('3D scene failed, falling back to the list view.', error);
     this.props.onError();
   }
 

@@ -7,8 +7,9 @@ const TABS: { view: View; label: string }[] = [
   { view: 'activity', label: 'AKTYWNOŚĆ' },
 ];
 
-export function TopBar({ showExplore = true }: { showExplore?: boolean }) {
-  const view = useGearStore((s) => s.view);
+export function TopBar({ showExplore = true, view: shownView }: { showExplore?: boolean; view?: View }) {
+  const storedView = useGearStore((s) => s.view);
+  const view = shownView ?? storedView;
   const setView = useGearStore((s) => s.setView);
   const users = useGearStore((s) => s.data.users);
   const currentUserId = useGearStore((s) => s.currentUserId);
