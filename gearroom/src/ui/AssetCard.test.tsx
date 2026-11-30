@@ -131,4 +131,20 @@ describe('AssetCard', () => {
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getAllByText(formatTime(at)).length).toBe(2); // SINCE + recent events
   });
+  it('moves focus into each flow and to the status message after success', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent('Pobranie zapisane.');
+    expect(screen.getByRole('status')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
+    expect(screen.getByLabelText('Bez uwag')).toHaveFocus();
+    unmount();
+
+    render(<AssetCard assetId="GR-0002" />);
+    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
+    expect(screen.getByLabelText('Opis usterki')).toHaveFocus();
+  });
 });

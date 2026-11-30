@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { selectAssetView } from '../domain/selectors';
 import { uuid } from '../lib/uuid';
 import type { ActivityEvent, EventAction, ReturnCondition } from '../domain/types';
@@ -36,6 +36,17 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const [slotId, setSlotId] = useState('');
   const [report, setReport] = useState('');
   const [resolveOp, setResolveOp] = useState(uuid);
+  // The button that opened a flow unmounts with the mode change; keep keyboard focus in the card.
+  const flowStart = useRef<HTMLElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (mode !== 'idle') flowStart.current?.focus();
+  }, [mode]);
+
+  useEffect(() => {
+    if (success) statusRef.current?.focus();
+  }, [success]);
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
@@ -99,7 +110,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
 
       <div className="asset-card__actions">
         {lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
-        {success && <p role="status" aria-live="polite" className="asset-card__success">{success}</p>}
+        {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
         {issue && (
           <div className="asset-card__issue">
@@ -141,6 +152,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
         {mode === 'checkout' && (
           <div className="asset-card__confirm">
             <button
+              ref={(el) => { flowStart.current = el; }}
               type="button"
               className="btn btn--primary"
               disabled={busy}
@@ -156,7 +168,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           <div className="asset-card__confirm">
             <fieldset className="asset-card__field">
               <legend>Stan sprzętu</legend>
-              <label><input type="radio" name="condition" checked={condition === 'OK'} onChange={() => setCondition('OK')} /> Bez uwag</label>
+              <label><input ref={(el) => { flowStart.current = el; }} type="radio" name="condition" checked={condition === 'OK'} onChange={() => setCondition('OK')} /> Bez uwag</label>
               <label><input type="radio" name="condition" checked={condition === 'NEEDS_ATTENTION'} onChange={() => setCondition('NEEDS_ATTENTION')} /> Wymaga uwagi</label>
             </fieldset>
             {condition === 'NEEDS_ATTENTION' && (
@@ -201,7 +213,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           <div className="asset-card__confirm">
             <label className="asset-card__field">
               Opis usterki
-              <textarea value={report} onChange={(e) => setReport(e.target.value)} rows={3} />
+              <textarea ref={(el) => { flowStart.current = el; }} value={report} onChange={(e) => setReport(e.target.value)} rows={3} />
             </label>
             <button
               type="button"
