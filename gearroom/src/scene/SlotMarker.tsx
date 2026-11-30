@@ -1,6 +1,6 @@
 import { Html, Line, useCursor } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Highlight } from './Highlight';
 import { COLORS } from './layout';
 
@@ -34,6 +34,7 @@ export function SlotMarker({ position, rotationY, size, variant, label, selected
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
   const showGhost = variant === 'checkedOut' || hovered;
+  const edges = useMemo(() => boxEdges(size), [size]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
@@ -48,7 +49,7 @@ export function SlotMarker({ position, rotationY, size, variant, label, selected
       </mesh>
       {showGhost && (
         <Line
-          points={boxEdges(size)}
+          points={edges}
           segments
           dashed
           dashSize={0.03}

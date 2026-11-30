@@ -1,6 +1,6 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
-import { Canvas, type ThreeEvent } from '@react-three/fiber';
-import { useState, type ReactNode } from 'react';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useState, type ReactNode } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
@@ -96,9 +96,36 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
       size={checkedOut ? MODEL_BOUNDS[asset.category] : EMPTY_SLOT}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
-      selected={slotSelected}
+      selected={slotSelected || assetSelected}
       labelVisible={slotSelected || assetSelected}
       onSelect={pick(select, { kind: 'slot', id: slot.id })}
+    />
+  );
+}
+
+/** frameloop="demand": repaint whenever store data or selection changes. */
+function InvalidateOnStore() {
+  const invalidate = useThree((s) => s.invalidate);
+  const data = useGearStore((s) => s.data);
+  const selection = useGearStore((s) => s.selection);
+  useEffect(() => invalidate(), [invalidate, data, selection]);
+  return null;
+}
+
+/** Contact shadows are baked once; the key re-bakes them when the models on the shelves change. */
+function StaticContactShadows() {
+  const assets = useGearStore((s) => s.data.assets);
+  const key = assets.map((a) => `${a.id}:${a.status}:${a.homeSlotId}`).join('|');
+  return (
+    <ContactShadows
+      key={key}
+      frames={1}
+      position={[0, 0.002, 0]}
+      scale={[ROOM.width, ROOM.depth]}
+      resolution={512}
+      blur={2.2}
+      far={2.5}
+      opacity={0.35}
     />
   );
 }
@@ -137,6 +164,7 @@ export function Scene() {
       <Canvas
         orthographic
         shadows
+        frameloop="demand"
         flat
         dpr={[1, 2]}
         camera={{ position: [10, 10, 10], zoom: 70, near: 0.1, far: 100 }}
@@ -157,7 +185,8 @@ export function Scene() {
           shadow-camera-near={0.5}
           shadow-camera-far={30}
         />
-        <ContactShadows position={[0, 0.002, 0]} scale={[ROOM.width, ROOM.depth]} resolution={512} blur={2.2} far={2.5} opacity={0.35} />
+        <StaticContactShadows />
+        <InvalidateOnStore />
         <World />
       </Canvas>
     </div>
