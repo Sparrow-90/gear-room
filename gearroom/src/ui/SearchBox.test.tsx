@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchAssets } from '../domain/search';
 import { useGearStore } from '../store/useGearStore';
 import { SearchBox } from './SearchBox';
+import { TopBar } from './TopBar';
 
 beforeEach(() => {
   localStorage.clear();
@@ -55,5 +56,27 @@ describe('SearchBox', () => {
     expect(screen.getByRole('button', { name: /Sony FX3/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Poza' }));
     expect(screen.queryByRole('button', { name: /Sony FX3/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('SearchBox on mobile', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true, media: query, addEventListener() {}, removeEventListener() {},
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('drops the keyboard and closes the search cell after choosing a result', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    const toggle = screen.getByRole('button', { name: 'Szukaj' });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await user.type(screen.getByRole('searchbox'), 'fx3');
+    await user.click(screen.getByRole('button', { name: /Sony FX3/ }));
+    expect(useGearStore.getState().focus?.assetId).toBe('GR-0001');
+    expect(screen.getByRole('searchbox')).not.toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 });

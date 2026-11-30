@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { searchAssets } from '../domain/search';
+import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useGearStore } from '../store/useGearStore';
 import { StatusBadge } from './StatusBadge';
+import { useMediaQuery } from './useMediaQuery';
 
-export function SearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement | null> }) {
+export function SearchBox({ inputRef, onChoose }: {
+  inputRef?: RefObject<HTMLInputElement | null>;
+  /** Called after a result is chosen (TopBar collapses its mobile search cell). */
+  onChoose?: () => void;
+}) {
   const assets = useGearStore((s) => s.data.assets);
   const focusAsset = useGearStore((s) => s.focusAsset);
   const [query, setQuery] = useState('');
@@ -11,6 +17,7 @@ export function SearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement 
   const rootRef = useRef<HTMLDivElement>(null);
   const ownInputRef = useRef<HTMLInputElement>(null);
   const input = inputRef ?? ownInputRef;
+  const isMobile = useMediaQuery(MOBILE_QUERY);
 
   const results = query.trim() ? searchAssets(assets, query) : [];
   const showList = open && query.trim().length > 0;
@@ -29,7 +36,10 @@ export function SearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement 
     focusAsset(id);
     setQuery('');
     setOpen(false);
-    input.current?.focus();
+    // Desktop: stay in the box for the next search. Mobile: drop the on-screen keyboard.
+    if (isMobile) input.current?.blur();
+    else input.current?.focus();
+    onChoose?.();
   };
 
   return (

@@ -54,7 +54,7 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
           </button>
         ))}
       </nav>
-      <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} /></div>
+      <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       <label className="topbar__cell topbar__user">
         <span className="visually-hidden">Użytkownik</span>
         <select value={currentUserId} onChange={(e) => setCurrentUser(e.target.value)}>
