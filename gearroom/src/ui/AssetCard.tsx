@@ -4,6 +4,7 @@ import { uuid } from '../lib/uuid';
 import type { ActivityEvent, EventAction, ReturnCondition } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
+import { formatTime } from './formatTime';
 import { StatusBadge } from './StatusBadge';
 import './AssetCard.css';
 
@@ -15,8 +16,6 @@ const ACTION_LABEL: Record<EventAction, string> = {
   ISSUE_REPORTED: 'Zgłoszenie usterki',
   ISSUE_RESOLVED: 'Zamknięcie zgłoszenia',
 };
-
-const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 export function AssetCard({ assetId }: { assetId: string }) {
   return <AssetCardInner key={assetId} assetId={assetId} />;
@@ -93,7 +92,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
         <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
         <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
         <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
-        <div><dt>SINCE</dt><dd>{loan ? fmt(loan.checkedOutAt) : '—'}</dd></div>
+        <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
       </dl>
 
       <Barcode value={asset.assetCode} />
@@ -225,7 +224,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           <ul>
             {events.map((e) => (
               <li key={e.id}>
-                <span>{fmt(e.occurredAt)}</span>
+                <span>{formatTime(e.occurredAt)}</span>
                 <span>{ACTION_LABEL[e.action]}</span>
                 <span>{data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId}</span>
               </li>

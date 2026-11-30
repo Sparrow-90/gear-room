@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
+import { formatTime } from './formatTime';
 
 beforeEach(() => {
   localStorage.clear();
@@ -123,5 +124,11 @@ describe('AssetCard', () => {
     expect(screen.getByText('Zgłoszona usterka')).toBeInTheDocument();
     expect(screen.getByText(/Rysa na obudowie/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Zamknij zgłoszenie' })).not.toBeInTheDocument();
+  });
+  it('shows loan and event times in local time, like the activity log', () => {
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    const at = useGearStore.getState().data.loans.at(-1)!.checkedOutAt;
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getAllByText(formatTime(at)).length).toBe(2); // SINCE + recent events
   });
 });
