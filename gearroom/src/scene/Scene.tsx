@@ -100,7 +100,8 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
       label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
       selected={slotSelected || assetSelected}
       labelVisible={slotSelected || assetSelected}
-      onSelect={pick(select, { kind: 'slot', id: slot.id })}
+      // A checked-out item's outline stands for the item: open its card, not the slot.
+      onSelect={pick(select, checkedOut ? { kind: 'asset', id: asset.id } : { kind: 'slot', id: slot.id })}
     />
   );
 }

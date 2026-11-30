@@ -55,6 +55,11 @@ export function SidePanelContent() {
       <section>
         <h2>{slot?.label ?? 'Slot'}</h2>
         <p>{asset ? `Puste miejsce · przypisane: ${asset.name}` : 'Wolne miejsce'}</p>
+        {asset && (
+          <button type="button" className="btn" onClick={() => select({ kind: 'asset', id: asset.id })}>
+            Otwórz kartę
+          </button>
+        )}
       </section>
     );
   }
