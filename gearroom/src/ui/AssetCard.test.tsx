@@ -115,4 +115,13 @@ describe('AssetCard', () => {
     await user.type(screen.getByLabelText('Opis usterki'), 'Luz');
     expect(send).toBeEnabled();
   });
+  it('shows an issue reported during a loan', () => {
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(useGearStore.getState().reportIssue('GR-0001', 'Rysa na obudowie')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('Pobrany')).toBeInTheDocument();
+    expect(screen.getByText('Zgłoszona usterka')).toBeInTheDocument();
+    expect(screen.getByText(/Rysa na obudowie/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zamknij zgłoszenie' })).not.toBeInTheDocument();
+  });
 });

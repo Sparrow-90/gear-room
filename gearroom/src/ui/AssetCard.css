@@ -22,6 +22,8 @@
 .asset-card__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }
 .asset-card__success { margin: 0; color: var(--ink); font-weight: 700; }
 .asset-card__issue { margin: 0; }
+.asset-card__issue p { margin: 2px 0 0; }
+.asset-card__issue-label { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
 .btn { font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: var(--line); padding: 8px 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
 .btn--primary { background: var(--accent); color: var(--accent-ink); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }

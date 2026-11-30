@@ -102,9 +102,15 @@ function AssetCardInner({ assetId }: { assetId: string }) {
         {lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
         {success && <p role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
+        {issue && (
+          <div className="asset-card__issue">
+            <span className="asset-card__issue-label">Zgłoszona usterka</span>
+            <p>{issue.description}</p>
+          </div>
+        )}
         {asset.status === 'NEEDS_ATTENTION' && (
           <>
-            <p className="asset-card__issue">{issue ? issue.description : 'Wymaga uwagi.'}</p>
+            {!issue && <p className="asset-card__issue">Wymaga uwagi.</p>}
             {isAdmin && issue && (
               <button
                 type="button"
