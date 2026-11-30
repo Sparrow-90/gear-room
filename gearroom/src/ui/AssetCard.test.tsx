@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useGearStore } from '../store/useGearStore';
+import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ describe('AssetCard', () => {
 
   it('hides return for a non-borrower member', () => {
     useGearStore.getState().setCurrentUser('u-admin');
-    useGearStore.getState().checkoutAsset('GR-0001');
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     useGearStore.getState().setCurrentUser('u-member');
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.queryByRole('button', { name: 'Zwróć' })).not.toBeInTheDocument();
@@ -44,5 +44,64 @@ describe('AssetCard', () => {
     useGearStore.getState().setCurrentUser('u-admin');
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getByRole('button', { name: 'Zamknij zgłoszenie' })).toBeInTheDocument();
+  });
+
+  it('drops flow state when assetId changes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeInTheDocument();
+    rerender(<AssetCard assetId="GR-0002" />);
+    expect(screen.queryByRole('button', { name: 'Potwierdź pobranie' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
+  });
+
+  it('returns with a note and flags the asset; admin slot defaults to home', async () => {
+    const user = userEvent.setup();
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    const { unmount } = render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Wymaga uwagi'));
+    await user.type(screen.getByLabelText('Opis'), 'Zarysowany obiektyw');
+    await user.click(screen.getByRole('button', { name: 'Potwierdź zwrot' }));
+    expect(screen.getByText('Wymaga uwagi')).toBeInTheDocument();
+    expect(screen.getByText(/Zarysowany obiektyw/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Zwrot zapisany.');
+    unmount();
+
+    useGearStore.setState(useGearStore.getInitialState());
+    useGearStore.getState().setCurrentUser('u-admin');
+    expect(useGearStore.getState().checkoutAsset('GR-0002')).toBe(true);
+    render(<AssetCard assetId="GR-0002" />);
+    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
+    const select = screen.getByRole('combobox', { name: 'Slot' }) as HTMLSelectElement;
+    expect(select.value).toBe('A-2-2');
+    expect(select.options.length).toBe(9);
+  });
+
+  it('reports an issue and hides the report action', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
+    await user.type(screen.getByLabelText('Opis usterki'), 'Brak matrycy');
+    await user.click(screen.getByRole('button', { name: 'Wyślij zgłoszenie' }));
+    expect(screen.getByText('Wymaga uwagi')).toBeInTheDocument();
+    expect(screen.getByText(/Brak matrycy/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zgłoś usterkę' })).not.toBeInTheDocument();
+  });
+
+  it('shows a rule error in an alert and no success text', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().setCurrentUser('u-member');
+    });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

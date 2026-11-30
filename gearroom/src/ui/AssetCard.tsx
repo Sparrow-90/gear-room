@@ -18,6 +18,10 @@ const ACTION_LABEL: Record<EventAction, string> = {
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 export function AssetCard({ assetId }: { assetId: string }) {
+  return <AssetCardInner key={assetId} assetId={assetId} />;
+}
+
+function AssetCardInner({ assetId }: { assetId: string }) {
   const data = useGearStore((s) => s.data);
   const currentUserId = useGearStore((s) => s.currentUserId);
   const lastError = useGearStore((s) => s.lastError);
@@ -31,6 +35,7 @@ export function AssetCard({ assetId }: { assetId: string }) {
   const [note, setNote] = useState('');
   const [slotId, setSlotId] = useState('');
   const [report, setReport] = useState('');
+  const [resolveOp, setResolveOp] = useState(() => crypto.randomUUID());
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
@@ -57,6 +62,11 @@ export function AssetCard({ assetId }: { assetId: string }) {
       setSlotId(homeSlot.id);
     }
     if (m === 'report') setReport('');
+  };
+
+  const cancel = () => {
+    store().clearError();
+    setMode('idle');
   };
 
   const run = (message: string, action: () => boolean) => {
@@ -99,7 +109,12 @@ export function AssetCard({ assetId }: { assetId: string }) {
                 type="button"
                 className="btn btn--primary"
                 disabled={busy}
-                onClick={() => run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, crypto.randomUUID()))}
+                onClick={() => {
+                  store().clearError();
+                  setSuccess(null);
+                  run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
+                  setResolveOp(crypto.randomUUID());
+                }}
               >
                 Zamknij zgłoszenie
               </button>
@@ -127,7 +142,7 @@ export function AssetCard({ assetId }: { assetId: string }) {
             >
               Potwierdź pobranie
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setMode('idle')}>Anuluj</button>
+            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
           </div>
         )}
 
@@ -172,7 +187,7 @@ export function AssetCard({ assetId }: { assetId: string }) {
             >
               Potwierdź zwrot
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setMode('idle')}>Anuluj</button>
+            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
           </div>
         )}
 
@@ -190,7 +205,7 @@ export function AssetCard({ assetId }: { assetId: string }) {
             >
               Wyślij zgłoszenie
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setMode('idle')}>Anuluj</button>
+            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
           </div>
         )}
       </div>
