@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/** Mirrors the CSS breakpoint used in AppShell.css / BottomSheet.css. */
-export const MOBILE_QUERY = '(max-width: 760px)';
-
 const mql = (query: string) => (typeof window !== 'undefined' ? window.matchMedia?.(query) : undefined);
 
 /** Live `matchMedia` result; false where matchMedia is unavailable (jsdom, SSR). */

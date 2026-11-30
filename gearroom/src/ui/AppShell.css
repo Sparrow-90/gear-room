@@ -50,7 +50,7 @@
 .activity li { padding: 10px 0; border-bottom: var(--line); }
 .activity__empty { font-size: 12px; color: var(--muted); }
 
-/* Mobile: same query as MOBILE_QUERY in useMediaQuery.ts. Details move to the BottomSheet. */
+/* Mobile: same query as MOBILE_QUERY in styles/breakpoints.ts. Details move to the BottomSheet. */
 @media (max-width: 760px) {
   .app-shell { min-height: 100dvh; }
   .topbar__cell { padding: 10px 12px; }

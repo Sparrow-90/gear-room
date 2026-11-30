@@ -6,7 +6,8 @@ import { ListView } from './ListView';
 import { selectionTitle } from './selectionTitle';
 import { SidePanel, SidePanelContent } from './SidePanel';
 import { TopBar } from './TopBar';
-import { MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
+import { MOBILE_QUERY } from '../styles/breakpoints';
+import { useMediaQuery } from './useMediaQuery';
 import './AppShell.css';
 
 /** `scene={null}` means the 3D view is unavailable: the EXPLORE tab is hidden and `notice` explains why. */

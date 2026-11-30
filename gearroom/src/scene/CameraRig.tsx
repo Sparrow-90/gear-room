@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
 import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
-import { MOBILE_QUERY } from '../ui/useMediaQuery';
+import { MOBILE_QUERY } from '../styles/breakpoints';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
 
 /** Azimuth of the default camera position, seen from above (π/4 for [10, 10, 10]). */
