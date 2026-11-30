@@ -21,7 +21,8 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 900;
+  font-stretch: 125%;
   margin: 0;
 }
 
