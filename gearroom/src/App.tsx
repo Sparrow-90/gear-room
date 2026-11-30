@@ -1,7 +1,5 @@
+import { AppShell } from './ui/AppShell';
+
 export default function App() {
-  return (
-    <main>
-      <h1>Gear Room</h1>
-    </main>
-  )
+  return <AppShell scene={null} />;
 }
