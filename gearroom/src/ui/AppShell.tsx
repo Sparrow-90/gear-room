@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
+import { BottomSheet } from './BottomSheet';
 import { ListView } from './ListView';
-import { SidePanel } from './SidePanel';
+import { selectionTitle } from './selectionTitle';
+import { SidePanel, SidePanelContent } from './SidePanel';
 import { TopBar } from './TopBar';
+import { MOBILE_QUERY, useMediaQuery } from './useMediaQuery';
 import './AppShell.css';
 
 /** `scene={null}` means the 3D view is unavailable: the EXPLORE tab is hidden and `notice` explains why. */
@@ -11,9 +14,13 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const storedView = useGearStore((s) => s.view);
   // Without a scene, show the list right away instead of an empty main until App syncs the store.
   const view = scene == null && storedView === 'explore' ? 'list' : storedView;
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const data = useGearStore((s) => s.data);
+  const selection = useGearStore((s) => s.selection);
+  const select = useGearStore((s) => s.select);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
       <div className="app-shell__body">
@@ -22,7 +29,13 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           {view === 'list' && <ListView />}
           {view === 'activity' && <ActivityLog />}
         </main>
-        <SidePanel />
+        {isMobile ? (
+          <BottomSheet open={selection != null} onClose={() => select(null)} title={selectionTitle(data, selection)}>
+            <SidePanelContent />
+          </BottomSheet>
+        ) : (
+          <SidePanel />
+        )}
       </div>
     </div>
   );

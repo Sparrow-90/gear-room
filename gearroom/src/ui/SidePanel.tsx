@@ -3,7 +3,17 @@ import { useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { StatusBadge } from './StatusBadge';
 
+/** Desktop: details in a side column. */
 export function SidePanel() {
+  return (
+    <aside className="side-panel" aria-label="Panel szczegółów">
+      <SidePanelContent />
+    </aside>
+  );
+}
+
+/** Panel body shared by the desktop side column and the mobile bottom sheet. */
+export function SidePanelContent() {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
@@ -49,5 +59,5 @@ export function SidePanel() {
     );
   }
 
-  return <aside className="side-panel" aria-label="Panel szczegółów">{body}</aside>;
+  return body;
 }

@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
-import { Vector3, type OrthographicCamera } from 'three';
+import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
 
@@ -146,6 +146,8 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       maxAzimuthAngle={DEFAULT_AZIMUTH + Math.PI / 4}
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
+      // Touch: one finger pans (no rotation), two fingers pinch-zoom and pan.
+      touches={{ ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN }}
       onChange={clampTarget}
       onStart={() => { tween.current = null; }}
     />

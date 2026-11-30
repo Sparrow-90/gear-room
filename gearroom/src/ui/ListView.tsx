@@ -30,7 +30,7 @@ export function ListView() {
               <tr
                 key={a.id}
                 tabIndex={0}
-                aria-selected={selection?.kind === 'asset' && selection.id === a.id}
+                aria-current={selection?.kind === 'asset' && selection.id === a.id ? 'true' : undefined}
                 onClick={pick}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') pick();

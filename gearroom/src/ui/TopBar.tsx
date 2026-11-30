@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useGearStore, type View } from '../store/useGearStore';
 import { SearchBox } from './SearchBox';
 
@@ -15,10 +16,31 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
   const currentUserId = useGearStore((s) => s.currentUserId);
   const setCurrentUser = useGearStore((s) => s.setCurrentUser);
   const resetDemo = useGearStore((s) => s.resetDemo);
+  // Mobile only: the search cell is collapsed behind an icon (the toggle is hidden on desktop by CSS).
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  // Focus after the cell has become visible; a display:none input cannot take focus.
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
 
   return (
-    <header className="topbar">
-      <div className="topbar__cell topbar__logo">gearroom.</div>
+    <header className="topbar" data-search-open={searchOpen}>
+      <div className="topbar__cell topbar__logo">gearroom<span className="topbar__dot">.</span></div>
+      <button
+        type="button"
+        className="topbar__cell topbar__search-toggle"
+        aria-label="Szukaj"
+        aria-expanded={searchOpen}
+        aria-controls="topbar-search"
+        onClick={() => setSearchOpen((v) => !v)}
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+          <circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M11.5 11.5 16.5 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+        </svg>
+      </button>
       <nav className="topbar__tabs" aria-label="Widoki">
         {TABS.filter((t) => showExplore || t.view !== 'explore').map((t) => (
           <button
@@ -32,7 +54,7 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
           </button>
         ))}
       </nav>
-      <div className="topbar__cell topbar__search"><SearchBox /></div>
+      <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} /></div>
       <label className="topbar__cell topbar__user">
         <span className="visually-hidden">Użytkownik</span>
         <select value={currentUserId} onChange={(e) => setCurrentUser(e.target.value)}>

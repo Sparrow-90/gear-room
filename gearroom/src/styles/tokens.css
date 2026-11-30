@@ -4,7 +4,7 @@
   --ink: #0e0e0e;
   --accent: #e8743b;
   --accent-ink: #0e0e0e;
-  --muted: #6b6e69;
+  --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
   --line: 1px solid #000;
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

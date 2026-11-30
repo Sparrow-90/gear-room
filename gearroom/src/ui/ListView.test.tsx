@@ -29,4 +29,12 @@ describe('ListView', () => {
     await user.keyboard('{Enter}');
     expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0003' });
   });
+
+  it('marks the selected row with aria-current', async () => {
+    const user = userEvent.setup();
+    render(<ListView />);
+    await user.click(screen.getByText('Rode NTG5'));
+    expect(screen.getByRole('row', { name: /Rode NTG5/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('row', { name: /Sony FX3/ })).not.toHaveAttribute('aria-current');
+  });
 });

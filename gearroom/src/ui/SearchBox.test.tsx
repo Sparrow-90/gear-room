@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { searchAssets } from '../domain/search';
 import { useGearStore } from '../store/useGearStore';
 import { SearchBox } from './SearchBox';
 
@@ -23,6 +24,36 @@ describe('SearchBox', () => {
     await user.type(screen.getByRole('searchbox'), 'fx3');
     await user.click(screen.getByRole('button', { name: /Sony FX3/ }));
     expect(useGearStore.getState().focus?.assetId).toBe('GR-0001');
+    expect(screen.queryByRole('button', { name: /Sony FX3/ })).not.toBeInTheDocument();
+  });
+
+  it('picks the first result on Enter and keeps focus in the input', async () => {
+    const user = userEvent.setup();
+    render(<SearchBox />);
+    const input = screen.getByRole('searchbox');
+    const results = searchAssets(useGearStore.getState().data.assets, 'GR-');
+    expect(results.length).toBeGreaterThan(1);
+    await user.type(input, 'GR-');
+    await user.keyboard('{Enter}');
+    expect(useGearStore.getState().focus?.assetId).toBe(results[0].id);
+    expect(screen.queryByRole('button', { name: new RegExp(results[0].name) })).not.toBeInTheDocument();
+    expect(input).toHaveFocus();
+  });
+
+  it('returns focus to the input after choosing with a click', async () => {
+    const user = userEvent.setup();
+    render(<SearchBox />);
+    await user.type(screen.getByRole('searchbox'), 'fx3');
+    await user.click(screen.getByRole('button', { name: /Sony FX3/ }));
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('closes the dropdown on an outside click', async () => {
+    const user = userEvent.setup();
+    render(<><SearchBox /><button type="button">Poza</button></>);
+    await user.type(screen.getByRole('searchbox'), 'fx3');
+    expect(screen.getByRole('button', { name: /Sony FX3/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Poza' }));
     expect(screen.queryByRole('button', { name: /Sony FX3/ })).not.toBeInTheDocument();
   });
 });

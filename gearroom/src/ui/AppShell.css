@@ -11,6 +11,9 @@
 .topbar__search { flex: 1 1 220px; position: relative; min-width: 0; }
 .topbar__user select { font: inherit; background: transparent; border: 0; color: inherit; text-transform: none; }
 .topbar__reset { cursor: pointer; border-right: 0; margin-left: auto; }
+.topbar__dot { color: var(--accent); }
+.topbar__search-toggle { display: none; cursor: pointer; }
+.topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
 
 .search { position: relative; width: 100%; }
 .search__input { width: 100%; font: inherit; font-size: 12px; background: transparent; border: 0; color: var(--ink); padding: 4px 0; }
@@ -39,9 +42,32 @@
 .list-table th { font-weight: 700; letter-spacing: 0.06em; background: var(--panel); }
 .list-table tbody tr { cursor: pointer; }
 .list-table tbody tr:hover { background: var(--panel); }
-.list-table tbody tr[aria-selected='true'] { background: var(--accent); }
+.list-table tbody tr[aria-current='true'] { background: var(--accent); }
 
 .activity { padding: 16px; }
 .activity ul { list-style: none; margin: 12px 0 0; padding: 0; font-size: 12px; }
 .activity li { padding: 10px 0; border-bottom: var(--line); }
 .activity__empty { font-size: 12px; color: var(--muted); }
+
+/* Mobile: same query as MOBILE_QUERY in useMediaQuery.ts. Details move to the BottomSheet. */
+@media (max-width: 760px) {
+  .app-shell { min-height: 100dvh; }
+  .topbar__cell { padding: 10px 12px; }
+  /* Row 1: logo + search icon. Row 2 (when open): search. Row 3: tabs. Row 4: demo controls. */
+  .topbar__logo { order: 1; flex: 1 1 auto; font-size: 20px; }
+  .topbar__search-toggle { order: 2; display: flex; justify-content: center; width: 48px; border-right: 0; }
+  .topbar[data-search-open='true'] .topbar__search-toggle { background: var(--ink); color: var(--panel); }
+  .topbar__search { order: 3; display: none; flex: 1 1 100%; border-right: 0; border-top: var(--line); }
+  .topbar[data-search-open='true'] .topbar__search { display: flex; }
+  .search__dropdown { left: -12px; right: -12px; min-width: 0; }
+  .topbar__tabs { order: 4; flex: 1 1 100%; border-top: var(--line); }
+  .topbar__tab { flex: 1 1 0; justify-content: center; padding-left: 4px; padding-right: 4px; }
+  .topbar__tab:last-child { border-right: 0; }
+  .topbar__user { order: 5; flex: 1 1 auto; min-width: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
+  .topbar__user select { width: 100%; min-width: 0; }
+  .topbar__reset { order: 6; margin-left: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
+
+  /* Keep the last rows clear of the collapsed sheet header. */
+  .app-shell[data-sheet-open='true'] .list-view,
+  .app-shell[data-sheet-open='true'] .activity { padding-bottom: 88px; }
+}

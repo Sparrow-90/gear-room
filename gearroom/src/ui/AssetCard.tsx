@@ -99,7 +99,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
 
       <div className="asset-card__actions">
         {lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
-        {success && <p role="status" className="asset-card__success">{success}</p>}
+        {success && <p role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
         {asset.status === 'NEEDS_ATTENTION' && (
           <>
