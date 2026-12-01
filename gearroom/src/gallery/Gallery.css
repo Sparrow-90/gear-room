@@ -1,0 +1,8 @@
+.gallery { padding: 16px; background: var(--bg); min-height: 100vh; font-family: var(--font-mono, monospace); }
+.gallery h1 { font-size: 14px; letter-spacing: 0.08em; margin: 0 0 12px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.gallery-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border: var(--line); padding: 8px; position: relative; }
+.gallery-row h2 { grid-column: 1 / -1; font-size: 12px; margin: 0; letter-spacing: 0.06em; text-transform: uppercase; }
+.gallery-cell { margin: 0; }
+.gallery-canvas { height: 230px; border: var(--line); }
+.gallery-cell figcaption { display: flex; justify-content: space-between; font-size: 10px; padding-top: 3px; }

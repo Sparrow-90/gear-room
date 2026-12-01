@@ -17,12 +17,13 @@ import { LightModel } from './models/LightModel';
 import { MicModel } from './models/MicModel';
 import { RecorderModel } from './models/RecorderModel';
 import { TripodModel } from './models/TripodModel';
+import { MODELS_V2 } from './models/v2';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
 
-const MODELS: Record<Category, () => ReactNode> = {
+const MODELS_V1: Record<Category, () => ReactNode> = {
   camera: CameraModel,
   lens: LensModel,
   microphone: MicModel,
@@ -32,6 +33,9 @@ const MODELS: Record<Category, () => ReactNode> = {
   recorder: RecorderModel,
   accessory: AccessoryModel,
 };
+
+/** Preview of the v2 sketches on the shelves (?models=v2) until they are approved. */
+const MODELS = new URLSearchParams(location.search).get('models') === 'v2' ? MODELS_V2 : MODELS_V1;
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
   e.stopPropagation();
