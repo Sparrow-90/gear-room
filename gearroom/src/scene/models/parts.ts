@@ -1,9 +1,7 @@
-import { Edges } from '@react-three/drei';
-import { createContext, useContext } from 'react';
 import { CylinderGeometry, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Shape, ExtrudeGeometry, Vector2 } from 'three';
-import { COLORS } from '../../layout';
+import { COLORS } from '../layout';
 
-/** Shared materials: one instance per look, reused by every v2 model (no per-mesh allocations). */
+/** Shared materials: one instance per look, reused by every model (no per-mesh allocations). */
 export const MAT = {
   body: new MeshStandardMaterial({ color: COLORS.gear, roughness: 0.62 }),
   rubber: new MeshStandardMaterial({ color: COLORS.gearSoft, roughness: 0.95 }),
@@ -12,16 +10,6 @@ export const MAT = {
   light: new MeshStandardMaterial({ color: COLORS.shelf, roughness: 0.4, emissive: COLORS.shelf, emissiveIntensity: 0.25 }),
   accent: new MeshBasicMaterial({ color: COLORS.accent }),
 };
-
-/** Whether v2 models draw thin technical-drawing edges (toggled per gallery / scene). */
-export const OutlineContext = createContext(false);
-
-/** Thin edge lines on the parent mesh when outlines are on. Dark parts get a lighter line so the form reads. */
-export function Ed({ light = false }: { light?: boolean }) {
-  const on = useContext(OutlineContext);
-  if (!on) return null;
-  return <Edges threshold={25} color={light ? COLORS.ink : COLORS.gearMetal} lineWidth={1} />;
-}
 
 /** Lathe (turned) geometry from [radius, y] pairs, bottom to top. */
 export function lathe(profile: [number, number][], segments = 40): LatheGeometry {

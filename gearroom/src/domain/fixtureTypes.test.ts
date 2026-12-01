@@ -55,7 +55,7 @@ describe('nextPrefix', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('ma 8 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
+  it('ma 9 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
     expect(CATEGORIES.length).toBe(9);
     expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
     expect(categoryLabel('wireless')).toBe('Mikroport');

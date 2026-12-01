@@ -1,5 +1,6 @@
 import { RoundedBox } from '@react-three/drei';
-import { Ed, knurl, MAT } from './parts';
+import { Ed } from './outline';
+import { knurl, MAT } from './parts';
 
 const JACK = knurl(0.008, 0.012, 12, 0.0015);
 

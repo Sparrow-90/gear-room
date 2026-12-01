@@ -1,33 +1,39 @@
-import { COLORS } from '../layout';
+import { RoundedBox } from '@react-three/drei';
+import { Ed } from './outline';
+import { extrude, MAT } from './parts';
 
-const PACKS = [-0.08, 0.08];
+const VPLATE = extrude([[-0.035, 0.0], [0.035, 0.0], [0.022, 0.1], [-0.022, 0.1]], 0.01, 0.002);
+const BARS = [-0.03, -0.01, 0.01, 0.03];
 
-/** Stylised pair of V-mount batteries standing upright: brick, top cap, mount plate, charge LED strip. Origin at bottom centre. */
+function VMount({ x }: { x: number }) {
+  return (
+    <group position={[x, 0, 0.005]}>
+      <RoundedBox args={[0.12, 0.19, 0.06]} radius={0.012} smoothness={3} position={[0, 0.095, 0]} material={MAT.body} castShadow>
+        <Ed />
+      </RoundedBox>
+      <mesh geometry={VPLATE} position={[0, 0.045, -0.035]} material={MAT.metal} />
+      <RoundedBox args={[0.124, 0.025, 0.064]} radius={0.008} smoothness={2} position={[0, 0.19, 0]} material={MAT.rubber} />
+      <mesh position={[0.035, 0.204, 0]} material={MAT.metal}>
+        <boxGeometry args={[0.022, 0.006, 0.012]} />
+      </mesh>
+      {BARS.map((bx, i) => (
+        <mesh key={bx} position={[bx, 0.155, 0.031]} material={i === BARS.length - 1 ? MAT.rubber : MAT.accent}>
+          <boxGeometry args={[0.016, 0.006, 0.003]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.09, 0.0305]} material={MAT.glass}>
+        <boxGeometry args={[0.08, 0.07, 0.002]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Pair of V-mount batteries standing upright: brick, rubber top cap, D-tap, V plate on the back, charge LED bars. Origin at bottom centre. */
 export function BatteryModel() {
   return (
     <group>
-      {PACKS.map((x, i) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, 0.095, 0]} castShadow>
-            <boxGeometry args={[0.13, 0.19, 0.08]} />
-            <meshStandardMaterial color={COLORS.gear} roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 0.2, 0]}>
-            <boxGeometry args={[0.12, 0.02, 0.07]} />
-            <meshStandardMaterial color={COLORS.gearSoft} roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.1, -0.045]}>
-            <boxGeometry args={[0.08, 0.12, 0.01]} />
-            <meshStandardMaterial color={COLORS.gearMetal} roughness={0.4} metalness={0.3} />
-          </mesh>
-          {i === 0 && (
-            <mesh position={[0, 0.16, 0.041]}>
-              <boxGeometry args={[0.06, 0.008, 0.004]} />
-              <meshBasicMaterial color={COLORS.accent} />
-            </mesh>
-          )}
-        </group>
-      ))}
+      <VMount x={-0.07} />
+      <VMount x={0.07} />
     </group>
   );
 }

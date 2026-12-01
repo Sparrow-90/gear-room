@@ -1,27 +1,20 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { Box3, Mesh, Vector3 } from 'three';
 import { categoryLabel } from '../domain/categories';
 import type { Category } from '../domain/types';
-import { COLORS } from '../scene/layout';
-import { AccessoryModel } from '../scene/models/AccessoryModel';
-import { BatteryModel } from '../scene/models/BatteryModel';
-import { CameraModel } from '../scene/models/CameraModel';
-import { LensModel } from '../scene/models/LensModel';
-import { LightModel } from '../scene/models/LightModel';
-import { MicModel } from '../scene/models/MicModel';
-import { RecorderModel } from '../scene/models/RecorderModel';
-import { TripodModel } from '../scene/models/TripodModel';
-import { MODELS_V2 } from '../scene/models/v2';
-import { OutlineContext } from '../scene/models/v2/parts';
+import { COLORS, MODEL_BOUNDS } from '../scene/layout';
+import { MODELS } from '../scene/models';
+import { OutlineContext } from '../scene/models/outlineContext';
 import './Gallery.css';
 
-const MODELS_V1: Record<Category, () => ReactNode> = {
-  camera: CameraModel, lens: LensModel, microphone: MicModel, wireless: MODELS_V2.wireless, light: LightModel,
-  tripod: TripodModel, battery: BatteryModel, recorder: RecorderModel, accessory: AccessoryModel,
-};
-const CATEGORIES = Object.keys(MODELS_V1) as Category[];
+const CATEGORIES = Object.keys(MODELS) as Category[];
+
+/** Tolerance (m) before a measured axis counts as exceeding MODEL_BOUNDS. */
+const TOLERANCE = 0.01;
+
+type Size = [number, number, number];
 
 /** Camera direction per view: iso matches the scene's default offset (10, 10, 10). */
 const VIEWS: Record<string, [number, number, number]> = {
@@ -42,29 +35,35 @@ function triangles(root: Group): number {
   return Math.round(n);
 }
 
-function Measured({ children, onCount }: { children: ReactNode; onCount: (n: number) => void }) {
+function Measured({ children, onMeasure }: { children: ReactNode; onMeasure: (tris: number, size: Size) => void }) {
   const ref = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     const id = setTimeout(() => {
       if (!ref.current) return;
-      onCount(triangles(ref.current));
-      // Frame the model's real extent (v2 shapes may differ from the v1 bounds).
       const box = new Box3().setFromObject(ref.current);
-      const c = box.getCenter(new Vector3());
-      camera.lookAt(c);
+      const size = box.getSize(new Vector3());
+      onMeasure(triangles(ref.current), [size.x, size.y, size.z]);
+      // Frame the model's real extent.
+      camera.lookAt(box.getCenter(new Vector3()));
       camera.updateProjectionMatrix();
       invalidate();
     }, 50);
     return () => clearTimeout(id);
-  }, [onCount, invalidate, camera]);
+  }, [onMeasure, invalidate, camera]);
   return <group ref={ref}>{children}</group>;
 }
 
-function Cell({ Model, caption, view, edges }: { Model: (() => ReactNode) | null; caption: string; view: string; edges: boolean }) {
+const fmt = (n: number) => n.toFixed(3);
+
+function Cell({ category, view, edges }: { category: Category; view: string; edges: boolean }) {
   const [tris, setTris] = useState(0);
-  if (!Model) return <figure className="gallery-cell"><div className="gallery-canvas gallery-canvas--empty">BRAK — NOWY RODZAJ</div><figcaption><span>OBECNY</span></figcaption></figure>;
+  const [size, setSize] = useState<Size | null>(null);
+  const Model = MODELS[category];
+  const bounds = MODEL_BOUNDS[category];
+  const onMeasure = useCallback((n: number, s: Size) => { setTris(n); setSize(s); }, []);
+  const over = size !== null && size.some((v, i) => v > bounds[i] + TOLERANCE);
   return (
     <figure className="gallery-cell">
       <div className="gallery-canvas">
@@ -79,36 +78,36 @@ function Cell({ Model, caption, view, edges }: { Model: (() => ReactNode) | null
             <meshStandardMaterial color={COLORS.shelf} />
           </mesh>
           <OutlineContext.Provider value={edges}>
-            <Measured onCount={setTris}><Model /></Measured>
+            <Measured onMeasure={onMeasure}><Model /></Measured>
           </OutlineContext.Provider>
         </Canvas>
       </div>
       <figcaption>
-        <span>{caption}</span>
         <span>{tris} tr.</span>
+        <span data-testid={`measured-${category}`} data-over={over} data-size={size ? size.map((v) => v.toFixed(4)).join(',') : ''} className={over ? 'gallery-over' : undefined}>
+          {size ? `${size.map(fmt).join(' × ')} m` : '…'}
+        </span>
+        <span>granice {bounds.join(' × ')}</span>
       </figcaption>
     </figure>
   );
 }
 
-/** Dev-only page (?gallery): v1 next to v2 for every category, used for approval screenshots. */
+/** Dev-only page (?gallery): every category's model with triangle count and measured size vs MODEL_BOUNDS. */
 export function Gallery() {
   const params = new URLSearchParams(location.search);
   const view = params.get('view') ?? 'iso';
   const edges = params.get('edges') === '1';
   const only = params.get('only')?.split(',');
-  const rows = [
-    ...CATEGORIES.map((c) => ({ key: c, label: categoryLabel(c), v1: MODELS_V1[c], v2: MODELS_V2[c] })),
-  ].filter((r) => !only || only.includes(r.key));
+  const rows = CATEGORIES.filter((c) => !only || only.includes(c));
   return (
     <main className="gallery">
       <h1>MODELE 3D · {view.toUpperCase()} · {edges ? 'Z KRAWĘDZIAMI' : 'BEZ KRAWĘDZI'}</h1>
       <div className="gallery-grid">
-        {rows.map((r) => (
-          <section key={r.key} className="gallery-row">
-            <h2>{r.label}</h2>
-            <Cell Model={r.v1} caption="OBECNY" view={view} edges={edges} />
-            <Cell Model={r.v2} caption="SZKIC v2" view={view} edges={edges} />
+        {rows.map((c) => (
+          <section key={c} className="gallery-row">
+            <h2>{categoryLabel(c)}</h2>
+            <Cell category={c} view={view} edges={edges} />
           </section>
         ))}
       </div>
