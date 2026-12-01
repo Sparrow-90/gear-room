@@ -140,4 +140,57 @@ describe('BuildToolbar', () => {
     expect(st().build).toBeNull();
     expect(st().data.fixtures).toHaveLength(1);
   });
+
+  it('bez wyboru wymienia moduły draftu jako przyciski; klik wybiera moduł', async () => {
+    act(() => {
+      st().addDraftFixture('cabinet');
+      st().selectDraftFixture(null);
+    });
+    const user = userEvent.setup();
+    render(<BuildPanel />);
+    const list = screen.getByRole('list', { name: 'Moduły w układzie' });
+    expect(list).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Szafa B' }));
+    expect(st().build!.selectedId).toBe('F-B');
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Szafa B');
+  });
+
+  it('wybór z listy klawiaturą, potem strzałki przesuwają o 0,5 m', async () => {
+    const user = userEvent.setup();
+    render(<BuildPanel />);
+    screen.getByRole('button', { name: 'REGAŁ A' }).focus();
+    await user.keyboard('{Enter}');
+    expect(st().build!.selectedId).toBe('F-A');
+    // F-A starts at x -1, z -2.75.
+    await user.keyboard('{ArrowRight}');
+    expect(draft('F-A')).toMatchObject({ x: -0.5, z: -2.75 });
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(draft('F-A')).toMatchObject({ x: -0.5, z: -1.75 });
+    await user.keyboard('{ArrowLeft}{ArrowUp}');
+    expect(draft('F-A')).toMatchObject({ x: -1, z: -2.25 });
+    expect(st().build!.dirty).toBe(true);
+  });
+
+  it('strzałki nie działają w polu tekstowym, z modyfikatorem ani przy otwartym oknie', async () => {
+    act(() => st().selectDraftFixture('F-A'));
+    const user = userEvent.setup();
+    render(<BuildPanel />);
+    await user.click(screen.getByLabelText('Nazwa'));
+    await user.keyboard('{ArrowRight}');
+    expect(draft('F-A').x).toBe(-1);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    await user.keyboard('{Control>}{ArrowRight}{/Control}');
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await user.keyboard('{Meta>}{ArrowRight}{/Meta}');
+    expect(draft('F-A').x).toBe(-1);
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    await user.keyboard('{ArrowRight}');
+    dialog.remove();
+    expect(draft('F-A').x).toBe(-1);
+    await user.keyboard('{ArrowRight}');
+    expect(draft('F-A').x).toBe(-0.5);
+  });
 });
