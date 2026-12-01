@@ -44,6 +44,11 @@ export function snapToGrid(f: Placement): { x: number; z: number } {
   return { x: snap(f.x - sx / 2) + sx / 2 + 0, z: snap(f.z - sz / 2) + sz / 2 + 0 };
 }
 
+/** `snapToGrid` for a type and rotation: odd half-sizes (e.g. a 1.5 m side) put the centre at n·0.5 + 0.25. */
+export function snapCenter(type: FixtureType, rotation: Fixture['rotation'], x: number, z: number): { x: number; z: number } {
+  return snapToGrid({ type, rotation, x, z });
+}
+
 /** Slots of a fixture: `${prefix}-${level}-${index}`, labelled `${prefix}·${level}·${index}`, level-major order. */
 export function slotsFor(f: Fixture): Slot[] {
   const { levels, slotsPerLevel } = FIXTURE_TYPES[f.type];

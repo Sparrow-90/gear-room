@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useGearStore } from './useGearStore';
+import { snapCenter } from '../domain/fixtureTypes';
+import type { Fixture } from '../domain/types';
+import { draftIssues, layoutIssueMessage, useGearStore } from './useGearStore';
 
 const first = () => useGearStore.getState().data.assets[0];
 
@@ -160,5 +162,243 @@ describe('useGearStore', () => {
     expect(s.lastError).toBeNull();
     expect(s.data.loans.filter((l) => l.assetId === id)).toHaveLength(1);
     expect(s.data.events).toHaveLength(events);
+  });
+});
+
+const st = () => useGearStore.getState();
+const asAdminInBuild = () => {
+  st().setCurrentUser('u-admin');
+  st().enterBuild();
+};
+
+describe('tryb budowy', () => {
+  it('enterBuild kopiuje moduły do draftu', () => {
+    asAdminInBuild();
+    const { build, data } = st();
+    expect(build).toEqual({ draft: data.fixtures, selectedId: null, baseVersion: 1, dirty: false });
+    expect(build!.draft[0]).not.toBe(data.fixtures[0]);
+  });
+
+  it('build nie jest zapisywany w localStorage', () => {
+    asAdminInBuild();
+    st().addDraftFixture('case');
+    const raw = localStorage.getItem('gearroom-poc') ?? '';
+    expect(raw).not.toContain('"build"');
+    expect(raw).not.toContain('F-B');
+  });
+
+  it('addDraftFixture wstawia szafę bez problemów i wybiera ją', () => {
+    asAdminInBuild();
+    expect(st().addDraftFixture('cabinet')).toBe(true);
+    const b = st().build!;
+    expect(b.draft).toHaveLength(2);
+    expect(b.draft[1]).toEqual({ id: 'F-B', type: 'cabinet', prefix: 'B', label: 'Szafa B', x: -3.5, z: -2.75, rotation: 0 });
+    expect(b.selectedId).toBe('F-B');
+    expect(b.dirty).toBe(true);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('kolejne moduły dostają kolejne wolne prefiksy', () => {
+    asAdminInBuild();
+    st().addDraftFixture('case');
+    st().addDraftFixture('table');
+    st().removeDraftFixture('F-B');
+    st().addDraftFixture('shelf');
+    expect(st().build!.draft.map((f) => f.prefix)).toEqual(['A', 'C', 'B']);
+    expect(st().build!.draft.map((f) => f.label)).toEqual(['REGAŁ A', 'Stół C', 'Regał B']);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('addDraftFixture zwraca false, gdy nie ma wolnego miejsca', () => {
+    asAdminInBuild();
+    let added = 0;
+    while (st().addDraftFixture('table') && added < 100) added++;
+    expect(added).toBeGreaterThan(0);
+    expect(added).toBeLessThan(100);
+    const before = st().build!.draft.length;
+    expect(st().addDraftFixture('table')).toBe(false);
+    expect(st().build!.draft).toHaveLength(before);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('moveDraftFixture na F-A daje OVERLAP', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-B', -1.1, -2.7);
+    expect(st().build!.draft[1]).toMatchObject({ x: -1, z: -2.75 });
+    expect(draftIssues(st())).toEqual([{ code: 'OVERLAP', fixtureIds: ['F-A', 'F-B'] }]);
+  });
+
+  it('rotateDraftFixture obraca o 90° i przyciąga do siatki', () => {
+    asAdminInBuild();
+    st().addDraftFixture('table');
+    const t = st().build!.draft[1];
+    st().rotateDraftFixture(t.id);
+    const r = st().build!.draft[1];
+    expect(r.rotation).toBe(90);
+    expect({ x: r.x, z: r.z }).toEqual(snapCenter('table', 90, t.x, t.z));
+    st().rotateDraftFixture(t.id);
+    st().rotateDraftFixture(t.id);
+    st().rotateDraftFixture(t.id);
+    expect(st().build!.draft[1].rotation).toBe(0);
+    expect(st().build!.draft[1]).toMatchObject({ type: 'table', prefix: t.prefix, id: t.id });
+  });
+
+  it('rename, select i remove działają na drafcie', () => {
+    asAdminInBuild();
+    st().selectDraftFixture('F-A');
+    expect(st().build!.selectedId).toBe('F-A');
+    expect(st().build!.dirty).toBe(false);
+    st().renameDraftFixture('F-A', '  ');
+    expect(draftIssues(st())).toEqual([{ code: 'EMPTY_NAME', fixtureId: 'F-A' }]);
+    st().removeDraftFixture('F-A');
+    expect(st().build!.selectedId).toBeNull();
+    expect(draftIssues(st())).toEqual([{ code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-A', assetIds: ['GR-0001', 'GR-0002', 'GR-0003'] }]);
+  });
+
+  it('exitBuild odrzuca draft i nie zmienia data.fixtures', () => {
+    const before = structuredClone(st().data.fixtures);
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-A', 2, 1);
+    st().renameDraftFixture('F-A', 'Inny');
+    st().exitBuild();
+    expect(st().build).toBeNull();
+    expect(st().data.fixtures).toEqual(before);
+  });
+
+  it('saveBuild z problemami zwraca false i ustawia INVALID_LAYOUT', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-B', -1, -2.75);
+    expect(st().saveBuild()).toBe(false);
+    expect(st().lastError).toBe('INVALID_LAYOUT');
+    expect(st().build).not.toBeNull();
+    expect(st().data.layoutVersion).toBe(1);
+  });
+
+  it('poprawny saveBuild zapisuje moduł i wychodzi z trybu budowy', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    expect(st().saveBuild()).toBe(true);
+    const s = st();
+    expect(s.build).toBeNull();
+    expect(s.lastError).toBeNull();
+    expect(s.data.fixtures.map((f) => f.id)).toEqual(['F-A', 'F-B']);
+    expect(s.data.slots.some((sl) => sl.id === 'B-1-1')).toBe(true);
+    expect(s.data.layoutVersion).toBe(2);
+    expect(s.data.nextFixturePrefix).toBe('C');
+  });
+
+  it('saveBuild przy konflikcie wersji zostawia draft', () => {
+    asAdminInBuild();
+    st().addDraftFixture('case');
+    useGearStore.setState((s) => ({ build: { ...s.build!, baseVersion: 0 } }));
+    expect(st().saveBuild()).toBe(false);
+    expect(st().lastError).toBe('LAYOUT_CONFLICT');
+    expect(st().build!.draft).toHaveLength(2);
+  });
+
+  it('członek nie wchodzi w tryb budowy, a zmiana na członka z niego wychodzi', () => {
+    st().enterBuild();
+    expect(st().build).toBeNull();
+    expect(st().lastError).toBe('NOT_ADMIN');
+    asAdminInBuild();
+    st().setCurrentUser('u-member');
+    expect(st().build).toBeNull();
+  });
+
+  it('resetDemo czyści build', () => {
+    asAdminInBuild();
+    st().resetDemo();
+    expect(st().build).toBeNull();
+  });
+});
+
+describe('snapCenter', () => {
+  it('stół przy 0°: przesunięcie 0,25 na osi x', () => {
+    expect(snapCenter('table', 0, 0.1, 0.1)).toEqual({ x: 0.25, z: 0 });
+    expect(snapCenter('table', 0, 1.9, -1.4)).toEqual({ x: 1.75, z: -1.5 });
+  });
+  it('stół przy 90°: przesunięcie 0,25 na osi z', () => {
+    expect(snapCenter('table', 90, 0.1, 0.1)).toEqual({ x: 0, z: 0.25 });
+    expect(snapCenter('table', 270, -1.4, 1.9)).toEqual({ x: -1.5, z: 1.75 });
+  });
+});
+
+describe('akcje katalogu', () => {
+  const input = { name: 'Aputure 600d', category: 'light' as const, homeSlotId: 'A-3-1' };
+
+  it('createAsset dodaje sprzęt jako admin', () => {
+    st().setCurrentUser('u-admin');
+    expect(st().createAsset(input)).toBe(true);
+    expect(st().data.assets.at(-1)).toMatchObject({ assetCode: 'GR-0004', name: 'Aputure 600d', homeSlotId: 'A-3-1' });
+    expect(st().lastError).toBeNull();
+  });
+
+  it('createAsset ustawia lastError przy błędzie', () => {
+    expect(st().createAsset(input)).toBe(false);
+    expect(st().lastError).toBe('NOT_ADMIN');
+    st().setCurrentUser('u-admin');
+    expect(st().createAsset({ ...input, name: ' ' })).toBe(false);
+    expect(st().lastError).toBe('EMPTY_NAME');
+    expect(st().createAsset({ ...input, homeSlotId: 'A-2-1' })).toBe(false);
+    expect(st().lastError).toBe('SLOT_OCCUPIED');
+  });
+
+  it('updateAsset zmienia sprzęt i ustawia lastError przy błędzie', () => {
+    expect(st().updateAsset('GR-0001', { name: 'X' })).toBe(false);
+    expect(st().lastError).toBe('NOT_ADMIN');
+    st().setCurrentUser('u-admin');
+    expect(st().updateAsset('GR-0001', { homeSlotId: 'A-2-2' })).toBe(false);
+    expect(st().lastError).toBe('SLOT_OCCUPIED');
+    expect(st().updateAsset('nope', { name: 'X' })).toBe(false);
+    expect(st().lastError).toBe('UNKNOWN_ASSET');
+    expect(st().updateAsset('GR-0001', { name: 'Sony FX3 #2' })).toBe(true);
+    expect(st().lastError).toBeNull();
+    expect(st().data.assets[0].name).toBe('Sony FX3 #2');
+  });
+
+  it('archiveAsset wycofuje sprzęt i ustawia lastError przy błędzie', () => {
+    expect(st().archiveAsset('GR-0002')).toBe(false);
+    expect(st().lastError).toBe('NOT_ADMIN');
+    st().setCurrentUser('u-admin');
+    st().checkoutAsset('GR-0001');
+    expect(st().archiveAsset('GR-0001')).toBe(false);
+    expect(st().lastError).toBe('ACTIVE_LOAN');
+    expect(st().archiveAsset('GR-0002')).toBe(true);
+    expect(st().data.assets[1].status).toBe('ARCHIVED');
+  });
+});
+
+describe('layoutIssueMessage', () => {
+  const data = () => st().data;
+  const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'Szafa B', x: -1, z: -2.75, rotation: 0 };
+  const table: Fixture = { id: 'F-C', type: 'table', prefix: 'C', label: 'Stół C', x: 5, z: 0, rotation: 0 };
+
+  it('OVERLAP', () => {
+    expect(layoutIssueMessage({ code: 'OVERLAP', fixtureIds: ['F-B', 'F-A'] }, data(), [...data().fixtures, cabinet]))
+      .toBe('Szafa B nachodzi na REGAŁ A');
+  });
+  it('OUT_OF_ROOM', () => {
+    expect(layoutIssueMessage({ code: 'OUT_OF_ROOM', fixtureId: 'F-C' }, data(), [table])).toBe('Stół C wychodzi poza pokój');
+  });
+  it('EMPTY_NAME używa typu i litery', () => {
+    expect(layoutIssueMessage({ code: 'EMPTY_NAME', fixtureId: 'F-B' }, data(), [{ ...cabinet, label: ' ' }]))
+      .toBe('Szafa B nie ma nazwy');
+  });
+  it('DUPLICATE_NAME', () => {
+    const twin = { ...table, label: 'szafa b ' };
+    expect(layoutIssueMessage({ code: 'DUPLICATE_NAME', fixtureIds: ['F-B', 'F-C'] }, data(), [cabinet, twin]))
+      .toBe('Nazwa „Szafa B” powtarza się 2 razy');
+  });
+  it('REMOVED_WITH_ASSETS podaje nazwy sprzętu (także dla id uuid)', () => {
+    st().setCurrentUser('u-admin');
+    st().createAsset({ name: 'Aputure 600d', category: 'light', homeSlotId: 'A-3-1' });
+    const created = st().data.assets.at(-1)!;
+    expect(created.id).not.toBe(created.assetCode);
+    const issue = { code: 'REMOVED_WITH_ASSETS' as const, fixtureId: 'F-A', assetIds: ['GR-0001', 'GR-0002', 'GR-0003', created.id] };
+    expect(layoutIssueMessage(issue, data(), []))
+      .toBe('Nie można usunąć REGAŁ A — są w nim: Sony FX3, Sony FE 24-70 GM II, Rode NTG5, Aputure 600d');
   });
 });

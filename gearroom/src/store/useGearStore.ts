@@ -1,10 +1,20 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { checkout, reportIssue, resolveIssue, returnAsset } from '../domain/rules';
-import { comparePrefix, FIXTURE_TYPES, nextPrefix, snapToGrid } from '../domain/fixtureTypes';
+import {
+  archiveAsset as archiveAssetRule,
+  createAsset as createAssetRule,
+  updateAsset as updateAssetRule,
+  type AssetPatch,
+  type NewAsset,
+} from '../domain/catalog';
+import { comparePrefix, FIXTURE_TYPES, footprint, GRID, nextPrefix, snapCenter, snapToGrid } from '../domain/fixtureTypes';
+import { saveLayout, validateLayout, type LayoutIssue } from '../domain/layout';
+import { ROOM } from '../domain/room';
+import { isAdmin } from '../domain/ruleHelpers';
 import { createSeed } from '../domain/seed';
 import { uuid } from '../lib/uuid';
-import type { Fixture, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
+import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
 
 export type View = 'explore' | 'list' | 'activity';
 export type Selection =
@@ -13,6 +23,9 @@ export type Selection =
   | { kind: 'slot'; id: string }
   | null;
 
+/** Build-mode draft (not persisted). `baseVersion` is `data.layoutVersion` at entry; `dirty` once the draft changed. */
+export interface BuildState { draft: Fixture[]; selectedId: string | null; baseVersion: number; dirty: boolean }
+
 export interface GearStore {
   data: GearState;
   currentUserId: string;
@@ -20,6 +33,7 @@ export interface GearStore {
   selection: Selection;
   focus: { assetId: string; nonce: number } | null;
   lastError: RuleError | null;
+  build: BuildState | null;
   checkoutAsset(assetId: string, operationId?: string): boolean;
   returnAsset(
     assetId: string,
@@ -34,6 +48,80 @@ export interface GearStore {
   focusAsset(assetId: string): void;
   clearError(): void;
   resetDemo(): void;
+  enterBuild(): void;
+  exitBuild(): void;
+  addDraftFixture(type: FixtureType): boolean;
+  moveDraftFixture(id: string, x: number, z: number): void;
+  rotateDraftFixture(id: string): void;
+  renameDraftFixture(id: string, label: string): void;
+  removeDraftFixture(id: string): void;
+  selectDraftFixture(id: string | null): void;
+  saveBuild(operationId?: string): boolean;
+  createAsset(input: NewAsset, operationId?: string): boolean;
+  updateAsset(assetId: string, patch: AssetPatch, operationId?: string): boolean;
+  archiveAsset(assetId: string, operationId?: string): boolean;
+}
+
+/** Layout problems of the current draft; empty outside build mode. */
+export function draftIssues(s: GearStore): LayoutIssue[] {
+  return s.build ? validateLayout(s.build.draft, s.data) : [];
+}
+
+/**
+ * Polish copy of a layout issue. Fixture labels are looked up in `draft` first (new fixtures live only there), then
+ * in `data.fixtures` (removed ones live only there); an empty label falls back to „<Typ> <litera>”.
+ */
+export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: Fixture[] = []): string {
+  const fixture = (id: string) => draft.find((f) => f.id === id) ?? data.fixtures.find((f) => f.id === id);
+  const name = (id: string) => {
+    const f = fixture(id);
+    if (!f) return id;
+    return f.label.trim() || `${FIXTURE_TYPES[f.type].label} ${f.prefix}`;
+  };
+  switch (issue.code) {
+    case 'OVERLAP':
+      return `${name(issue.fixtureIds[0])} nachodzi na ${name(issue.fixtureIds[1])}`;
+    case 'OUT_OF_ROOM':
+      return `${name(issue.fixtureId)} wychodzi poza pokój`;
+    case 'EMPTY_NAME':
+      return `${name(issue.fixtureId)} nie ma nazwy`;
+    case 'DUPLICATE_NAME':
+      return `Nazwa „${name(issue.fixtureIds[0])}” powtarza się ${issue.fixtureIds.length} razy`;
+    case 'REMOVED_WITH_ASSETS': {
+      const assets = issue.assetIds.map((id) => {
+        const a = data.assets.find((x) => x.id === id);
+        return a?.name || a?.assetCode || id;
+      });
+      return `Nie można usunąć ${name(issue.fixtureId)} — są w nim: ${assets.join(', ')}`;
+    }
+  }
+}
+
+/** Next provisional prefix for a new draft fixture: from `nextFixturePrefix` up, skipping ones already in the draft. */
+function draftPrefix(draft: Fixture[], from: string): string {
+  const used = new Set(draft.map((f) => f.prefix));
+  let p = from;
+  while (used.has(p)) p = nextPrefix(p);
+  return p;
+}
+
+/** First free grid position (back wall first, then left to right) for `type` at rotation 0, or null. */
+function freeSpot(draft: Fixture[], type: FixtureType): { x: number; z: number } | null {
+  const { width, depth } = FIXTURE_TYPES[type];
+  const rects = draft.map(footprint);
+  const cols = Math.floor((ROOM.width - width) / GRID);
+  const rows = Math.floor((ROOM.depth - depth) / GRID);
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const minX = -ROOM.width / 2 + i * GRID;
+      const minZ = -ROOM.depth / 2 + j * GRID;
+      const maxX = minX + width;
+      const maxZ = minZ + depth;
+      const hit = rects.some((r) => minX < r.maxX && r.minX < maxX && minZ < r.maxZ && r.minZ < maxZ);
+      if (!hit) return { x: minX + width / 2, z: minZ + depth / 2 };
+    }
+  }
+  return null;
 }
 
 export const errorMessage: Record<RuleError, string> = {
@@ -115,6 +203,16 @@ export const useGearStore = create<GearStore>()(
         return false;
       };
 
+      /** Applies `fn` to the draft (no-op outside build mode) and marks it dirty. */
+      const editDraft = (fn: (b: BuildState) => Partial<BuildState>) =>
+        set((s) => (s.build ? { build: { ...s.build, ...fn(s.build), dirty: true } } : {}));
+      const mapFixture = (id: string, fn: (f: Fixture) => Fixture) =>
+        editDraft((b) => ({ draft: b.draft.map((f) => (f.id === id ? fn(f) : f)) }));
+      const isAdminUser = () => {
+        const { data, currentUserId } = get();
+        return isAdmin(data, currentUserId);
+      };
+
       return {
         data: createSeed(),
         currentUserId: USER_DEFAULT,
@@ -122,6 +220,7 @@ export const useGearStore = create<GearStore>()(
         selection: null,
         focus: null,
         lastError: null,
+        build: null,
         checkoutAsset: (assetId, operationId) => run((ctx, d) => checkout(d, assetId, ctx), operationId),
         returnAsset: (assetId, opts, operationId) => run((ctx, d) => returnAsset(d, assetId, opts, ctx), operationId),
         reportIssue: (assetId, description, operationId) =>
@@ -130,7 +229,11 @@ export const useGearStore = create<GearStore>()(
         // A rule error belongs to the card it happened on; drop it when the selection changes.
         select: (selection) => set({ selection, lastError: null }),
         setView: (view) => set({ view }),
-        setCurrentUser: (currentUserId) => set({ currentUserId }),
+        // Build mode is admin-only: switching to a member drops the draft.
+        setCurrentUser: (currentUserId) => {
+          set({ currentUserId });
+          if (!isAdminUser()) set({ build: null });
+        },
         focusAsset: (assetId) =>
           set((s) => ({
             selection: { kind: 'asset', id: assetId },
@@ -146,7 +249,52 @@ export const useGearStore = create<GearStore>()(
             focus: null,
             lastError: null,
             view: 'explore',
+            build: null,
           }),
+        enterBuild: () => {
+          if (!isAdminUser()) {
+            set({ lastError: 'NOT_ADMIN' });
+            return;
+          }
+          const { data } = get();
+          set({
+            build: { draft: data.fixtures.map((f) => ({ ...f })), selectedId: null, baseVersion: data.layoutVersion, dirty: false },
+            lastError: null,
+          });
+        },
+        exitBuild: () => set({ build: null }),
+        addDraftFixture: (type) => {
+          const { build, data } = get();
+          if (!build) return false;
+          const spot = freeSpot(build.draft, type);
+          if (!spot) return false;
+          const prefix = draftPrefix(build.draft, data.nextFixturePrefix);
+          const fixture: Fixture = {
+            id: `F-${prefix}`, type, prefix, label: `${FIXTURE_TYPES[type].label} ${prefix}`, ...spot, rotation: 0,
+          };
+          editDraft((b) => ({ draft: [...b.draft, fixture], selectedId: fixture.id }));
+          return true;
+        },
+        moveDraftFixture: (id, x, z) => mapFixture(id, (f) => ({ ...f, ...snapCenter(f.type, f.rotation, x, z) })),
+        rotateDraftFixture: (id) =>
+          mapFixture(id, (f) => {
+            const rotation = ((f.rotation + 90) % 360) as Fixture['rotation'];
+            return { ...f, rotation, ...snapCenter(f.type, rotation, f.x, f.z) };
+          }),
+        renameDraftFixture: (id, label) => mapFixture(id, (f) => ({ ...f, label })),
+        removeDraftFixture: (id) =>
+          editDraft((b) => ({ draft: b.draft.filter((f) => f.id !== id), selectedId: b.selectedId === id ? null : b.selectedId })),
+        selectDraftFixture: (selectedId) => set((s) => (s.build ? { build: { ...s.build, selectedId } } : {})),
+        saveBuild: (operationId) => {
+          const { build } = get();
+          if (!build) return false;
+          const ok = run((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
+          if (ok) set({ build: null });
+          return ok;
+        },
+        createAsset: (input, operationId) => run((ctx, d) => createAssetRule(d, input, ctx), operationId),
+        updateAsset: (assetId, patch, operationId) => run((ctx, d) => updateAssetRule(d, assetId, patch, ctx), operationId),
+        archiveAsset: (assetId, operationId) => run((ctx, d) => archiveAssetRule(d, assetId, ctx), operationId),
       };
     },
     {
