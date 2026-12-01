@@ -147,6 +147,7 @@ export const errorMessage: Record<RuleError, string> = {
   EMPTY_NAME: 'Nazwa nie może być pusta.',
   UNKNOWN_SLOT: 'Nie znaleziono takiego miejsca.',
   SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
+  INVALID_INPUT: 'Nieprawidłowe dane.',
 };
 
 const USER_DEFAULT = 'u-member';

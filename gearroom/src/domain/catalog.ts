@@ -1,3 +1,4 @@
+import { CATEGORIES } from './categories';
 import { occupiedSlotIds } from './occupancy';
 import { activeLoan, openIssue } from './rules';
 import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
@@ -15,6 +16,8 @@ export function nextAssetCode(s: GearState): string {
   return `GR-${String(max + 1).padStart(4, '0')}`;
 }
 
+const isCategory = (c: unknown): c is Category => CATEGORIES.some((x) => x.value === c);
+
 /** Target slot must exist and be free (home/last of no other non-ARCHIVED asset). */
 function checkSlot(s: GearState, slotId: string | null, exceptAssetId?: string): RuleError | undefined {
   if (!slotId || !s.slots.some((sl) => sl.id === slotId)) return 'UNKNOWN_SLOT';
@@ -25,6 +28,7 @@ function checkSlot(s: GearState, slotId: string | null, exceptAssetId?: string):
 export function createAsset(s: GearState, input: NewAsset, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   if (!isAdmin(s, ctx.actorId)) return fail('NOT_ADMIN');
+  if (!isCategory(input.category)) return fail('INVALID_INPUT');
   const name = input.name.trim();
   if (!name) return fail('EMPTY_NAME');
   const slotError = checkSlot(s, input.homeSlotId);
@@ -52,6 +56,7 @@ export function updateAsset(s: GearState, assetId: string, patch: AssetPatch, ct
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
   if (asset.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
+  if (patch.category !== undefined && !isCategory(patch.category)) return fail('INVALID_INPUT');
 
   const next: Asset = { ...asset };
   if (patch.name !== undefined) {

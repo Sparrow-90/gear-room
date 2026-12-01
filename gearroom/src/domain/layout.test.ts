@@ -129,7 +129,7 @@ describe('saveLayout', () => {
     expect(s.fixtures.map((f) => f.id)).toEqual(['F-A', 'F-B']);
     expect(s.events).toEqual([{
       id: 'op-1-id1', actorId: 'u-admin', action: 'LAYOUT_SAVED', occurredAt: '2026-01-01T10:00:00.000Z', operationId: 'op-1',
-      payload: { added: ['F-B'], removed: [], moved: [] },
+      payload: { added: ['F-B'], removed: [], moved: [], renamed: [] },
     }]);
     // Input state is not mutated.
     expect(seed).toEqual(createSeed());
@@ -141,7 +141,7 @@ describe('saveLayout', () => {
     const s = ok(saveLayout(seed, moved, 1, ctx('u-admin', 'op-1')));
     expect(s.slots).toEqual(seed.slots);
     expect(s.fixtures[0].x).toBe(1);
-    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: ['F-A'] });
+    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: ['F-A'], renamed: [] });
     expect(s.assets).toEqual(seed.assets);
   });
 
@@ -149,7 +149,7 @@ describe('saveLayout', () => {
     let s = ok(saveLayout(createSeed(), withCabinet(createSeed()), 1, ctx('u-admin', 'op-1')));
     s = ok(saveLayout(s, s.fixtures.filter((f) => f.id !== 'F-B'), 2, ctx('u-admin', 'op-2')));
     expect(s.slots.some((sl) => sl.fixtureId === 'F-B')).toBe(false);
-    expect(s.events[1].payload).toEqual({ added: [], removed: ['F-B'], moved: [] });
+    expect(s.events[1].payload).toEqual({ added: [], removed: ['F-B'], moved: [], renamed: [] });
     expect(s.nextFixturePrefix).toBe('C');
     const p = s.nextFixturePrefix;
     s = ok(saveLayout(s, withCabinet(s, { id: `F-${p}`, prefix: p, label: 'Szafa C' }), 3, ctx('u-admin', 'op-3')));
@@ -169,7 +169,7 @@ describe('saveLayout', () => {
     const seed = createSeed();
     const s = ok(saveLayout(seed, [{ ...seed.fixtures[0], x: -3.75, z: 0, rotation: 90 }], 1, ctx('u-admin', 'op-1')));
     expect(s.slots).toEqual(seed.slots);
-    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: ['F-A'] });
+    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: ['F-A'], renamed: [] });
   });
 
   describe('strażnik tożsamości modułów → INVALID_LAYOUT', () => {
@@ -204,5 +204,83 @@ describe('saveLayout', () => {
       const r = ok(save(s, withCabinet(s, { id: 'F-D', prefix: 'D' })));
       expect(r.nextFixturePrefix).toBe('E');
     });
+  });
+
+  describe('strażnik kształtu modułów → INVALID_LAYOUT', () => {
+    const save = (s: GearState, fixtures: Fixture[]) => saveLayout(s, fixtures, s.layoutVersion, ctx('u-admin', 'op-x'));
+    const invalid = { ok: false, error: 'INVALID_LAYOUT' };
+    const bad = (over: Record<string, unknown>) => cabinet(over as Partial<Fixture>);
+
+    it('prefiks spoza A–Z (małe litery)', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ id: 'F-b', prefix: 'b' })])).toEqual(invalid);
+    });
+
+    it('prefiks, który nie jest napisem', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ id: 'F-B', prefix: ['B'] })])).toEqual(invalid);
+    });
+
+    it('nieznany typ modułu', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ type: 'sofa' })])).toEqual(invalid);
+      expect(save(s, [...s.fixtures, bad({ type: 'toString' })])).toEqual(invalid);
+    });
+
+    it('obrót spoza 0/90/180/270', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ rotation: 45 })])).toEqual(invalid);
+    });
+
+    it('pozycja nieskończona lub NaN', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ x: Number.NaN })])).toEqual(invalid);
+      expect(save(s, [...s.fixtures, bad({ z: Number.POSITIVE_INFINITY })])).toEqual(invalid);
+      expect(save(s, [...s.fixtures, bad({ x: '2.5' })])).toEqual(invalid);
+    });
+
+    it('pozycja poza siatką', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ x: 2.6 })])).toEqual(invalid);
+    });
+
+    it('etykieta, która nie jest napisem', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, bad({ label: 5 })])).toEqual(invalid);
+    });
+  });
+
+  it('kilka nowych modułów w jednym zapisie dostaje kolejne prefiksy', () => {
+    const seed = createSeed();
+    const fixtures = [
+      ...seed.fixtures,
+      cabinet({ x: 0.5, z: -2.75 }),
+      cabinet({ id: 'F-C', prefix: 'C', label: 'Szafa C', x: 1.5, z: -2.75 }),
+      cabinet({ id: 'F-D', prefix: 'D', label: 'Szafa D', x: 2.5, z: -2.75 }),
+    ];
+    const s = ok(saveLayout(seed, fixtures, 1, ctx('u-admin', 'op-1')));
+    expect(s.nextFixturePrefix).toBe('E');
+    expect(s.events[0].payload).toEqual({ added: ['F-B', 'F-C', 'F-D'], removed: [], moved: [], renamed: [] });
+    for (const p of ['B', 'C', 'D']) {
+      expect(s.slots.filter((sl) => sl.fixtureId === `F-${p}`).map((sl) => sl.id)).toHaveLength(8);
+      expect(s.slots.some((sl) => sl.id === `${p}-1-1`)).toBe(true);
+    }
+  });
+
+  it('zapis bez zmian → ok, ten sam stan, bez zdarzenia i wersji', () => {
+    const seed = createSeed();
+    const r = saveLayout(seed, seed.fixtures.map((f) => ({ ...f })), 1, ctx('u-admin', 'op-1'));
+    expect(r).toEqual({ ok: true, state: seed });
+    expect(r.ok && r.state).toBe(seed);
+  });
+
+  it('zmiana samej nazwy trafia do renamed (porównanie po przycięciu)', () => {
+    const seed = createSeed();
+    const trimmedSame = saveLayout(seed, [{ ...seed.fixtures[0], label: ' REGAŁ A ' }], 1, ctx('u-admin', 'op-1'));
+    expect(trimmedSame.ok && trimmedSame.state).toBe(seed);
+    const s = ok(saveLayout(seed, [{ ...seed.fixtures[0], label: ' Regał główny ' }], 1, ctx('u-admin', 'op-2')));
+    expect(s.layoutVersion).toBe(2);
+    expect(s.fixtures[0].label).toBe('Regał główny');
+    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: [], renamed: ['F-A'] });
   });
 });

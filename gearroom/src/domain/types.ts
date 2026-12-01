@@ -15,7 +15,7 @@ export type EventAction =
 export interface ActivityEvent { id: string; assetId?: string; actorId: string; action: EventAction; occurredAt: string; operationId: string; payload?: Record<string, unknown> }
 export interface GearState { users: User[]; fixtures: Fixture[]; slots: Slot[]; assets: Asset[]; loans: Loan[]; issues: Issue[]; events: ActivityEvent[]; layoutVersion: number; nextFixturePrefix: string }
 export type RuleError = 'UNKNOWN_ASSET' | 'UNKNOWN_ISSUE' | 'NOT_AVAILABLE' | 'OPEN_ISSUE' | 'NO_ACTIVE_LOAN' | 'NOT_BORROWER' | 'NOT_ADMIN' | 'ACTIVE_LOAN' | 'SLOT_CHANGE_REQUIRES_ADMIN' | 'ISSUE_ALREADY_OPEN'
-  | 'LAYOUT_CONFLICT' | 'INVALID_LAYOUT' | 'EMPTY_NAME' | 'UNKNOWN_SLOT' | 'SLOT_OCCUPIED';
+  | 'LAYOUT_CONFLICT' | 'INVALID_LAYOUT' | 'EMPTY_NAME' | 'UNKNOWN_SLOT' | 'SLOT_OCCUPIED' | 'INVALID_INPUT';
 export type RuleResult = { ok: true; state: GearState; duplicate?: boolean } | { ok: false; error: RuleError };
 export interface OpContext { actorId: string; now: string; operationId: string; newId: () => string }
 export type ReturnCondition = 'OK' | 'NEEDS_ATTENTION';

@@ -1,4 +1,4 @@
-import { comparePrefix, footprint, nextPrefix, slotsFor } from './fixtureTypes';
+import { comparePrefix, FIXTURE_TYPES, footprint, nextPrefix, snapToGrid, slotsFor } from './fixtureTypes';
 import { ROOM } from './room';
 import { event, fail, isAdmin, isDuplicate } from './ruleHelpers';
 import type { Fixture, GearState, OpContext, RuleResult } from './types';
@@ -64,8 +64,28 @@ export function validateLayout(fixtures: Fixture[], s: GearState): LayoutIssue[]
   return issues;
 }
 
+const ROTATIONS: readonly number[] = [0, 90, 180, 270];
+
 /**
- * Identity guard for a draft (not a user-facing issue): unique ids, `id === F-${prefix}`, surviving fixtures keep
+ * Shape guard for a fixture from outside the domain (e.g. a future RPC): prefix A–Z only, a known type, an allowed
+ * rotation, finite on-grid position and a string label. Runs before anything that indexes `FIXTURE_TYPES` or trims
+ * the label.
+ */
+export function fixtureShapeValid(f: unknown): f is Fixture {
+  if (!f || typeof f !== 'object') return false;
+  const x = f as Record<string, unknown>;
+  if (typeof x.prefix !== 'string' || !/^[A-Z]+$/.test(x.prefix)) return false;
+  if (typeof x.type !== 'string' || !Object.hasOwn(FIXTURE_TYPES, x.type)) return false;
+  if (typeof x.rotation !== 'number' || !ROTATIONS.includes(x.rotation)) return false;
+  if (typeof x.x !== 'number' || typeof x.z !== 'number' || !Number.isFinite(x.x) || !Number.isFinite(x.z)) return false;
+  if (typeof x.label !== 'string' || typeof x.id !== 'string') return false;
+  const fx = f as Fixture;
+  const snapped = snapToGrid(fx);
+  return snapped.x === fx.x && snapped.z === fx.z;
+}
+
+/**
+ * Identity guard for a draft (not a user-facing issue): every fixture passes `fixtureShapeValid`, unique ids, `id === F-${prefix}`, surviving fixtures keep
  * their saved type and prefix, and new fixtures use unique prefixes not below `nextFixturePrefix`, so slot ids never
  * collide or get reused.
  */
@@ -73,6 +93,7 @@ function identityValid(fixtures: Fixture[], s: GearState): boolean {
   const before = new Map(s.fixtures.map((f) => [f.id, f]));
   const ids = new Set<string>();
   const newPrefixes = new Set<string>();
+  if (!fixtures.every(fixtureShapeValid)) return false;
   for (const f of fixtures) {
     if (ids.has(f.id) || f.id !== `F-${f.prefix}`) return false;
     ids.add(f.id);
@@ -92,6 +113,7 @@ function identityValid(fixtures: Fixture[], s: GearState): boolean {
  * `identityValid`.
  * Surviving fixtures keep their slots (ids stay stable when moved or rotated), new ones get `slotsFor`, removed
  * ones lose theirs. `nextFixturePrefix` never moves backwards, so prefixes of deleted fixtures are not reused.
+ * A draft equal to the saved layout (labels compared trimmed) is a no-op: `ok` with the same state, no event.
  */
 export function saveLayout(s: GearState, fixtures: Fixture[], expectedVersion: number, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
@@ -110,6 +132,9 @@ export function saveLayout(s: GearState, fixtures: Fixture[], expectedVersion: n
       return old && (old.x !== f.x || old.z !== f.z || old.rotation !== f.rotation);
     })
     .map((f) => f.id);
+  const renamed = saved.filter((f) => before.has(f.id) && before.get(f.id)!.label !== f.label).map((f) => f.id);
+  // Nothing changed: no event, no version bump (same rule as a no-op updateAsset).
+  if (!added.length && !removed.length && !moved.length && !renamed.length) return { ok: true, state: s };
 
   const slots = saved.flatMap((f) => (before.has(f.id) ? s.slots.filter((sl) => sl.fixtureId === f.id) : slotsFor(f)));
 
@@ -127,7 +152,7 @@ export function saveLayout(s: GearState, fixtures: Fixture[], expectedVersion: n
       slots,
       layoutVersion: s.layoutVersion + 1,
       nextFixturePrefix: next,
-      events: [...s.events, event(ctx, 'LAYOUT_SAVED', undefined, { added, removed, moved })],
+      events: [...s.events, event(ctx, 'LAYOUT_SAVED', undefined, { added, removed, moved, renamed })],
     },
   };
 }

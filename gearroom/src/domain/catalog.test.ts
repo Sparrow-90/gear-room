@@ -64,6 +64,21 @@ describe('createAsset', () => {
   });
 });
 
+describe('kategoria sprzętu → INVALID_INPUT', () => {
+  it('createAsset z nieznaną kategorią', () => {
+    const s = createSeed();
+    const input = { name: 'X', category: 'drone' as never, homeSlotId: 'A-3-1' };
+    expect(createAsset(s, input, admin('op-1'))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+    expect(createAsset(s, input, ctx('u-member', 'op-2'))).toEqual({ ok: false, error: 'NOT_ADMIN' });
+  });
+
+  it('updateAsset z nieznaną kategorią', () => {
+    const s = createSeed();
+    expect(updateAsset(s, 'GR-0001', { category: 'drone' as never }, admin('op-1'))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+    expect(updateAsset(s, 'GR-0001', { category: 'toString' as never }, admin('op-2'))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+  });
+});
+
 describe('updateAsset', () => {
   it('zmiana nazwy', () => {
     const s = ok(updateAsset(createSeed(), 'GR-0001', { name: ' Sony FX3 #2 ' }, admin('op-1')));
