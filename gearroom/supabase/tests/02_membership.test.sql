@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(70);
+select plan(76);
 
 create temp table kv (k text primary key, v text);
 grant all on kv to authenticated;
@@ -82,6 +82,28 @@ select is((public.accept_invitation(gen_random_uuid()))->>'error', 'INVITE_INVAL
 select tests.logout();
 select tests.login_as('link1@nowa.test');
 select is((public.accept_invitation(gen_random_uuid()))->>'error', 'INVITE_INVALID', 'unknown invite');
+select tests.logout();
+
+-- unconfirmed account with the invited email cannot hijack the invitation
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
+  phone_change, phone_change_token, reauthentication_token)
+values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'unc@nowa.test',
+  'x', null, '{}', '{}', now(), now(), '', '', '', '', '', '', '', '');
+select tests.login_as('mateusz@studio-a.test');
+select is((public.create_invitation('unc@nowa.test', 'member'))->>'ok', 'true', 'invite unconfirmed address');
+select tests.logout();
+insert into kv select 'inv_unc', id::text from public.invitations where email = 'unc@nowa.test';
+select tests.login_as('unc@nowa.test');
+select is(jsonb_array_length(public.pending_invitations()->'invitations'), 0, 'unconfirmed: no invitations listed');
+select is((public.accept_invitation((select v from kv where k = 'inv_unc')::uuid))->>'error', 'INVITE_INVALID', 'unconfirmed: cannot accept');
+select is(public.current_workspace_id(), null, 'unconfirmed: no workspace');
+select tests.logout();
+update auth.users set email_confirmed_at = now() where email = 'unc@nowa.test';
+select tests.login_as('unc@nowa.test');
+select is(jsonb_array_length(public.pending_invitations()->'invitations'), 1, 'confirmed: invitation listed');
+select is((public.accept_invitation((select v from kv where k = 'inv_unc')::uuid))->>'ok', 'true', 'confirmed: can accept');
 select tests.logout();
 
 -- expired / revoked invitation

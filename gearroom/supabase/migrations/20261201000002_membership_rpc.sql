@@ -33,9 +33,9 @@ language sql stable security definer set search_path = '' as $$
   ) order by i.created_at), '[]'::jsonb))
   from public.invitations i
   join public.workspaces w on w.id = i.workspace_id
-  where auth.uid() is not null
-    and i.status = 'pending' and i.expires_at > now()
-    and lower(i.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  join auth.users u on u.id = auth.uid() and u.email_confirmed_at is not null
+  where i.status = 'pending' and i.expires_at > now()
+    and lower(i.email) = lower(u.email)
 $$;
 
 create function public.accept_invitation(p_invitation_id uuid) returns jsonb
@@ -47,7 +47,8 @@ begin
   if v_uid is null then return jsonb_build_object('ok', false, 'error', 'INVITE_INVALID'); end if;
   select * into v_inv from public.invitations
     where id = p_invitation_id and status = 'pending' and expires_at > now()
-      and lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and lower(email) = (select lower(u.email) from auth.users u
+                          where u.id = v_uid and u.email_confirmed_at is not null)
     for update;
   if not found then return jsonb_build_object('ok', false, 'error', 'INVITE_INVALID'); end if;
   if exists (select 1 from public.memberships where user_id = v_uid) then
@@ -164,14 +165,18 @@ declare
   v_role text;
   v_target text;
 begin
-  select workspace_id, role into v_ws, v_role from public.memberships where user_id = auth.uid();
+  select workspace_id into v_ws from public.memberships where user_id = auth.uid();
   if v_ws is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
+  -- lock admins, actor and target in a consistent order, then re-read the actor's role
+  perform 1 from public.memberships
+    where workspace_id = v_ws and (role = 'admin' or user_id in (auth.uid(), p_user_id))
+    order by user_id for update;
+  select role into v_role from public.memberships where user_id = auth.uid() and workspace_id = v_ws;
+  if v_role is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
   if v_role <> 'admin' then return jsonb_build_object('ok', false, 'error', 'NOT_ADMIN'); end if;
   if p_role is null or p_role not in ('admin', 'member') then
     return jsonb_build_object('ok', false, 'error', 'INVALID_INPUT');
   end if;
-  -- serialise admin changes within the workspace
-  perform 1 from public.memberships where workspace_id = v_ws and role = 'admin' for update;
   select role into v_target from public.memberships where user_id = p_user_id and workspace_id = v_ws;
   if v_target is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
   if v_target = 'admin' and p_role = 'member'
@@ -189,10 +194,14 @@ declare
   v_role text;
   v_target text;
 begin
-  select workspace_id, role into v_ws, v_role from public.memberships where user_id = auth.uid();
+  select workspace_id into v_ws from public.memberships where user_id = auth.uid();
   if v_ws is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
+  perform 1 from public.memberships
+    where workspace_id = v_ws and (role = 'admin' or user_id in (auth.uid(), p_user_id))
+    order by user_id for update;
+  select role into v_role from public.memberships where user_id = auth.uid() and workspace_id = v_ws;
+  if v_role is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
   if v_role <> 'admin' then return jsonb_build_object('ok', false, 'error', 'NOT_ADMIN'); end if;
-  perform 1 from public.memberships where workspace_id = v_ws and role = 'admin' for update;
   select role into v_target from public.memberships where user_id = p_user_id and workspace_id = v_ws;
   if v_target is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
   if v_target = 'admin'
