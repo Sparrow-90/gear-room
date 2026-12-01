@@ -33,6 +33,28 @@ function OpenSheet({ onClose, title, docked, children }: Omit<BottomSheetProps, 
   const titleId = useId();
   const bodyId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Only the mount counts: crossing the breakpoint or a new selection in an open sheet must not move focus.
+  const openedAsSheet = useRef(!docked);
+
+  useEffect(() => {
+    if (!openedAsSheet.current) return;
+    const root = rootRef.current;
+    const returnTo = document.activeElement;
+    // Never pull focus out of a modal dialog (ActionDialog) or out of the sheet itself.
+    if (!returnTo?.closest('dialog[open]') && !(root && returnTo && root.contains(returnTo))) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+    return () => {
+      const now = document.activeElement;
+      // Restore only when focus would otherwise be lost: it was in the sheet or already fell to <body>.
+      const lost = !now || now === document.body || (root?.contains(now) ?? false);
+      if (lost && returnTo instanceof HTMLElement && returnTo !== document.body && returnTo.isConnected) {
+        returnTo.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (docked) return;
     const onKey = (e: KeyboardEvent) => {
@@ -64,7 +86,7 @@ function OpenSheet({ onClose, title, docked, children }: Omit<BottomSheetProps, 
           >
             <span className="bottom-sheet__grip" aria-hidden="true" />
           </button>
-          <h2 id={titleId} className="bottom-sheet__title">{title}</h2>
+          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="bottom-sheet__title">{title}</h2>
           <button type="button" className="bottom-sheet__close" aria-label="Zamknij panel" onClick={onClose}>
             <span aria-hidden="true">×</span>
           </button>
