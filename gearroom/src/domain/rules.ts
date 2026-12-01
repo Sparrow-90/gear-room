@@ -1,3 +1,4 @@
+import { occupiedSlotIds } from './occupancy';
 import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
 import type { GearState, Issue, Loan, OpContext, ReturnCondition, RuleResult } from './types';
 
@@ -42,7 +43,12 @@ export function returnAsset(
   const admin = isAdmin(s, ctx.actorId);
   if (loan.borrowerId !== ctx.actorId && !admin) return fail('NOT_BORROWER');
   const slotId = opts.slotId ?? asset.homeSlotId;
-  if (slotId !== asset.homeSlotId && !admin) return fail('SLOT_CHANGE_REQUIRES_ADMIN');
+  if (slotId !== asset.homeSlotId) {
+    if (!admin) return fail('SLOT_CHANGE_REQUIRES_ADMIN');
+    // Ruling R3: a different return slot must exist and be free (home/last of no other non-ARCHIVED asset).
+    if (!slotId || !s.slots.some((sl) => sl.id === slotId)) return fail('UNKNOWN_SLOT');
+    if (occupiedSlotIds(s, assetId).has(slotId)) return fail('SLOT_OCCUPIED');
+  }
 
   const note = opts.note?.trim();
   const existing = openIssue(s, assetId);

@@ -72,6 +72,13 @@ describe('updateAsset', () => {
     expect(s.events.map((e) => e.action)).toEqual(['ASSET_UPDATED']);
   });
 
+  it('patch bez faktycznej zmiany → ok, ten sam stan, bez zdarzenia i wersji (R4)', () => {
+    const seed = createSeed();
+    const r = updateAsset(seed, 'GR-0001', { name: ' Sony FX3 ', category: 'camera', homeSlotId: 'A-2-1' }, admin('op-1'));
+    expect(r).toEqual({ ok: true, state: seed });
+    expect(r.ok && r.state).toBe(seed);
+  });
+
   it('przeniesienie domu do wolnego slotu przenosi też lastSlotId, gdy sprzęt nie jest pobrany', () => {
     const s = ok(updateAsset(createSeed(), 'GR-0001', { homeSlotId: 'A-3-3' }, admin('op-1')));
     expect(asset(s).homeSlotId).toBe('A-3-3');

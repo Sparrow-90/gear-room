@@ -100,6 +100,13 @@ describe('rules', () => {
     expect(asset(r).lastSlotId).toBe('A-3-1');
   });
 
+  it('zwrot przez admina do zajętego slotu → SLOT_OCCUPIED, do nieistniejącego → UNKNOWN_SLOT (R3)', () => {
+    const s = checkedOut();
+    expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'A-2-2' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'SLOT_OCCUPIED' });
+    expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'B-1-1' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'UNKNOWN_SLOT' });
+    expect(ok(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'A-2-1' }, ctx('u-member', 'op-2'))).assets[0].lastSlotId).toBe('A-2-1');
+  });
+
   it('resolveIssue przez członka → NOT_ADMIN', () => {
     const s = ok(reportIssue(createSeed(), 'GR-0001', 'x', ctx('u-member', 'op-1')));
     const id = openIssue(s, 'GR-0001')!.id;
@@ -185,6 +192,8 @@ describe('rules', () => {
       const id = openIssue(s, 'GR-0001')!.id;
       s = ok(resolveIssue(s, id, ctx('u-admin', 'op-2')));
       expect(resolveIssue(s, id, ctx('u-admin', 'op-3'))).toEqual({ ok: false, error: 'UNKNOWN_ISSUE' });
+      // Intentional order: NOT_ADMIN is checked before the issue's status.
+      expect(resolveIssue(s, id, ctx('u-member', 'op-3'))).toEqual({ ok: false, error: 'NOT_ADMIN' });
     });
   });
 });

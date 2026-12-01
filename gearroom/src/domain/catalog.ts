@@ -72,6 +72,8 @@ export function updateAsset(s: GearState, assetId: string, patch: AssetPatch, ct
   }
 
   const changes = (['name', 'category', 'serial', 'homeSlotId'] as const).filter((k) => next[k] !== asset[k]);
+  // Ruling R4: a patch with no effective change is a no-op (no event, no version bump).
+  if (!changes.length) return { ok: true, state: s };
   return {
     ok: true,
     state: {

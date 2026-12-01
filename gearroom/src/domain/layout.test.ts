@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSeed } from './seed';
 import { checkout, returnAsset } from './rules';
 import { saveLayout, validateLayout } from './layout';
+import { createAsset } from './catalog';
 import type { Fixture, GearState, OpContext, RuleResult } from './types';
 
 function ctx(actorId: string, opId: string): OpContext {
@@ -72,6 +73,35 @@ describe('validateLayout', () => {
   });
 });
 
+describe('validateLayout — obrót i sprzęt z katalogu', () => {
+  it('szafa obrócona o 90° nachodzi na F-A tylko po obrocie', () => {
+    const s = createSeed();
+    // At 0° the cabinet spans z -2.5..-2 (touches F-A); at 90° it spans x -0.5..0, z -2.75..-1.75 (overlaps).
+    expect(validateLayout(withCabinet(s, { x: -0.25, z: -2.25 }), s)).toEqual([]);
+    expect(validateLayout(withCabinet(s, { x: -0.25, z: -2.25, rotation: 90 }), s)).toEqual([
+      { code: 'OVERLAP', fixtureIds: ['F-A', 'F-B'] },
+    ]);
+  });
+
+  it('obrócony moduł stykający się ze ścianą jest poprawny', () => {
+    const s = createSeed();
+    // 90°: footprint 0.5 × 1, x 3.5..4 touches the right wall.
+    expect(validateLayout(withCabinet(s, { x: 3.75, z: 0, rotation: 270 }), s)).toEqual([]);
+    expect(validateLayout(withCabinet(s, { x: 4, z: 0, rotation: 270 }), s)).toEqual([{ code: 'OUT_OF_ROOM', fixtureId: 'F-B' }]);
+  });
+
+  it('REMOVED_WITH_ASSETS podaje id (nie kody) sprzętu utworzonego przez createAsset', () => {
+    let s = ok(saveLayout(createSeed(), withCabinet(createSeed()), 1, ctx('u-admin', 'op-1')));
+    s = ok(createAsset(s, { name: 'Aputure', category: 'light', homeSlotId: 'B-2-1' }, ctx('u-admin', 'op-2')));
+    const created = s.assets.at(-1)!;
+    expect(created.assetCode).toBe('GR-0004');
+    expect(validateLayout(s.fixtures.filter((f) => f.id !== 'F-B'), s)).toEqual([
+      { code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-B', assetIds: [created.id] },
+    ]);
+    expect(created.id).toBe('op-2-id1');
+  });
+});
+
 describe('saveLayout', () => {
   it('członek → NOT_ADMIN', () => {
     const s = createSeed();
@@ -134,5 +164,45 @@ describe('saveLayout', () => {
     const s = ok(saveLayout(seed, withCabinet(seed), 1, ctx('u-admin', 'op-1')));
     const r = saveLayout(s, withCabinet(seed), 1, ctx('u-admin', 'op-1'));
     expect(r).toEqual({ ok: true, state: s, duplicate: true });
+  });
+  it('przesunięcie i obrót F-A zachowuje id slotów', () => {
+    const seed = createSeed();
+    const s = ok(saveLayout(seed, [{ ...seed.fixtures[0], x: -3.75, z: 0, rotation: 90 }], 1, ctx('u-admin', 'op-1')));
+    expect(s.slots).toEqual(seed.slots);
+    expect(s.events[0].payload).toEqual({ added: [], removed: [], moved: ['F-A'] });
+  });
+
+  describe('strażnik tożsamości modułów → INVALID_LAYOUT', () => {
+    const save = (s: GearState, fixtures: Fixture[]) => saveLayout(s, fixtures, s.layoutVersion, ctx('u-admin', 'op-x'));
+    const invalid = { ok: false, error: 'INVALID_LAYOUT' };
+
+    it('powtórzone id w drafcie', () => {
+      const s = createSeed();
+      expect(save(s, [...s.fixtures, { ...s.fixtures[0], label: 'Regał A2', x: 2, z: 0 }])).toEqual(invalid);
+    });
+
+    it('id niezgodne z prefiksem (nowy moduł z prefiksem A)', () => {
+      const s = createSeed();
+      expect(save(s, withCabinet(s, { prefix: 'A' }))).toEqual(invalid);
+      expect(save(s, withCabinet(s, { id: 'F-X', prefix: 'A' }))).toEqual(invalid);
+    });
+
+    it('nowy moduł z prefiksem poniżej nextFixturePrefix (ponowne użycie usuniętego B)', () => {
+      let s = ok(saveLayout(createSeed(), withCabinet(createSeed()), 1, ctx('u-admin', 'op-1')));
+      s = ok(saveLayout(s, s.fixtures.filter((f) => f.id !== 'F-B'), 2, ctx('u-admin', 'op-2')));
+      expect(save(s, withCabinet(s))).toEqual(invalid);
+    });
+
+    it('istniejący moduł zmienia typ lub prefiks', () => {
+      const s = createSeed();
+      expect(save(s, [{ ...s.fixtures[0], type: 'cabinet' }])).toEqual(invalid);
+      expect(save(s, [{ ...s.fixtures[0], prefix: 'Z' }])).toEqual(invalid);
+    });
+
+    it('nowy moduł z prefiksem powyżej licznika jest dozwolony, licznik przeskakuje dalej', () => {
+      const s = createSeed();
+      const r = ok(save(s, withCabinet(s, { id: 'F-D', prefix: 'D' })));
+      expect(r.nextFixturePrefix).toBe('E');
+    });
   });
 });

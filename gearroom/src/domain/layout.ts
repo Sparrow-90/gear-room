@@ -60,7 +60,31 @@ export function validateLayout(fixtures: Fixture[], s: GearState): LayoutIssue[]
 }
 
 /**
- * Saves a draft layout (admin only). Fixtures are taken as given, including provisional prefixes of new ones.
+ * Identity guard for a draft (not a user-facing issue): unique ids, `id === F-${prefix}`, surviving fixtures keep
+ * their saved type and prefix, and new fixtures use unique prefixes not below `nextFixturePrefix`, so slot ids never
+ * collide or get reused.
+ */
+function identityValid(fixtures: Fixture[], s: GearState): boolean {
+  const before = new Map(s.fixtures.map((f) => [f.id, f]));
+  const ids = new Set<string>();
+  const newPrefixes = new Set<string>();
+  for (const f of fixtures) {
+    if (ids.has(f.id) || f.id !== `F-${f.prefix}`) return false;
+    ids.add(f.id);
+    const old = before.get(f.id);
+    if (old) {
+      if (old.type !== f.type || old.prefix !== f.prefix) return false;
+    } else {
+      if (comparePrefix(f.prefix, s.nextFixturePrefix) < 0 || newPrefixes.has(f.prefix)) return false;
+      newPrefixes.add(f.prefix);
+    }
+  }
+  return true;
+}
+
+/**
+ * Saves a draft layout (admin only). New fixtures carry provisional prefixes (≥ `nextFixturePrefix`), checked by
+ * `identityValid`.
  * Surviving fixtures keep their slots (ids stay stable when moved or rotated), new ones get `slotsFor`, removed
  * ones lose theirs. `nextFixturePrefix` never moves backwards, so prefixes of deleted fixtures are not reused.
  */
@@ -68,7 +92,7 @@ export function saveLayout(s: GearState, fixtures: Fixture[], expectedVersion: n
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   if (!isAdmin(s, ctx.actorId)) return fail('NOT_ADMIN');
   if (expectedVersion !== s.layoutVersion) return fail('LAYOUT_CONFLICT');
-  if (validateLayout(fixtures, s).length) return fail('INVALID_LAYOUT');
+  if (!identityValid(fixtures, s) || validateLayout(fixtures, s).length) return fail('INVALID_LAYOUT');
 
   const saved = fixtures.map((f) => ({ ...f, label: f.label.trim() }));
   const before = new Map(s.fixtures.map((f) => [f.id, f]));
