@@ -79,6 +79,17 @@ describe('useGearStore', () => {
     expect(s.data.nextFixturePrefix).toBe('B');
   });
 
+  it('zapis v2 wczytuje się bez zmian', async () => {
+    const id = first().id;
+    useGearStore.getState().checkoutAsset(id);
+    const saved = useGearStore.getState().data;
+    useGearStore.setState(useGearStore.getInitialState());
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: saved, currentUserId: 'u-member' }, version: 2 }));
+    await useGearStore.persist.rehydrate();
+    expect(useGearStore.getState().data).toEqual(saved);
+    expect(useGearStore.getState().data.loans).toHaveLength(1);
+  });
+
   it('seed v2 ma layoutVersion 1 i kolejny prefiks B', () => {
     const { data } = useGearStore.getState();
     expect(data.layoutVersion).toBe(1);

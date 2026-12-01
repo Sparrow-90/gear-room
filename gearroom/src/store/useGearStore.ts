@@ -78,7 +78,7 @@ export function migrateV1Data(d: unknown): GearState | null {
   if (!hasCollections(x)) return null;
   const v1 = x as Omit<GearState, 'fixtures' | 'layoutVersion' | 'nextFixturePrefix'> & { fixtures: FixtureV1[] };
   const placeable = (f: FixtureV1) => !!f && typeof f === 'object' && typeof f.x === 'number' && typeof f.z === 'number'
-    && [0, 90, 180, 270].includes(f.rotation) && (f.type === undefined || f.type in FIXTURE_TYPES);
+    && [0, 90, 180, 270].includes(f.rotation) && (f.type === undefined || Object.hasOwn(FIXTURE_TYPES, f.type));
   if (!v1.fixtures.every(placeable)) return null;
   const prefixOf = (f: FixtureV1, slots: Slot[]) =>
     f.prefix ?? slots.find((sl) => sl.fixtureId === f.id)?.id.split('-')[0] ?? f.id.replace(/^F-/, '');
