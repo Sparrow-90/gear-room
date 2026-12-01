@@ -29,4 +29,10 @@ describe('searchAssets', () => {
   it('pusty query → wszystkie w kolejności wejścia', () => {
     expect(searchAssets(assets, '').map((a) => a.id)).toEqual(['GR-0001', 'GR-0002', 'GR-0003']);
   });
+
+  it('pomija sprzęt wycofany (ARCHIVED)', () => {
+    const withArchived = assets.map((a) => (a.id === 'GR-0001' ? { ...a, status: 'ARCHIVED' as const } : a));
+    expect(searchAssets(withArchived, 'sony').map((a) => a.id)).toEqual(['GR-0002']);
+    expect(searchAssets(withArchived, '').map((a) => a.id)).toEqual(['GR-0002', 'GR-0003']);
+  });
 });
