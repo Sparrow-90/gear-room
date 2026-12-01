@@ -62,11 +62,20 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - Bartek: `bartek@bartek.test` (admin);
   - `zosia@nowa.test`: konto bez organizacji, do testów zakładania organizacji i zaproszeń.
 - Potwierdzanie e-maila przy rejestracji jest **włączone**. Maile z linkiem potwierdzającym trafiają do Mailpit.
-- **Zapis tylko przez RPC** (`security definer`). Klient może tylko czytać tabele, a RLS pokazuje wyłącznie wiersze jego organizacji. Każda operacja zapisuje jedno zdarzenie w `activity_events`, a powtórzony `operation_id` zwraca `duplicate: true`.
-- **Układ pokoju:** `save_layout` sprawdza to samo co `saveLayout` z `layout.ts` (te same `issues`) i tworzy sloty jak `slotsFor`. Tabela `fixture_types` zawiera wartości z `FIXTURE_TYPES`.
+- **Zapis tylko przez RPC** (`security definer`). Klient może tylko czytać tabele, a RLS pokazuje wyłącznie wiersze jego organizacji. RPC sprzętu, katalogu i układu przyjmują `operation_id`: każda zmiana zapisuje jedno zdarzenie w `activity_events`, a powtórzony `operation_id` zwraca `duplicate: true`. Zapis bez zmian (`save_layout`, `update_asset`) nie tworzy zdarzenia. RPC członkostw i zaproszeń nie mają `operation_id` i nie zapisują zdarzeń.
+- **Układ pokoju:** `save_layout` sprawdza to samo co `saveLayout` z `layout.ts`. Przy błędach układu zwraca te same `issues` co `validateLayout`. Sloty tworzy jak `slotsFor`. Tabela `fixture_types` zawiera wartości z `FIXTURE_TYPES`.
 - **Blokady:** RPC sprzętu, katalogu i układu biorą blokady w jednej kolejności: członkostwo, workspace, pokój, sprzęt. RPC członkostwa blokują tylko wiersze członkostw. Opis jest w `migrations/20261201000006_return_asset_lock.sql`.
 - Usunięcie modułu czyści `return_slot_id` w zakończonych wypożyczeniach. Zdarzenie zwrotu dalej zawiera `slotId`.
-- 508 testów pgTAP (`npm run db:test`, 6 plików). `npm test`: 331 testów bez zmian.
+- **Uprawnienia domyślne:** nowe funkcje w `public` nie są wykonywalne przez klientów, dopóki migracja nie da im jawnie `grant execute … to authenticated`.
+- `create_invite_link` blokuje workspace, więc dwóch adminów naraz nie dostanie błędu bazy. Starszy link zostaje unieważniony.
+- 517 testów pgTAP (`npm run db:test`, 7 plików). `npm test`: 331 testów bez zmian.
+
+## Otwarte decyzje (3c/3d)
+- **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
+- **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
+- **`loans.return_slot_id`:** usunięcie modułu ustawia go na `null` w zakończonych wypożyczeniach. Alternatywa: usunąć ten FK i zachować historyczne id slotu (id slotów nigdy się nie powtarzają). Do wyboru, jeśli slot zwrotu będzie gdzieś wyświetlany.
+- **Przycinanie nazw:** SQL przycina `\s` (z U+0085, bez U+FEFF), a JS `trim()` odwrotnie. Nazwa złożona tylko z U+FEFF przejdzie w SQL. Ewentualnie wspólna funkcja `js_trim`.
+- **Blokada w katalogu:** `create_asset` i `update_asset` blokują workspace `FOR UPDATE`. Wystarczy `FOR NO KEY UPDATE` (mniej czekania przy zaproszeniach i dołączaniu). Bez wpływu na poprawność.
 
 ## Otwarte drobiazgi
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
