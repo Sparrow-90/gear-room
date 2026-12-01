@@ -12,6 +12,9 @@
 .topbar__user select { font: inherit; background: transparent; border: 0; color: inherit; text-transform: none; }
 .topbar__reset { cursor: pointer; border-right: 0; margin-left: auto; }
 .topbar__dot { color: var(--accent); }
+.topbar__build { cursor: pointer; background: var(--ink); color: var(--panel); }
+.topbar__build:hover { background: var(--accent); color: var(--accent-ink); }
+.topbar__build-note { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
 .topbar__search-toggle { display: none; cursor: pointer; }
 .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
 
@@ -66,6 +69,7 @@
   .topbar__tab:last-child { border-right: 0; }
   .topbar__user { order: 5; flex: 1 1 auto; min-width: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
   .topbar__user select { width: 100%; min-width: 0; }
+  .topbar__build-note { order: 7; flex: 1 1 100%; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
   .topbar__reset { order: 6; margin-left: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
 
   /* List at 360 px: KOD, NAZWA, SLOT and STATUS fit without horizontal scrolling. */

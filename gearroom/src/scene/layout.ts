@@ -40,6 +40,9 @@ export const COLORS = {
   gearSoft: '#3A3B3A',
   gearMetal: '#8A8D88',
   accent: '#E8743B',
+  /** Layout problem in build mode (CSS token --danger). */
+  danger: '#C0392B',
+  grid: '#9A9C97',
 };
 
 /**

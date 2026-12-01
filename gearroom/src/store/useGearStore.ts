@@ -203,11 +203,21 @@ export const useGearStore = create<GearStore>()(
         return false;
       };
 
-      /** Applies `fn` to the draft (no-op outside build mode) and marks it dirty. */
-      const editDraft = (fn: (b: BuildState) => Partial<BuildState>) =>
-        set((s) => (s.build ? { build: { ...s.build, ...fn(s.build), dirty: true } } : {}));
+      /** Applies `fn` to the draft and marks it dirty; no-op outside build mode or when `fn` returns null. */
+      const editDraft = (fn: (b: BuildState) => Partial<BuildState> | null) =>
+        set((s) => {
+          const patch = s.build && fn(s.build);
+          return s.build && patch ? { build: { ...s.build, ...patch, dirty: true } } : {};
+        });
+      /** Replaces fixture `id`; an unknown id, or `fn` returning an equal fixture, changes nothing. */
       const mapFixture = (id: string, fn: (f: Fixture) => Fixture) =>
-        editDraft((b) => ({ draft: b.draft.map((f) => (f.id === id ? fn(f) : f)) }));
+        editDraft((b) => {
+          const old = b.draft.find((f) => f.id === id);
+          if (!old) return null;
+          const next = fn(old);
+          const same = (Object.keys(next) as (keyof Fixture)[]).every((k) => next[k] === old[k]);
+          return same ? null : { draft: b.draft.map((f) => (f === old ? next : f)) };
+        });
       const isAdminUser = () => {
         const { data, currentUserId } = get();
         return isAdmin(data, currentUserId);
@@ -252,6 +262,7 @@ export const useGearStore = create<GearStore>()(
             build: null,
           }),
         enterBuild: () => {
+          if (get().build) return;
           if (!isAdminUser()) {
             set({ lastError: 'NOT_ADMIN' });
             return;
@@ -262,7 +273,7 @@ export const useGearStore = create<GearStore>()(
             lastError: null,
           });
         },
-        exitBuild: () => set({ build: null }),
+        exitBuild: () => set({ build: null, lastError: null }),
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
@@ -283,13 +294,16 @@ export const useGearStore = create<GearStore>()(
           }),
         renameDraftFixture: (id, label) => mapFixture(id, (f) => ({ ...f, label })),
         removeDraftFixture: (id) =>
-          editDraft((b) => ({ draft: b.draft.filter((f) => f.id !== id), selectedId: b.selectedId === id ? null : b.selectedId })),
+          editDraft((b) =>
+            b.draft.some((f) => f.id === id)
+              ? { draft: b.draft.filter((f) => f.id !== id), selectedId: b.selectedId === id ? null : b.selectedId }
+              : null),
         selectDraftFixture: (selectedId) => set((s) => (s.build ? { build: { ...s.build, selectedId } } : {})),
         saveBuild: (operationId) => {
           const { build } = get();
           if (!build) return false;
           const ok = run((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
-          if (ok) set({ build: null });
+          if (ok) set({ build: null, lastError: null });
           return ok;
         },
         createAsset: (input, operationId) => run((ctx, d) => createAssetRule(d, input, ctx), operationId),

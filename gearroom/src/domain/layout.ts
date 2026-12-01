@@ -10,6 +10,11 @@ export type LayoutIssue =
   | { code: 'DUPLICATE_NAME'; fixtureIds: string[] }
   | { code: 'REMOVED_WITH_ASSETS'; fixtureId: string; assetIds: string[] };
 
+/** Ids of the fixtures an issue is about. */
+export function issueFixtureIds(issue: LayoutIssue): string[] {
+  return 'fixtureIds' in issue ? issue.fixtureIds : [issue.fixtureId];
+}
+
 /**
  * Problems of a draft layout against the saved state. Touching edges (fixture–fixture or fixture–wall) is allowed;
  * only an overlap with positive area or a footprint beyond the room counts. Names are compared trimmed,

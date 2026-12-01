@@ -315,6 +315,53 @@ describe('tryb budowy', () => {
   });
 });
 
+describe('tryb budowy — poprawki T5', () => {
+  it('exitBuild czyści lastError', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-B', -1, -2.75);
+    st().saveBuild();
+    expect(st().lastError).toBe('INVALID_LAYOUT');
+    st().exitBuild();
+    expect(st().lastError).toBeNull();
+  });
+
+  it('udany saveBuild czyści lastError po wcześniejszym błędzie', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-B', -1, -2.75);
+    expect(st().saveBuild()).toBe(false);
+    st().moveDraftFixture('F-B', 2, 0);
+    expect(st().saveBuild()).toBe(true);
+    expect(st().lastError).toBeNull();
+  });
+
+  it('enterBuild w trybie budowy nic nie robi', () => {
+    asAdminInBuild();
+    st().addDraftFixture('case');
+    const build = st().build;
+    st().enterBuild();
+    expect(st().build).toBe(build);
+  });
+
+  it('edycje z nieznanym id nie oznaczają draftu jako zmienionego', () => {
+    asAdminInBuild();
+    st().moveDraftFixture('F-X', 1, 1);
+    st().rotateDraftFixture('F-X');
+    st().renameDraftFixture('F-X', 'X');
+    st().removeDraftFixture('F-X');
+    expect(st().build!.dirty).toBe(false);
+  });
+
+  it('przesunięcie na tę samą pozycję po przyciągnięciu nie oznacza zmian', () => {
+    asAdminInBuild();
+    const a = st().build!.draft[0];
+    st().moveDraftFixture('F-A', a.x + 0.1, a.z - 0.1);
+    expect(st().build!.dirty).toBe(false);
+    expect(st().build!.draft[0]).toEqual(a);
+  });
+});
+
 describe('snapCenter', () => {
   it('stół przy 0°: przesunięcie 0,25 na osi x', () => {
     expect(snapCenter('table', 0, 0.1, 0.1)).toEqual({ x: 0.25, z: 0 });

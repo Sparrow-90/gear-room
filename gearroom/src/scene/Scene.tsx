@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
+import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
@@ -115,12 +116,13 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
   );
 }
 
-/** frameloop="demand": repaint whenever store data or selection changes. */
+/** frameloop="demand": repaint whenever store data, selection or the build draft changes. */
 function InvalidateOnStore() {
   const invalidate = useThree((s) => s.invalidate);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
-  useEffect(() => invalidate(), [invalidate, data, selection]);
+  const build = useGearStore((s) => s.build);
+  useEffect(() => invalidate(), [invalidate, data, selection, build]);
   return null;
 }
 
@@ -130,11 +132,13 @@ const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
 /**
  * Contact shadows bake one frame per render (drei resets its frame counter on every render), so
  * subscribing to the assets and fixtures re-bakes them once when models or the saved layout change,
- * without remounting (a remount leaked the old render targets).
+ * without remounting (a remount leaked the old render targets). Leaving build mode re-bakes once too, with the
+ * assets back in place (the shadows are hidden while building: they would not follow the draft).
  */
 function StaticContactShadows() {
   useGearStore((s) => s.data.assets);
   useGearStore((s) => s.data.fixtures);
+  useGearStore((s) => s.build === null);
   return (
     <ContactShadows
       frames={1}
@@ -149,6 +153,17 @@ function StaticContactShadows() {
 }
 
 function World() {
+  const building = useGearStore((s) => s.build != null);
+  // Build mode draws only the draft fixtures; assets are hidden so they don't confuse moving fixtures around.
+  return (
+    <>
+      <Room />
+      {building ? <BuildLayer /> : <SavedWorld />}
+    </>
+  );
+}
+
+function SavedWorld() {
   const fixtures = useGearStore((s) => s.data.fixtures);
   const slots = useGearStore((s) => s.data.slots);
   const selection = useGearStore((s) => s.selection);
@@ -156,7 +171,6 @@ function World() {
 
   return (
     <>
-      <Room />
       {fixtures.map((f) => (
         <group key={f.id}>
           <Fixture3D
@@ -175,6 +189,7 @@ function World() {
 
 export function Scene() {
   const select = useGearStore((s) => s.select);
+  const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
 
@@ -191,7 +206,7 @@ export function Scene() {
         flat
         dpr={[1, 2]}
         camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
-        onPointerMissed={() => select(null)}
+        onPointerMissed={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
       >
         <color attach="background" args={[COLORS.bg]} />
         <ambientLight intensity={1.6} />
@@ -208,7 +223,9 @@ export function Scene() {
           shadow-camera-near={0.5}
           shadow-camera-far={30}
         />
-        <StaticContactShadows />
+        <group visible={!building}>
+          <StaticContactShadows />
+        </group>
         <InvalidateOnStore />
         <World />
         <CameraRig ref={rig} />

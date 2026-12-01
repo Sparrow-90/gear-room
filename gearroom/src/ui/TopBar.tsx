@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGearStore, type View } from '../store/useGearStore';
+import { MOBILE_QUERY } from '../styles/breakpoints';
 import { SearchBox } from './SearchBox';
+import { useMediaQuery } from './useMediaQuery';
 
 const TABS: { view: View; label: string }[] = [
   { view: 'explore', label: 'EXPLORE' },
@@ -8,7 +10,16 @@ const TABS: { view: View; label: string }[] = [
   { view: 'activity', label: 'AKTYWNOŚĆ' },
 ];
 
-export function TopBar({ showExplore = true, view: shownView }: { showExplore?: boolean; view?: View }) {
+export interface TopBarProps {
+  showExplore?: boolean;
+  view?: View;
+  /** Asks before an action would discard an unsaved build draft; calls `proceed` once confirmed. */
+  confirmDiscard?: (proceed: () => void) => void;
+}
+
+const proceedAtOnce = (proceed: () => void) => proceed();
+
+export function TopBar({ showExplore = true, view: shownView, confirmDiscard = proceedAtOnce }: TopBarProps) {
   const storedView = useGearStore((s) => s.view);
   const view = shownView ?? storedView;
   const setView = useGearStore((s) => s.setView);
@@ -16,6 +27,26 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
   const currentUserId = useGearStore((s) => s.currentUserId);
   const setCurrentUser = useGearStore((s) => s.setCurrentUser);
   const resetDemo = useGearStore((s) => s.resetDemo);
+  const building = useGearStore((s) => s.build != null);
+  const dirty = useGearStore((s) => s.build?.dirty ?? false);
+  const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const store = useGearStore.getState;
+
+  /** Runs `action`, first asking to discard the draft when it is dirty. */
+  const guarded = (needed: boolean, action: () => void) => (needed && dirty ? confirmDiscard(action) : action());
+  // Build mode lives in EXPLORE only: leaving it ends build mode (after a confirm when there are changes).
+  const changeView = (v: View) => {
+    if (!building || v === 'explore') return setView(v);
+    guarded(true, () => {
+      store().exitBuild();
+      setView(v);
+    });
+  };
+  const changeUser = (id: string) => {
+    const toMember = users.find((u) => u.id === id)?.role !== 'admin';
+    guarded(toMember, () => setCurrentUser(id));
+  };
   // Mobile only: the search cell is collapsed behind an icon (the toggle is hidden on desktop by CSS).
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -48,7 +79,7 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
             type="button"
             className="topbar__cell topbar__tab"
             aria-current={view === t.view ? 'page' : undefined}
-            onClick={() => setView(t.view)}
+            onClick={() => changeView(t.view)}
           >
             {t.label}
           </button>
@@ -57,13 +88,22 @@ export function TopBar({ showExplore = true, view: shownView }: { showExplore?: 
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       <label className="topbar__cell topbar__user">
         <span className="visually-hidden">Użytkownik</span>
-        <select value={currentUserId} onChange={(e) => setCurrentUser(e.target.value)}>
+        <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
           {users.map((u) => (
             <option key={u.id} value={u.id}>{u.name} · {u.role === 'admin' ? 'admin' : 'członek'}</option>
           ))}
         </select>
       </label>
-      <button type="button" className="topbar__cell topbar__reset" onClick={resetDemo}>Reset demo</button>
+      {isAdmin && view === 'explore' && !building && (
+        isMobile
+          ? <span className="topbar__cell topbar__build-note">Tryb budowy jest dostępny na komputerze</span>
+          : (
+            <button type="button" className="topbar__cell topbar__build" onClick={() => store().enterBuild()}>
+              TRYB BUDOWY
+            </button>
+          )
+      )}
+      <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, resetDemo)}>Reset demo</button>
     </header>
   );
 }

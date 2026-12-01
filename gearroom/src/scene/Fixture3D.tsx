@@ -1,6 +1,7 @@
 import { Text, useCursor } from '@react-three/drei';
 import type { ThreeElements } from '@react-three/fiber';
 import { Suspense, useMemo, useState } from 'react';
+import { Color } from 'three';
 import { configureTextBuilder } from 'troika-three-text';
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff';
 import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff';
@@ -17,10 +18,14 @@ type GroupProps = ThreeElements['group'];
 /** Pointer handlers forwarded to the fixture's root group (the build layer uses down/move/up for dragging). */
 export type FixtureHandlers = Pick<GroupProps, 'onClick' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'>;
 
+/** Share of the tint mixed into each base colour: strong enough to read as red, light enough to keep the two-tone shading. */
+const TINT_MIX = 0.6;
+const blend = (base: string, tint: string) => `#${new Color(base).lerp(new Color(tint), TINT_MIX).getHexString()}`;
+
 /**
  * A fixture of any type, placed and rotated in the room, with its label above it.
  * Draws only the bare fixture: assets on its slots are rendered by the caller.
- * `tint` recolours the body (e.g. a layout issue); `selected` draws the accent outline.
+ * `tint` is blended into the body colours (e.g. a layout issue); `selected` draws the accent outline.
  */
 export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
   fixture: Fixture;
@@ -31,7 +36,10 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
   const interactive = Object.values(handlers).some(Boolean);
   useCursor(interactive && hovered);
   const [w, h, d] = fixtureBounds(fixture.type);
-  const colors = useMemo(() => ({ main: tint ?? COLORS.shelf, back: tint ?? COLORS.shelfBack }), [tint]);
+  const colors = useMemo(
+    () => (tint ? { main: blend(COLORS.shelf, tint), back: blend(COLORS.shelfBack, tint) } : { main: COLORS.shelf, back: COLORS.shelfBack }),
+    [tint],
+  );
 
   return (
     <group

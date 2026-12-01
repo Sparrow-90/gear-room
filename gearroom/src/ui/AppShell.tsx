@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
 import { BottomSheet } from './BottomSheet';
+import { BuildPanel } from './BuildPanel';
+import { BuildToolbar } from './BuildToolbar';
+import { ConfirmDialog } from './ConfirmDialog';
 import { ListView } from './ListView';
 import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
@@ -19,11 +22,21 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const building = useGearStore((s) => s.build != null);
+  // An action waiting for „Odrzuć zmiany” (it discards the unsaved build draft).
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const confirmDiscard = useCallback((proceed: () => void) => setPending(() => proceed), []);
+  const discardAndProceed = () => {
+    const proceed = pending;
+    setPending(null);
+    proceed?.();
+  };
 
   return (
-    <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
-      <TopBar showExplore={scene != null} view={view} />
+    <div className="app-shell" data-view={view} data-sheet-open={isMobile && (selection != null || building)}>
+      <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
+      {building && view === 'explore' && <BuildToolbar />}
       <div className="app-shell__body">
         <main className="app-shell__main">
           {/* The scene stays mounted outside EXPLORE: unmounting the Canvas tears down drei <Html>
@@ -41,15 +54,25 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           {view === 'activity' && <ActivityLog />}
         </main>
         {/* One element tree for both layouts: crossing 760 px must not remount the card or its open dialog. */}
+        {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
         <BottomSheet
           docked={!isMobile}
-          open={selection != null}
-          onClose={() => select(null)}
-          title={selectionTitle(data, selection)}
+          open={selection != null || building}
+          onClose={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
+          title={building ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
         >
-          <SidePanelContent />
+          {building ? <BuildPanel /> : <SidePanelContent />}
         </BottomSheet>
       </div>
+      <ConfirmDialog
+        open={pending != null}
+        title="NIEZAPISANE ZMIANY"
+        message="Masz niezapisane zmiany układu. Odrzucić je?"
+        confirmLabel="Odrzuć zmiany"
+        cancelLabel="Wróć do edycji"
+        onConfirm={discardAndProceed}
+        onCancel={() => setPending(null)}
+      />
     </div>
   );
 }
