@@ -1,6 +1,6 @@
 export type AssetStatus = 'AVAILABLE' | 'CHECKED_OUT' | 'NEEDS_ATTENTION' | 'ARCHIVED';
 export type Role = 'admin' | 'member';
-export type Category = 'camera' | 'lens' | 'microphone' | 'light' | 'tripod' | 'battery' | 'recorder' | 'accessory';
+export type Category = 'camera' | 'lens' | 'microphone' | 'wireless' | 'light' | 'tripod' | 'battery' | 'recorder' | 'accessory';
 export type FixtureType = 'shelf' | 'cabinet' | 'table' | 'case';
 export interface User { id: string; name: string; role: Role }
 /** `x`, `z`: centre of the footprint in metres. Levels and slots per level come from `FIXTURE_TYPES[type]`. */

@@ -17,6 +17,12 @@ const asset = (s: GearState, id = 'GR-0001') => s.assets.find((a) => a.id === id
 const admin = (op: string) => ctx('u-admin', op);
 
 describe('occupiedSlotIds', () => {
+  it('createAsset przyjmuje kategorię wireless', () => {
+    const r = createAsset(createSeed(), { name: 'Rode Wireless GO', category: 'wireless', homeSlotId: 'A-3-1' }, admin('op-1'));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.state.assets.at(-1)!.category).toBe('wireless');
+  });
+
   it('liczy slot domowy i ostatni sprzętu nie-ARCHIVED, z pominięciem wskazanego', () => {
     const s = createSeed();
     expect(occupiedSlotIds(s)).toEqual(new Set(['A-2-1', 'A-2-2', 'A-1-3']));

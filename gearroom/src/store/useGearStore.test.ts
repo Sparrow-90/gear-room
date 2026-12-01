@@ -93,6 +93,16 @@ describe('useGearStore', () => {
     expect(useGearStore.getState().data.loans).toHaveLength(1);
   });
 
+  it('zapis v2 ze sprzętem wireless przechodzi walidację i nie wraca do seeda', async () => {
+    const d = useGearStore.getState().data;
+    const saved = { ...d, assets: [...d.assets, { id: 'GR-0099', assetCode: 'GR-0099', name: 'Rode Wireless GO', category: 'wireless' as const, homeSlotId: 'A-3-1', lastSlotId: 'A-3-1', status: 'AVAILABLE' as const, version: 1 }] };
+    useGearStore.setState(useGearStore.getInitialState());
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: saved, currentUserId: 'u-admin' }, version: 2 }));
+    await useGearStore.persist.rehydrate();
+    expect(useGearStore.getState().data).toEqual(saved);
+    expect(useGearStore.getState().data.assets.at(-1)!.category).toBe('wireless');
+  });
+
   it('seed v2 ma layoutVersion 1 i kolejny prefiks B', () => {
     const { data } = useGearStore.getState();
     expect(data.layoutVersion).toBe(1);

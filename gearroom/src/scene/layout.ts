@@ -53,6 +53,7 @@ export const MODEL_BOUNDS = {
   camera: [0.34, 0.22, 0.32],
   lens: [0.22, 0.32, 0.22],
   microphone: [0.42, 0.12, 0.14],
+  wireless: [0.3, 0.27, 0.14],
   light: [0.26, 0.3, 0.3],
   tripod: [0.42, 0.14, 0.14],
   battery: [0.3, 0.22, 0.1],

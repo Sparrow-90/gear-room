@@ -15,19 +15,13 @@ import { RecorderModel } from '../scene/models/RecorderModel';
 import { TripodModel } from '../scene/models/TripodModel';
 import { MODELS_V2 } from '../scene/models/v2';
 import { OutlineContext } from '../scene/models/v2/parts';
-import { WirelessModel } from '../scene/models/v2/WirelessModel';
 import './Gallery.css';
 
 const MODELS_V1: Record<Category, () => ReactNode> = {
-  camera: CameraModel, lens: LensModel, microphone: MicModel, light: LightModel,
+  camera: CameraModel, lens: LensModel, microphone: MicModel, wireless: MODELS_V2.wireless, light: LightModel,
   tripod: TripodModel, battery: BatteryModel, recorder: RecorderModel, accessory: AccessoryModel,
 };
 const CATEGORIES = Object.keys(MODELS_V1) as Category[];
-
-/** Proposed new categories: sketch only, no v1 model and no domain category yet. */
-const PROPOSED: Record<string, { label: string; model: () => ReactNode }> = {
-  wireless: { label: 'Mikroport (propozycja)', model: WirelessModel },
-};
 
 /** Camera direction per view: iso matches the scene's default offset (10, 10, 10). */
 const VIEWS: Record<string, [number, number, number]> = {
@@ -105,7 +99,6 @@ export function Gallery() {
   const only = params.get('only')?.split(',');
   const rows = [
     ...CATEGORIES.map((c) => ({ key: c, label: categoryLabel(c), v1: MODELS_V1[c], v2: MODELS_V2[c] })),
-    ...Object.entries(PROPOSED).map(([key, p]) => ({ key, label: p.label, v1: null, v2: p.model })),
   ].filter((r) => !only || only.includes(r.key));
   return (
     <main className="gallery">

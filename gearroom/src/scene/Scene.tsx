@@ -27,6 +27,7 @@ const MODELS_V1: Record<Category, () => ReactNode> = {
   camera: CameraModel,
   lens: LensModel,
   microphone: MicModel,
+  wireless: MODELS_V2.wireless,
   light: LightModel,
   tripod: TripodModel,
   battery: BatteryModel,

@@ -56,8 +56,10 @@ describe('nextPrefix', () => {
 
 describe('CATEGORIES', () => {
   it('ma 8 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
-    expect(CATEGORIES.length).toBe(8);
-    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
+    expect(CATEGORIES.length).toBe(9);
+    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
+    expect(categoryLabel('wireless')).toBe('Mikroport');
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Lampa', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
     expect(categoryLabel('battery')).toBe('Akumulator');
     expect(categoryLabel('accessory')).toBe('Akcesoria');
   });
