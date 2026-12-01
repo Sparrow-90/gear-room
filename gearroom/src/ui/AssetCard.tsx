@@ -69,92 +69,92 @@ function AssetCardInner({ assetId }: { assetId: string }) {
 
   return (
     <>
-    <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
-      <header className="asset-card__head">
-        <h2 className="asset-card__name">{asset.name}</h2>
-        <span className="asset-card__code">{asset.assetCode}</span>
-      </header>
+      <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
+        <header className="asset-card__head">
+          <h2 className="asset-card__name">{asset.name}</h2>
+          <span className="asset-card__code">{asset.assetCode}</span>
+        </header>
 
-      <dl className="asset-card__grid">
-        <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
-        <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
-        <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
-        <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
-      </dl>
+        <dl className="asset-card__grid">
+          <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
+          <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
+          <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
+          <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
+        </dl>
 
-      <Barcode value={asset.assetCode} />
+        <Barcode value={asset.assetCode} />
 
-      <div className="asset-card__actions">
-        {!dialog && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
-        {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
+        <div className="asset-card__actions">
+          {!dialog && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
+          {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
-        {issue && (
-          <div className="asset-card__issue">
-            <span className="asset-card__issue-label">Zgłoszona usterka</span>
-            <p>{issue.description}</p>
-          </div>
-        )}
-        {asset.status === 'NEEDS_ATTENTION' && (
-          <>
-            {!issue && <p className="asset-card__issue">Wymaga uwagi.</p>}
-            {isAdmin && issue && (
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={busy}
-                onClick={() => {
-                  store().clearError();
-                  setSuccess(null);
-                  run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
-                  setResolveOp(uuid());
-                }}
-              >
-                Zamknij zgłoszenie
-              </button>
-            )}
-          </>
-        )}
+          {issue && (
+            <div className="asset-card__issue">
+              <span className="asset-card__issue-label">Zgłoszona usterka</span>
+              <p>{issue.description}</p>
+            </div>
+          )}
+          {asset.status === 'NEEDS_ATTENTION' && (
+            <>
+              {!issue && <p className="asset-card__issue">Wymaga uwagi.</p>}
+              {isAdmin && issue && (
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={busy}
+                  onClick={() => {
+                    store().clearError();
+                    setSuccess(null);
+                    run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
+                    setResolveOp(uuid());
+                  }}
+                >
+                  Zamknij zgłoszenie
+                </button>
+              )}
+            </>
+          )}
 
-        {asset.status === 'AVAILABLE' && (
-          <button type="button" className="btn btn--primary" onClick={() => open('checkout')}>Pobierz</button>
-        )}
-        {canReturn && (
-          <button type="button" className="btn btn--primary" onClick={() => open('return')}>Zwróć</button>
-        )}
-        {canReport && (
-          <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
-        )}
-      </div>
+          {asset.status === 'AVAILABLE' && (
+            <button type="button" className="btn btn--primary" onClick={() => open('checkout')}>Pobierz</button>
+          )}
+          {canReturn && (
+            <button type="button" className="btn btn--primary" onClick={() => open('return')}>Zwróć</button>
+          )}
+          {canReport && (
+            <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
+          )}
+        </div>
 
-      <div className="asset-card__log">
-        <h3>OSTATNIE ZDARZENIA</h3>
-        {events.length === 0 ? (
-          <p className="asset-card__empty">Brak zdarzeń.</p>
-        ) : (
-          <ul>
-            {events.map((e) => (
-              <li key={e.id}>
-                <span>{formatTime(e.occurredAt)}</span>
-                <span>{ACTION_LABEL[e.action]}</span>
-                <span>{data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-    <ActionDialog
-      action={dialog}
-      assetId={assetId}
-      onClose={() => {
-        store().clearError();
-        setDialog(null);
-      }}
-      onDone={(message) => {
-        setDialog(null);
-        setSuccess(message);
-      }}
-    />
+        <div className="asset-card__log">
+          <h3>OSTATNIE ZDARZENIA</h3>
+          {events.length === 0 ? (
+            <p className="asset-card__empty">Brak zdarzeń.</p>
+          ) : (
+            <ul>
+              {events.map((e) => (
+                <li key={e.id}>
+                  <span>{formatTime(e.occurredAt)}</span>
+                  <span>{ACTION_LABEL[e.action]}</span>
+                  <span>{data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+      <ActionDialog
+        action={dialog}
+        assetId={assetId}
+        onClose={() => {
+          store().clearError();
+          setDialog(null);
+        }}
+        onDone={(message) => {
+          setDialog(null);
+          setSuccess(message);
+        }}
+      />
     </>
   );
 }

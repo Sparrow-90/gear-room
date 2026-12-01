@@ -58,4 +58,73 @@ describe('BottomSheet', () => {
     await user.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  describe('focus', () => {
+    function Harness({ open, title = 'Sony FX3', docked }: { open: boolean; title?: string; docked?: boolean }) {
+      return (
+        <>
+          <button type="button">Wyzwalacz</button>
+          <BottomSheet open={open} onClose={() => {}} title={title} docked={docked}>
+            <button type="button">W środku</button>
+          </BottomSheet>
+        </>
+      );
+    }
+
+    it('moves focus to the title on open and restores it to the trigger on close', () => {
+      const { rerender } = render(<Harness open={false} />);
+      const trigger = screen.getByRole('button', { name: 'Wyzwalacz' });
+      trigger.focus();
+      rerender(<Harness open />);
+      expect(screen.getByRole('heading', { name: 'Sony FX3' })).toHaveFocus();
+      rerender(<Harness open={false} />);
+      expect(trigger).toHaveFocus();
+    });
+
+    it('does not refocus when the open sheet re-renders for a new selection', () => {
+      const { rerender } = render(<Harness open />);
+      const inner = screen.getByRole('button', { name: 'W środku' });
+      inner.focus();
+      rerender(<Harness open title="Rode NTG5" />);
+      expect(inner).toHaveFocus();
+    });
+
+    it('does not restore focus on close when focus has moved elsewhere', () => {
+      const { rerender } = render(<Harness open={false} />);
+      const trigger = screen.getByRole('button', { name: 'Wyzwalacz' });
+      trigger.focus();
+      rerender(<Harness open />);
+      const other = document.createElement('button');
+      document.body.append(other);
+      other.focus();
+      rerender(<Harness open={false} />);
+      expect(other).toHaveFocus();
+      other.remove();
+    });
+
+    it('does not take focus from an open modal dialog', () => {
+      const dialog = document.createElement('dialog');
+      const field = document.createElement('textarea');
+      dialog.append(field);
+      document.body.append(dialog);
+      dialog.showModal();
+      field.focus();
+      render(<Harness open />);
+      expect(field).toHaveFocus();
+      dialog.remove();
+    });
+
+    it('docked (desktop) renders as the side panel without sheet chrome or focus moves', () => {
+      const trigger = document.createElement('button');
+      document.body.append(trigger);
+      trigger.focus();
+      render(<Harness open={false} docked />);
+      expect(screen.getByRole('complementary', { name: 'Panel szczegółów' })).toContainElement(
+        screen.getByRole('button', { name: 'W środku' }),
+      );
+      expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+      trigger.remove();
+    });
+  });
 });

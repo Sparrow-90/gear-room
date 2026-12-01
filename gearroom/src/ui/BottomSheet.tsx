@@ -1,17 +1,25 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import './BottomSheet.css';
 
 interface BottomSheetProps {
   open: boolean;
   onClose(): void;
   title: string;
+  /**
+   * Desktop: render as the static side column instead of a sheet. Both modes share one element tree,
+   * so crossing the breakpoint keeps the children mounted (an open dialog and its typed text survive).
+   */
+  docked?: boolean;
   children?: ReactNode;
 }
 
-/** Mobile detail panel pinned to the bottom edge: collapsed header (~72 px) or expanded to 70vh. */
-export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
-  if (!open) return null;
-  return <OpenSheet onClose={onClose} title={title}>{children}</OpenSheet>;
+/**
+ * Mobile detail panel pinned to the bottom edge: collapsed header (~72 px) or expanded to 70vh.
+ * With `docked` it is the desktop side panel and is always shown (`open` only matters for the sheet).
+ */
+export function BottomSheet({ open, onClose, title, docked = false, children }: BottomSheetProps) {
+  if (!open && !docked) return null;
+  return <OpenSheet onClose={onClose} title={title} docked={docked}>{children}</OpenSheet>;
 }
 
 /** Escape inside a form field belongs to the field; closing the sheet there would discard the form. */
@@ -20,42 +28,75 @@ function isEditable(target: EventTarget | null): boolean {
   return target.matches('input, textarea, select') || target.isContentEditable;
 }
 
-function OpenSheet({ onClose, title, children }: Omit<BottomSheetProps, 'open'>) {
+function OpenSheet({ onClose, title, docked, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {
   const [expanded, setExpanded] = useState(true);
   const titleId = useId();
   const bodyId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Only the mount counts: crossing the breakpoint or a new selection in an open sheet must not move focus.
+  const openedAsSheet = useRef(!docked);
 
   useEffect(() => {
+    if (!openedAsSheet.current) return;
+    const root = rootRef.current;
+    const returnTo = document.activeElement;
+    // Never pull focus out of a modal dialog (ActionDialog) or out of the sheet itself.
+    if (!returnTo?.closest('dialog[open]') && !(root && returnTo && root.contains(returnTo))) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+    return () => {
+      const now = document.activeElement;
+      // Restore only when focus would otherwise be lost: it was in the sheet or already fell to <body>.
+      const lost = !now || now === document.body || (root?.contains(now) ?? false);
+      if (lost && returnTo instanceof HTMLElement && returnTo !== document.body && returnTo.isConnected) {
+        returnTo.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (docked) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || isEditable(e.target)) return;
       onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, docked]);
 
   return (
-    <section className="bottom-sheet" data-expanded={expanded} aria-labelledby={titleId}>
-      <header className="bottom-sheet__head">
-        <button
-          type="button"
-          className="bottom-sheet__handle"
-          aria-expanded={expanded}
-          aria-controls={bodyId}
-          aria-label={expanded ? 'Zwiń panel' : 'Rozwiń panel'}
-          onClick={() => setExpanded((v) => !v)}
-        >
-          <span className="bottom-sheet__grip" aria-hidden="true" />
-        </button>
-        <h2 id={titleId} className="bottom-sheet__title">{title}</h2>
-        <button type="button" className="bottom-sheet__close" aria-label="Zamknij panel" onClick={onClose}>
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
-      {/* Kept mounted while collapsed so an in-progress checkout or return keeps its state. */}
-      <div id={bodyId} className="bottom-sheet__body" hidden={!expanded}>
+    <div
+      ref={rootRef}
+      className={docked ? 'side-panel' : 'bottom-sheet'}
+      role={docked ? 'complementary' : 'region'}
+      aria-label={docked ? 'Panel szczegółów' : undefined}
+      aria-labelledby={docked ? undefined : titleId}
+      data-expanded={docked ? undefined : expanded}
+    >
+      {!docked && (
+        <header className="bottom-sheet__head">
+          <button
+            type="button"
+            className="bottom-sheet__handle"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            aria-label={expanded ? 'Zwiń panel' : 'Rozwiń panel'}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            <span className="bottom-sheet__grip" aria-hidden="true" />
+          </button>
+          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="bottom-sheet__title">{title}</h2>
+          <button type="button" className="bottom-sheet__close" aria-label="Zamknij panel" onClick={onClose}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </header>
+      )}
+      {/* Kept mounted while collapsed so an in-progress checkout or return keeps its state.
+          Always the same element in both modes so the children are never remounted. */}
+      <div id={bodyId} className={docked ? undefined : 'bottom-sheet__body'} hidden={!docked && !expanded}>
         {children}
       </div>
-    </section>
+    </div>
   );
 }

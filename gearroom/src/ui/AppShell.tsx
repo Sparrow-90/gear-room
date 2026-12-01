@@ -4,7 +4,7 @@ import { ActivityLog } from './ActivityLog';
 import { BottomSheet } from './BottomSheet';
 import { ListView } from './ListView';
 import { selectionTitle } from './selectionTitle';
-import { SidePanel, SidePanelContent } from './SidePanel';
+import { SidePanelContent } from './SidePanel';
 import { TopBar } from './TopBar';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useMediaQuery } from './useMediaQuery';
@@ -40,13 +40,15 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           {view === 'list' && <ListView />}
           {view === 'activity' && <ActivityLog />}
         </main>
-        {isMobile ? (
-          <BottomSheet open={selection != null} onClose={() => select(null)} title={selectionTitle(data, selection)}>
-            <SidePanelContent />
-          </BottomSheet>
-        ) : (
-          <SidePanel />
-        )}
+        {/* One element tree for both layouts: crossing 760 px must not remount the card or its open dialog. */}
+        <BottomSheet
+          docked={!isMobile}
+          open={selection != null}
+          onClose={() => select(null)}
+          title={selectionTitle(data, selection)}
+        >
+          <SidePanelContent />
+        </BottomSheet>
       </div>
     </div>
   );
