@@ -49,6 +49,14 @@ async function open(props: HarnessProps) {
 }
 
 describe('ActionDialog', () => {
+  it('natywne zamknięcie okienka wywołuje onClose raz', () => {
+    const onClose = vi.fn();
+    render(<ActionDialog action="checkout" assetId="GR-0001" onClose={onClose} onDone={vi.fn()} />);
+    const dlg = screen.getByRole('dialog');
+    dlg.removeAttribute('open');
+    fireEvent(dlg, new Event('close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
   it('checkout: pokazuje POBRANIE, nazwę, kod i fokus na Potwierdź pobranie', async () => {
     await open({ action: 'checkout' });
     const dialog = screen.getByRole('dialog');

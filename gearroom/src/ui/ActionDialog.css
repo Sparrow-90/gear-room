@@ -1,5 +1,6 @@
 /* Padding lives on the inner wrapper, so a click whose target is the <dialog> itself is a backdrop click. */
-.action-dialog {
+.action-dialog,
+dialog.action-dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
   max-height: 85vh;
@@ -11,6 +12,7 @@
   font-family: var(--font-mono);
   font-size: 13px;
 }
+.action-dialog__inner { padding-bottom: env(safe-area-inset-bottom); }
 .action-dialog::backdrop { background: rgb(14 14 14 / 0.35); }
 .action-dialog__inner > * { border-bottom: var(--line); padding: 12px; }
 .action-dialog__inner > *:last-child { border-bottom: 0; }

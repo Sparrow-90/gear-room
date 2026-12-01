@@ -41,7 +41,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // The store error is global; only show it once this dialog has run an action, never a stale one on open.
-  const [attempted, setAttempted] = useState(false);
+  const [attempts, setAttempts] = useState(0);
   const [condition, setCondition] = useState<ReturnCondition>('OK');
   const [note, setNote] = useState('');
   const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot.id ?? '');
@@ -50,15 +50,18 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocus = useRef<HTMLElement | null>(null);
   const pressedOnBackdrop = useRef(false);
+  const closingByUs = useRef(false);
 
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
     const returnTo = document.activeElement;
+    closingByUs.current = false;
     store().clearError();
     if (!el.hasAttribute('open')) el.showModal();
     initialFocus.current?.focus();
     return () => {
+      closingByUs.current = true;
       if (el.hasAttribute('open')) el.close();
       // The opener may have unmounted meanwhile; only return focus to an element still in the page.
       if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
@@ -77,7 +80,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    setAttempted(true);
+    setAttempts((n) => n + 1);
     try {
       if (call()) onDone(message);
     } finally {
@@ -86,6 +89,10 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     }
   };
 
+  // The browser can close a modal on its own (e.g. Android back gesture) without a cancelable `cancel`.
+  const onNativeClose = (e: SyntheticEvent<HTMLDialogElement>) => {
+    if (!e.currentTarget.hasAttribute('open') && !closingByUs.current) onClose();
+  };
   const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     e.preventDefault();
     onClose();
@@ -110,6 +117,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
       className="action-dialog"
       aria-labelledby={titleId}
       onCancel={onCancel}
+      onClose={onNativeClose}
       onKeyDown={onKeyDown}
       onMouseDown={onBackdropMouseDown}
       onClick={onBackdropClick}
@@ -160,7 +168,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
             </label>
           )}
 
-          {attempted && lastError && <p role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
+          {attempts > 0 && lastError && <p key={attempts} role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
 
           <div className="action-dialog__actions">
             {action === 'checkout' && (

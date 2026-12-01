@@ -51,7 +51,6 @@ function AssetCardInner({ assetId }: { assetId: string }) {
     .slice(0, 5);
 
   const open = (action: DialogAction) => {
-    store().clearError();
     setSuccess(null);
     setDialog(action);
   };
@@ -69,6 +68,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   };
 
   return (
+    <>
     <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
       <header className="asset-card__head">
         <h2 className="asset-card__name">{asset.name}</h2>
@@ -142,18 +142,19 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           </ul>
         )}
       </div>
-      <ActionDialog
-        action={dialog}
-        assetId={assetId}
-        onClose={() => {
-          store().clearError();
-          setDialog(null);
-        }}
-        onDone={(message) => {
-          setDialog(null);
-          setSuccess(message);
-        }}
-      />
     </section>
+    <ActionDialog
+      action={dialog}
+      assetId={assetId}
+      onClose={() => {
+        store().clearError();
+        setDialog(null);
+      }}
+      onDone={(message) => {
+        setDialog(null);
+        setSuccess(message);
+      }}
+    />
+    </>
   );
 }
