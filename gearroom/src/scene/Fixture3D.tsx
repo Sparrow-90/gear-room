@@ -1,0 +1,64 @@
+import { Text, useCursor } from '@react-three/drei';
+import type { ThreeElements } from '@react-three/fiber';
+import { Suspense, useMemo, useState } from 'react';
+import { configureTextBuilder } from 'troika-three-text';
+import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff';
+import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff';
+import type { Fixture } from '../domain/types';
+import { FixtureBody } from './FixtureBodies';
+import { Highlight } from './Highlight';
+import { COLORS, degToRad, fixtureBounds } from './layout';
+
+// Local fonts only: troika tries the user font first, then the "default" one, and would otherwise
+// fetch fallbacks from a CDN. Latin covers A-Z, latin-ext covers Polish letters such as "Ł".
+configureTextBuilder({ defaultFontURL: monoLatinExt });
+
+type GroupProps = ThreeElements['group'];
+/** Pointer handlers forwarded to the fixture's root group (the build layer uses down/move/up for dragging). */
+export type FixtureHandlers = Pick<GroupProps, 'onClick' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'>;
+
+/**
+ * A fixture of any type, placed and rotated in the room, with its label above it.
+ * Draws only the bare fixture: assets on its slots are rendered by the caller.
+ * `tint` recolours the body (e.g. a layout issue); `selected` draws the accent outline.
+ */
+export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
+  fixture: Fixture;
+  selected?: boolean;
+  tint?: string;
+} & FixtureHandlers) {
+  const [hovered, setHovered] = useState(false);
+  const interactive = Object.values(handlers).some(Boolean);
+  useCursor(interactive && hovered);
+  const [w, h, d] = fixtureBounds(fixture.type);
+  const colors = useMemo(() => ({ main: tint ?? COLORS.shelf, back: tint ?? COLORS.shelfBack }), [tint]);
+
+  return (
+    <group
+      position={[fixture.x, 0, fixture.z]}
+      rotation={[0, degToRad(fixture.rotation), 0]}
+      {...handlers}
+      onPointerOver={interactive ? (e) => { e.stopPropagation(); setHovered(true); } : undefined}
+      onPointerOut={interactive ? () => setHovered(false) : undefined}
+    >
+      <FixtureBody type={fixture.type} colors={colors} />
+
+      <Suspense fallback={null}>
+        <Text
+          font={monoLatin}
+          characters={fixture.label}
+          position={[-w / 2, h + 0.06, d / 2]}
+          anchorX="left"
+          anchorY="bottom"
+          fontSize={0.13}
+          letterSpacing={0.08}
+          color={COLORS.ink}
+        >
+          {fixture.label}
+        </Text>
+      </Suspense>
+
+      {selected && <Highlight size={[w, h, d]} />}
+    </group>
+  );
+}

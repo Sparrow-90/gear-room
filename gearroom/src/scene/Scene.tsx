@@ -6,40 +6,31 @@ import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
-import { COLORS, DEFAULT_CAMERA, degToRad, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
+import { Fixture3D } from './Fixture3D';
+import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, MODEL_BOUNDS, ROOM, slotPosition } from './layout';
+import { AccessoryModel } from './models/AccessoryModel';
+import { BatteryModel } from './models/BatteryModel';
 import { CameraModel } from './models/CameraModel';
 import { LensModel } from './models/LensModel';
+import { LightModel } from './models/LightModel';
 import { MicModel } from './models/MicModel';
+import { RecorderModel } from './models/RecorderModel';
+import { TripodModel } from './models/TripodModel';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
-import { Shelf } from './Shelf';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
 
-/** Size of the stand-in box for categories that have no model of their own yet. */
-const PLACEHOLDER_BOUNDS = [0.3, 0.2, 0.3] as const;
-
-function PlaceholderModel() {
-  const [w, h, d] = PLACEHOLDER_BOUNDS;
-  return (
-    <mesh position={[0, h / 2, 0]} castShadow>
-      <boxGeometry args={[w, h, d]} />
-      <meshStandardMaterial color={COLORS.gear} roughness={0.6} />
-    </mesh>
-  );
-}
-
-const MODELS: Partial<Record<Category, () => ReactNode>> = {
+const MODELS: Record<Category, () => ReactNode> = {
   camera: CameraModel,
   lens: LensModel,
   microphone: MicModel,
+  light: LightModel,
+  tripod: TripodModel,
+  battery: BatteryModel,
+  recorder: RecorderModel,
+  accessory: AccessoryModel,
 };
-
-const modelBounds = (c: Category): readonly [number, number, number] =>
-  c in MODEL_BOUNDS ? MODEL_BOUNDS[c as keyof typeof MODEL_BOUNDS] : PLACEHOLDER_BOUNDS;
-
-/** Footprint used for slots that have no asset assigned at all. */
-const EMPTY_SLOT: [number, number, number] = [SHELF.width / 3 - 0.08, 0.25, SHELF.depth - 0.1];
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
   e.stopPropagation();
@@ -54,8 +45,8 @@ function GearModel({ category, selected, attention, onSelect }: {
 }) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
-  const Model = MODELS[category] ?? PlaceholderModel;
-  const size = modelBounds(category);
+  const Model = MODELS[category];
+  const size = MODEL_BOUNDS[category];
 
   return (
     <group>
@@ -86,7 +77,9 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
-  const asset = assetInSlot(data, slot.id);
+  const found = assetInSlot(data, slot.id);
+  // Archived assets have no home slot, so they never match; the guard keeps them off the scene regardless.
+  const asset = found?.status === 'ARCHIVED' ? undefined : found;
   const position = slotPosition(fixture, slot);
   const rotationY = degToRad(fixture.rotation);
   const slotSelected = selection?.kind === 'slot' && selection.id === slot.id;
@@ -111,7 +104,7 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
     <SlotMarker
       position={position}
       rotationY={rotationY}
-      size={checkedOut ? modelBounds(asset.category) : EMPTY_SLOT}
+      size={checkedOut ? MODEL_BOUNDS[asset.category] : emptySlotSize(fixture.type)}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
       selected={slotSelected || assetSelected}
@@ -136,11 +129,12 @@ const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
 
 /**
  * Contact shadows bake one frame per render (drei resets its frame counter on every render), so
- * subscribing to the assets re-bakes them once when models on the shelves change, without remounting
- * (a remount leaked the old render targets).
+ * subscribing to the assets and fixtures re-bakes them once when models or the saved layout change,
+ * without remounting (a remount leaked the old render targets).
  */
 function StaticContactShadows() {
   useGearStore((s) => s.data.assets);
+  useGearStore((s) => s.data.fixtures);
   return (
     <ContactShadows
       frames={1}
@@ -165,10 +159,10 @@ function World() {
       <Room />
       {fixtures.map((f) => (
         <group key={f.id}>
-          <Shelf
+          <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
-            onSelect={pick(select, { kind: 'fixture', id: f.id })}
+            onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (
             <SlotContent key={s.id} fixture={f} slot={s} />

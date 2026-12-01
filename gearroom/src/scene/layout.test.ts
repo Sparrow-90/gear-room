@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CATEGORIES } from '../domain/categories';
+import { FIXTURE_TYPES, slotsFor } from '../domain/fixtureTypes';
 import { createSeed } from '../domain/seed';
 import type { Fixture } from '../domain/types';
-import { ROOM, SHELF, slotPosition } from './layout';
+import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
 
 const seed = createSeed();
 const fixture = seed.fixtures[0];
@@ -42,5 +44,89 @@ describe('slotPosition', () => {
     const rotated: Fixture = { ...fixture, rotation: 90 };
     const [, , z3] = slotPosition(rotated, slot('A-1-3'));
     expect(z3).toBeCloseTo(rotated.z - SHELF.width / 3);
+  });
+});
+
+describe('slotPosition for every fixture type', () => {
+  const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'SZAFA B', x: 2, z: 1, rotation: 0 };
+  const table: Fixture = { id: 'F-C', type: 'table', prefix: 'C', label: 'STÓŁ C', x: 0.25, z: 0.5, rotation: 0 };
+  const cabSlots = slotsFor(cabinet);
+  const cabSlot = (id: string) => cabSlots.find((s) => s.id === id)!;
+
+  it('spreads a cabinet’s 2 slots across its width at each of the 4 level heights (rotation 0)', () => {
+    expect(slotPosition(cabinet, cabSlot('B-1-1'))).toEqual([expect.closeTo(1.75), expect.closeTo(0.1), expect.closeTo(1)]);
+    expect(slotPosition(cabinet, cabSlot('B-2-2'))).toEqual([expect.closeTo(2.25), expect.closeTo(0.55), expect.closeTo(1)]);
+    expect(slotPosition(cabinet, cabSlot('B-3-1'))[1]).toBeCloseTo(1.0);
+    expect(slotPosition(cabinet, cabSlot('B-4-2'))[1]).toBeCloseTo(1.45);
+  });
+
+  it('rotates cabinet slots at 90° (local +x maps to world -z)', () => {
+    const rotated: Fixture = { ...cabinet, rotation: 90 };
+    expect(slotPosition(rotated, cabSlot('B-1-1'))).toEqual([expect.closeTo(2), expect.closeTo(0.1), expect.closeTo(1.25)]);
+    expect(slotPosition(rotated, cabSlot('B-4-2'))).toEqual([expect.closeTo(2), expect.closeTo(1.45), expect.closeTo(0.75)]);
+  });
+
+  it('puts all table slots on the table top at y 0.75', () => {
+    for (const s of slotsFor(table)) expect(slotPosition(table, s)[1]).toBeCloseTo(0.75);
+    expect(slotPosition(table, slotsFor(table)[0])[0]).toBeCloseTo(0.25 - 0.5);
+  });
+
+  it('keeps the seed shelf positions (only z moved to the grid, -2.75)', () => {
+    expect(slotPosition(fixture, slot('A-1-1'))).toEqual([expect.closeTo(-1 - 2 / 3), expect.closeTo(0.35), expect.closeTo(-2.75)]);
+    expect(slotPosition(fixture, slot('A-2-2'))).toEqual([expect.closeTo(-1), expect.closeTo(1.0), expect.closeTo(-2.75)]);
+    expect(slotPosition(fixture, slot('A-3-3'))).toEqual([expect.closeTo(-1 + 2 / 3), expect.closeTo(1.65), expect.closeTo(-2.75)]);
+  });
+});
+
+/** Tightest slot over all fixture types: inner width between side walls, depth, and clear height between levels. */
+function tightestSlot() {
+  let w = Infinity, d = Infinity, h = Infinity;
+  for (const t of Object.values(FIXTURE_TYPES)) {
+    w = Math.min(w, (t.width - 2 * FIXTURE_BOARD) / t.slotsPerLevel);
+    d = Math.min(d, t.depth);
+    for (let i = 1; i < t.levelHeights.length; i++) h = Math.min(h, t.levelHeights[i] - t.levelHeights[i - 1] - FIXTURE_BOARD);
+    // A top level counts only when something closes it from above (shelf, cabinet); table and case are open.
+    const top = t.levelHeights[t.levelHeights.length - 1];
+    if (t.height > top) h = Math.min(h, t.height - top - FIXTURE_BOARD);
+  }
+  return { w, d, h };
+}
+
+describe('MODEL_BOUNDS', () => {
+  it('has bounds for every category', () => {
+    for (const { value } of CATEGORIES) expect(MODEL_BOUNDS).toHaveProperty(value);
+  });
+
+  it('every model fits the tightest slot (cabinet / case) with a margin', () => {
+    const { w, d, h } = tightestSlot();
+    for (const { value } of CATEGORIES) {
+      const [bw, bh, bd] = (MODEL_BOUNDS as Record<string, readonly number[]>)[value] ?? [Infinity, Infinity, Infinity];
+      expect(bw, `${value} width`).toBeLessThanOrEqual(w - 0.02);
+      // A case's open lid stands on the back edge: keep a lid's thickness (0.03) clear on both sides of the slot centre.
+      expect(bd, `${value} depth`).toBeLessThanOrEqual(d - 2 * 0.03 - 0.02);
+      expect(bh, `${value} height`).toBeLessThanOrEqual(h - 0.02);
+    }
+  });
+});
+
+describe('emptySlotSize', () => {
+  it('fits the slot of each type', () => {
+    for (const t of Object.values(FIXTURE_TYPES)) {
+      const [w, h, d] = emptySlotSize(t.type);
+      expect(w).toBeCloseTo(t.width / t.slotsPerLevel - 0.08);
+      expect(d).toBeCloseTo(t.depth - 0.1);
+      expect(h).toBeGreaterThan(0);
+      expect(h).toBeLessThanOrEqual(0.25);
+    }
+    expect(emptySlotSize('cabinet')).toBe(emptySlotSize('cabinet'));
+    expect(emptySlotSize('cabinet')).toEqual([expect.closeTo(0.42), expect.closeTo(0.25), expect.closeTo(0.4)]);
+  });
+});
+
+describe('fixtureBounds', () => {
+  it('uses the type footprint and height; the case adds its upright open lid', () => {
+    expect(fixtureBounds('cabinet')).toEqual([1, 2, 0.5]);
+    expect(fixtureBounds('table')).toEqual([1.5, 0.75, 1]);
+    expect(fixtureBounds('case')).toEqual([1, 0.85, 0.5]);
   });
 });

@@ -1,12 +1,12 @@
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
-import type { Fixture, Slot } from '../domain/types';
+import type { Category, Fixture, FixtureType, Slot } from '../domain/types';
 
 export { ROOM } from '../domain/room';
 
 const { width, depth, height, levelHeights } = FIXTURE_TYPES.shelf;
 export const SHELF = { width, depth, height, levelHeights };
-/** Thickness of shelf boards and side panels. */
-export const SHELF_BOARD = 0.03;
+/** Thickness of fixture boards and side panels. */
+export const FIXTURE_BOARD = 0.03;
 
 export const degToRad = (deg: number): number => (deg * Math.PI) / 180;
 
@@ -42,12 +42,39 @@ export const COLORS = {
   accent: '#E8743B',
 };
 
-/** Approximate bounding box [w, h, d] of each stylised model, origin at the bottom centre. */
+/**
+ * Approximate bounding box [w, h, d] of each stylised model, origin at the bottom centre.
+ * Every model fits the tightest slot of any fixture type (cabinet: 0.47 m between walls, 0.42 m clear height).
+ */
 export const MODEL_BOUNDS = {
   camera: [0.34, 0.22, 0.32],
   lens: [0.22, 0.32, 0.22],
-  microphone: [0.52, 0.12, 0.14],
-} as const satisfies Record<string, readonly [number, number, number]>;
+  microphone: [0.42, 0.12, 0.14],
+  light: [0.26, 0.3, 0.3],
+  tripod: [0.42, 0.14, 0.14],
+  battery: [0.3, 0.22, 0.1],
+  recorder: [0.22, 0.1, 0.17],
+  accessory: [0.34, 0.08, 0.22],
+} as const satisfies Record<Category, readonly [number, number, number]>;
+
+/** Overall bounding box [w, h, d] of a fixture body (a case's lid opens upright, as tall as the case is deep). */
+export function fixtureBounds(type: FixtureType): [number, number, number] {
+  const { width, depth, height } = FIXTURE_TYPES[type];
+  return [width, type === 'case' ? height + depth : height, depth];
+}
+
+const EMPTY_SLOT_SIZES = Object.fromEntries(
+  Object.values(FIXTURE_TYPES).map(({ type, width, depth, slotsPerLevel }) =>
+    [type, [width / slotsPerLevel - 0.08, 0.25, depth - 0.1] as const]),
+) as Record<FixtureType, readonly [number, number, number]>;
+
+/**
+ * Hit/ghost box [w, h, d] for a slot with no asset assigned, sized to the fixture type's slot.
+ * Returns a stable reference per type, so memoised outlines are not rebuilt on every render.
+ */
+export function emptySlotSize(type: FixtureType): readonly [number, number, number] {
+  return EMPTY_SLOT_SIZES[type];
+}
 
 /** Camera offset from its orbit target in the default (isometric) view. */
 const DEFAULT_OFFSET: [number, number, number] = [10, 10, 10];
