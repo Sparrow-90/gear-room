@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { occupiedSlotIds } from '../domain/occupancy';
-import { assetInSlot } from '../domain/selectors';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
 import { StatusBadge } from './StatusBadge';
+import { returnedHereText, slotHolder } from './slotHolder';
 
 /** Panel body shown in the details panel (`BottomSheet`: docked side column on desktop, sheet on mobile). */
 export function SidePanelContent() {
@@ -31,13 +31,17 @@ export function SidePanelContent() {
         <h2>{fixture?.label ?? 'Regał'}</h2>
         <ul className="side-panel__slots">
           {slots.map((slot) => {
-            const asset = assetInSlot(data, slot.id);
+            const { asset, returnedHere } = slotHolder(data, slot.id);
             return (
               <li key={slot.id}>
                 <span className="side-panel__slot-label">{slot.label}</span>
                 {asset ? (
                   <button type="button" onClick={() => select({ kind: 'asset', id: asset.id })}>
                     {asset.name} <StatusBadge status={asset.status} />
+                  </button>
+                ) : returnedHere ? (
+                  <button type="button" onClick={() => select({ kind: 'asset', id: returnedHere.id })}>
+                    {returnedHereText(returnedHere)}
                   </button>
                 ) : (
                   <span>Wolne miejsce</span>
@@ -50,16 +54,12 @@ export function SidePanelContent() {
     );
   } else {
     const slot = data.slots.find((s) => s.id === selection.id);
-    const asset = slot ? assetInSlot(data, slot.id) : undefined;
-    // Occupancy counts home and last slots (spec decision 1): gear returned here from elsewhere also holds the slot.
-    const returnedHere = slot && !asset
-      ? data.assets.find((a) => a.status !== 'ARCHIVED' && a.lastSlotId === slot.id)
-      : undefined;
+    const { asset, returnedHere } = slot ? slotHolder(data, slot.id) : {};
     const holder = asset ?? returnedHere;
     const free = !!slot && !occupiedSlotIds(data).has(slot.id);
     let text = 'Wolne miejsce';
     if (asset) text = `Puste miejsce · przypisane: ${asset.name}`;
-    else if (returnedHere) text = `Zajęte — ${returnedHere.name} (zwrócony tutaj)`;
+    else if (returnedHere) text = returnedHereText(returnedHere);
     body = (
       <section>
         <h2>{slot?.label ?? 'Slot'}</h2>

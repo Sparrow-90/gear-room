@@ -88,6 +88,24 @@ describe('SidePanelContent — miejsce zajęte przez zwrot', () => {
   });
 });
 
+describe('SidePanelContent — widok modułu', () => {
+  it('slot zajęty tylko przez lastSlotId pokazuje „zwrócony tutaj”, nie „Wolne miejsce”', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'fixture', id: 'F-A' });
+    });
+    render(<SidePanelContent />);
+    const row = screen.getByText('A·3·3').closest('li')!;
+    expect(within(row).queryByText('Wolne miejsce')).not.toBeInTheDocument();
+    const open = within(row).getByRole('button', { name: 'Zajęte — Sony FX3 (zwrócony tutaj)' });
+    await user.click(open);
+    expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+  });
+});
+
 describe('Katalog end-to-end: wycofanie z karty, lista', () => {
   it('wycofanie przez ConfirmDialog usuwa sprzęt z listy; „Pokaż wycofane” pokazuje go z „—”', async () => {
     const user = userEvent.setup();
