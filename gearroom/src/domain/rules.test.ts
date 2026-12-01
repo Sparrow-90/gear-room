@@ -157,4 +157,34 @@ describe('rules', () => {
     expect(openIssue(s, 'GR-0001')?.description).toBe('Zgłoszono usterkę');
     expect(s.events.at(-1)?.payload).toMatchObject({ description: 'Zgłoszono usterkę' });
   });
+  describe('ARCHIVED', () => {
+    const archived = (s: GearState): GearState => ({
+      ...s,
+      assets: s.assets.map((a) => (a.id === 'GR-0001' ? { ...a, status: 'ARCHIVED' as const, homeSlotId: null, lastSlotId: null } : a)),
+      issues: s.issues.map((i) => (i.assetId === 'GR-0001' ? { ...i, status: 'RESOLVED' as const, resolvedAt: '2026-01-01T10:00:00.000Z' } : i)),
+    });
+
+    it('checkout wycofanego → NOT_AVAILABLE', () => {
+      expect(checkout(archived(createSeed()), 'GR-0001', ctx('u-admin', 'op-1'))).toEqual({ ok: false, error: 'NOT_AVAILABLE' });
+    });
+
+    it('reportIssue wycofanego → NOT_AVAILABLE', () => {
+      expect(reportIssue(archived(createSeed()), 'GR-0001', 'x', ctx('u-member', 'op-1'))).toEqual({ ok: false, error: 'NOT_AVAILABLE' });
+    });
+
+    it('resolveIssue zgłoszenia wycofanego → NOT_AVAILABLE; członek nadal → NOT_ADMIN', () => {
+      const s0 = ok(reportIssue(createSeed(), 'GR-0001', 'x', ctx('u-member', 'op-1')));
+      const id = openIssue(s0, 'GR-0001')!.id;
+      const s = archived(s0);
+      expect(resolveIssue(s, id, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'NOT_AVAILABLE' });
+      expect(resolveIssue(s, id, ctx('u-member', 'op-2'))).toEqual({ ok: false, error: 'NOT_ADMIN' });
+    });
+
+    it('resolveIssue już zamkniętego zgłoszenia aktywnego sprzętu → UNKNOWN_ISSUE', () => {
+      let s = ok(reportIssue(createSeed(), 'GR-0001', 'x', ctx('u-member', 'op-1')));
+      const id = openIssue(s, 'GR-0001')!.id;
+      s = ok(resolveIssue(s, id, ctx('u-admin', 'op-2')));
+      expect(resolveIssue(s, id, ctx('u-admin', 'op-3'))).toEqual({ ok: false, error: 'UNKNOWN_ISSUE' });
+    });
+  });
 });

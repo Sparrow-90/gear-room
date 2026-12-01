@@ -1,6 +1,5 @@
-import type {
-  ActivityEvent, Asset, EventAction, GearState, Issue, Loan, OpContext, ReturnCondition, RuleError, RuleResult,
-} from './types';
+import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
+import type { GearState, Issue, Loan, OpContext, ReturnCondition, RuleResult } from './types';
 
 export function activeLoan(s: GearState, assetId: string): Loan | undefined {
   return s.loans.find((l) => l.assetId === assetId && !l.returnedAt);
@@ -10,25 +9,11 @@ export function openIssue(s: GearState, assetId: string): Issue | undefined {
   return s.issues.find((i) => i.assetId === assetId && i.status === 'OPEN');
 }
 
-const fail = (error: RuleError): RuleResult => ({ ok: false, error });
-const isDuplicate = (s: GearState, ctx: OpContext) => s.events.some((e) => e.operationId === ctx.operationId);
-const isAdmin = (s: GearState, actorId: string) => s.users.some((u) => u.id === actorId && u.role === 'admin');
-
-function event(ctx: OpContext, action: EventAction, assetId: string, payload?: Record<string, unknown>): ActivityEvent {
-  return {
-    id: ctx.newId(), assetId, actorId: ctx.actorId, action, occurredAt: ctx.now, operationId: ctx.operationId,
-    ...(payload ? { payload } : {}),
-  };
-}
-
-function patchAsset(s: GearState, assetId: string, patch: Partial<Asset>): Asset[] {
-  return s.assets.map((a) => (a.id === assetId ? { ...a, ...patch, version: a.version + 1 } : a));
-}
-
 export function checkout(s: GearState, assetId: string, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
+  if (asset.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
   if (openIssue(s, assetId)) return fail('OPEN_ISSUE');
   if (asset.status !== 'AVAILABLE') return fail('NOT_AVAILABLE');
   const loan: Loan = { id: ctx.newId(), assetId, borrowerId: ctx.actorId, checkedOutAt: ctx.now };
@@ -87,6 +72,7 @@ export function reportIssue(s: GearState, assetId: string, rawDescription: strin
   const description = rawDescription.trim() || 'Zgłoszono usterkę';
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
+  if (asset.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
   if (openIssue(s, assetId)) return fail('ISSUE_ALREADY_OPEN');
   const issue: Issue = { id: ctx.newId(), assetId, reporterId: ctx.actorId, description, status: 'OPEN', createdAt: ctx.now };
   return {
@@ -102,9 +88,12 @@ export function reportIssue(s: GearState, assetId: string, rawDescription: strin
 
 export function resolveIssue(s: GearState, issueId: string, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
-  const issue = s.issues.find((i) => i.id === issueId && i.status === 'OPEN');
+  const issue = s.issues.find((i) => i.id === issueId);
   if (!issue) return fail('UNKNOWN_ISSUE');
   if (!isAdmin(s, ctx.actorId)) return fail('NOT_ADMIN');
+  // Archiving auto-resolves the open issue; nothing may bring an ARCHIVED asset back (spec decision 3).
+  if (s.assets.find((a) => a.id === issue.assetId)?.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
+  if (issue.status !== 'OPEN') return fail('UNKNOWN_ISSUE');
   if (activeLoan(s, issue.assetId)) return fail('ACTIVE_LOAN');
   return {
     ok: true,

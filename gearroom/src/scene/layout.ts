@@ -1,8 +1,8 @@
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Fixture, Slot } from '../domain/types';
 
-/** Units: 1 = 1 m. Room is centred on the origin (floor spans x ±width/2, z ±depth/2). */
-export const ROOM = { width: 8, depth: 6, wallHeight: 3 };
+export { ROOM } from '../domain/room';
+
 const { width, depth, height, levelHeights } = FIXTURE_TYPES.shelf;
 export const SHELF = { width, depth, height, levelHeights };
 /** Thickness of shelf boards and side panels. */
