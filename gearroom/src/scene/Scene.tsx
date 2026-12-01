@@ -1,6 +1,6 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
@@ -9,29 +9,11 @@ import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
 import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, MODEL_BOUNDS, ROOM, slotPosition } from './layout';
-import { AccessoryModel } from './models/AccessoryModel';
-import { BatteryModel } from './models/BatteryModel';
-import { CameraModel } from './models/CameraModel';
-import { LensModel } from './models/LensModel';
-import { LightModel } from './models/LightModel';
-import { MicModel } from './models/MicModel';
-import { RecorderModel } from './models/RecorderModel';
-import { TripodModel } from './models/TripodModel';
+import { MODELS } from './models';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
-
-const MODELS: Record<Category, () => ReactNode> = {
-  camera: CameraModel,
-  lens: LensModel,
-  microphone: MicModel,
-  light: LightModel,
-  tripod: TripodModel,
-  battery: BatteryModel,
-  recorder: RecorderModel,
-  accessory: AccessoryModel,
-};
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
   e.stopPropagation();

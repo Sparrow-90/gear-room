@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/archivo/standard.css'
 import '@fontsource/jetbrains-mono/400.css'
@@ -8,10 +8,14 @@ import './styles/globals.css'
 import App from './App.tsx'
 import { RootErrorBoundary } from './ui/RootErrorBoundary'
 
+// Dev-only model gallery for approval screenshots (?gallery); not linked from the UI.
+const showGallery = import.meta.env.DEV && new URLSearchParams(location.search).has('gallery')
+const Gallery = showGallery ? lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery }))) : null
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RootErrorBoundary>
-      <App />
+      {Gallery ? <Suspense fallback={null}><Gallery /></Suspense> : <App />}
     </RootErrorBoundary>
   </StrictMode>,
 )

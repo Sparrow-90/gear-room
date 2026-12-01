@@ -37,6 +37,16 @@ Przed implementacją trzeba ustalić:
 - **Decyzje** są w sekcji „Decyzje doprecyzowane” w `docs/superpowers/specs/2026-12-01-room-builder-catalog-design.md`.
 - 328 testów, build i lint przechodzą.
 
+## Modele 3D v2 i Mikroport (gałąź `feat/model-sketches`, 2026-12-01)
+- Scena używa nowych modeli 3D (v2), po jednym na rodzaj. Stare modele v1 usunięto.
+- **9 rodzajów sprzętu:** nowy rodzaj **Mikroport** (`wireless`) stoi w kolejności zaraz po mikrofonie. Zapis z 8 rodzajami ładuje się bez zmian (wersja zapisu nadal 2).
+- Statyw to wersja **złożona**, leżąca na półce (martwy kod wersji stojącej usunięty z `TripodModel`). Wersję stojącą usunięto (jest w historii git, commit aa28f00).
+- `MODEL_BOUNDS` to **symetryczny zasięg** modelu względem środka slotu (2·max(|min|, |max|) w osiach x i z, wysokość to szczyt), zaokrąglony w górę do 0,01 m. Obrys zaznaczenia jest wyśrodkowany i dodaje jeszcze 0,02 m z każdej strony, więc obejmuje cały model, także anteny i mikrofon krawatowy Mikroportu. Modele nie są idealnie symetryczne, więc obrys bywa z jednej strony luźniejszy. Każdy model mieści się w najciaśniejszym slocie.
+- Kod modeli podzielono na `parts.ts` (materiały i generatory geometrii), `outline.tsx` i `outlineContext.ts` (opcjonalne krawędzie, domyślnie wyłączone).
+- Research źródeł modeli: `docs/research/2026-12-01-modele-3d-zrodla.md`.
+- **Galeria modeli** `?gallery` (tylko dev, ładowana leniwie, w buildzie produkcyjnym jej nie ma): pokazuje liczbę trójkątów i zmierzone wymiary obok `MODEL_BOUNDS`. Na czerwono, gdy pomiar przekracza granice o więcej niż 0,01 m. Parametry: `view`, `edges=1`, `only`.
+- 331 testów, build i lint przechodzą.
+
 ## Otwarte drobiazgi
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).

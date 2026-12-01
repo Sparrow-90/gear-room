@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { slotsFor } from '../domain/fixtureTypes';
 import type { Fixture } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
+import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
 
 const st = () => useGearStore.getState();
@@ -75,6 +76,19 @@ describe('AssetFormDialog — dodawanie', () => {
     expect(created).toMatchObject({ assetCode: 'GR-0004', name: 'Aputure 600d', category: 'light', serial: 'SN-1', homeSlotId: 'A-3-2' });
     expect(st().selection).toEqual({ kind: 'asset', id: created.id });
     expect(onDone).toHaveBeenCalledWith('Dodano sprzęt.');
+  });
+
+  it('lista rodzajów ma Mikroport, a karta po dodaniu pokazuje etykietę', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    expect(within(screen.getByLabelText('Rodzaj')).getByRole('option', { name: 'Mikroport' })).toHaveValue('wireless');
+    await user.type(screen.getByLabelText('Nazwa'), 'Rode Wireless GO');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'wireless');
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(st().data.assets.at(-1)).toMatchObject({ name: 'Rode Wireless GO', category: 'wireless' });
+    unmount();
+    render(<AssetCard assetId={st().data.assets.at(-1)!.id} />);
+    expect(screen.getByText('Mikroport')).toBeInTheDocument();
   });
 
   it('presetSlotId wybiera miejsce', () => {
