@@ -39,6 +39,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [opId] = useState(uuid);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // The store error is global; only show it once this dialog has run an action, never a stale one on open.
+  const [attempted, setAttempted] = useState(false);
   const [condition, setCondition] = useState<ReturnCondition>('OK');
   const [note, setNote] = useState('');
   const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot.id ?? '');
@@ -46,6 +48,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocus = useRef<HTMLElement | null>(null);
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -73,6 +76,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setAttempted(true);
     try {
       if (call()) onDone(message);
     } finally {
@@ -89,8 +93,14 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
     if (e.key === 'Escape') e.stopPropagation();
   };
+  // A drag from a field that ends outside fires a click on the dialog; close only if it also started there.
+  const onBackdropMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
+    pressedOnBackdrop.current = e.target === e.currentTarget;
+  };
   const onBackdropClick = (e: MouseEvent<HTMLDialogElement>) => {
-    if (e.target === e.currentTarget) onClose();
+    const fromBackdrop = pressedOnBackdrop.current;
+    pressedOnBackdrop.current = false;
+    if (fromBackdrop && e.target === e.currentTarget) onClose();
   };
 
   return (
@@ -100,6 +110,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
       aria-labelledby={titleId}
       onCancel={onCancel}
       onKeyDown={onKeyDown}
+      onMouseDown={onBackdropMouseDown}
       onClick={onBackdropClick}
     >
       <div className="action-dialog__inner">
@@ -148,7 +159,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
             </label>
           )}
 
-          {lastError && <p role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
+          {attempted && lastError && <p role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
 
           <div className="action-dialog__actions">
             {action === 'checkout' && (

@@ -195,6 +195,65 @@ describe('ActionDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('nie pokazuje starego błędu ze store przy otwarciu', async () => {
+    const clearError = vi.fn();
+    // act() flushes the opening effect's clearError, which would hide a first-paint alert; neutralise it
+    // so the test sees what the dialog renders while a stale error is still in the store.
+    useGearStore.setState({ lastError: 'NOT_AVAILABLE', clearError });
+    await open({ action: 'checkout' });
+    expect(clearError).toHaveBeenCalled();
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('przeciągnięcie z pola opisu na tło nie zamyka okienka', async () => {
+    const onClose = vi.fn();
+    const user = await open({ action: 'report', onClose });
+    const dialog = screen.getByRole('dialog');
+    const field = within(dialog).getByLabelText('Opis');
+    await user.type(field, 'Rysa');
+    fireEvent.mouseDown(field);
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+    expect(field).toHaveValue('Rysa');
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('ponowne otwarcie: czysty formularz i nowe operationId', async () => {
+    const user = userEvent.setup();
+    function Both() {
+      const [action, setAction] = useState<DialogAction | null>(null);
+      return (
+        <>
+          <button type="button" onClick={() => setAction('report')}>Usterka</button>
+          <button type="button" onClick={() => setAction('checkout')}>Pobierz</button>
+          <ActionDialog action={action} assetId="GR-0001" onClose={() => setAction(null)} onDone={() => setAction(null)} />
+        </>
+      );
+    }
+    render(<Both />);
+    await user.click(screen.getByRole('button', { name: 'Usterka' }));
+    await user.type(screen.getByLabelText('Opis'), 'Rysa');
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    await user.click(screen.getByRole('button', { name: 'Usterka' }));
+    expect(screen.getByLabelText('Opis')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(useGearStore.getState().data.loans.length).toBe(1);
+    act(() => {
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK' });
+    });
+    // A reused operationId would be treated as a duplicate and create no second loan.
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(useGearStore.getState().data.loans.length).toBe(2);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('Escape w okienku nie zamyka BottomSheet', async () => {
     const sheetClose = vi.fn();
     const user = userEvent.setup();
