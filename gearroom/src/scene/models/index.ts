@@ -10,7 +10,7 @@ import { RecorderModel } from './RecorderModel';
 import { TripodModel } from './TripodModel';
 import { WirelessModel } from './WirelessModel';
 
-/** Scene models, one per category. Origin at the bottom centre; sizes are checked against MODEL_BOUNDS. */
+/** Scene models, one per category. Origin at the bottom, on the slot centre; sizes are checked against MODEL_BOUNDS. */
 export const MODELS: Record<Category, () => ReactNode> = {
   camera: CameraModel,
   lens: LensModel,

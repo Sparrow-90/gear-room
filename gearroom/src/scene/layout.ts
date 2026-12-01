@@ -46,19 +46,21 @@ export const COLORS = {
 };
 
 /**
- * Approximate bounding box [w, h, d] of each stylised model, origin at the bottom centre.
+ * Bounding box [w, h, d] of each stylised model, origin at the bottom. Highlight is centred on the origin, so w and d are
+ * the SYMMETRIC extent 2·max(|min|, |max|) of the model on x and z (not max − min), h is the top. Rounded up to 0.01 m;
+ * Highlight adds another 0.02 m on every side. The gallery (?gallery) measures and flags any model that exceeds these.
  * Every model fits the tightest slot of any fixture type (cabinet: 0.47 m between walls, 0.42 m clear height).
  */
 export const MODEL_BOUNDS = {
-  camera: [0.31, 0.21, 0.31],
+  camera: [0.31, 0.22, 0.35],
   lens: [0.18, 0.32, 0.18],
-  microphone: [0.37, 0.13, 0.1],
-  wireless: [0.3, 0.28, 0.16],
-  light: [0.24, 0.29, 0.3],
-  tripod: [0.42, 0.09, 0.11],
+  microphone: [0.38, 0.13, 0.1],
+  wireless: [0.3, 0.28, 0.23],
+  light: [0.24, 0.29, 0.32],
+  tripod: [0.43, 0.1, 0.13],
   battery: [0.27, 0.21, 0.08],
-  recorder: [0.16, 0.05, 0.24],
-  accessory: [0.33, 0.07, 0.19],
+  recorder: [0.16, 0.05, 0.27],
+  accessory: [0.37, 0.07, 0.2],
 } as const satisfies Record<Category, readonly [number, number, number]>;
 
 /** Overall bounding box [w, h, d] of a fixture body (a case's lid opens upright, as tall as the case is deep). */

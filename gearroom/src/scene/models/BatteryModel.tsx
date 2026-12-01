@@ -28,7 +28,7 @@ function VMount({ x }: { x: number }) {
   );
 }
 
-/** Pair of V-mount batteries standing upright: brick, rubber top cap, D-tap, V plate on the back, charge LED bars. Origin at bottom centre. */
+/** Pair of V-mount batteries standing upright: brick, rubber top cap, D-tap, V plate on the back, charge LED bars. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function BatteryModel() {
   return (
     <group>

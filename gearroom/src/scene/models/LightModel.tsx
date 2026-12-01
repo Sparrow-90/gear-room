@@ -8,7 +8,7 @@ const REFLECTOR_MAT = MAT.metal.clone();
 REFLECTOR_MAT.side = DoubleSide;
 const FINS = [-0.055, -0.04, -0.025, -0.01, 0.005];
 
-/** COB light head in a yoke: finned cylindrical body, Bowens ring, open reflector facing +z, rear control box. Origin at bottom centre. */
+/** COB light head in a yoke: finned cylindrical body, Bowens ring, open reflector facing +z, rear control box. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function LightModel() {
   return (
     <group>

@@ -5,7 +5,7 @@ import { MAT } from './parts';
 const SLOTS = [-0.04, -0.01, 0.02, 0.05, 0.08, 0.11, 0.14];
 const CRADLES = [-0.08, 0.07];
 
-/** Shotgun microphone (NTG-like) in a shock mount, lying along local x: tube with interference slots, XLR tail, two elastic cradles on a rail. Origin at bottom centre. */
+/** Shotgun microphone (NTG-like) in a shock mount, lying along local x: tube with interference slots, XLR tail, two elastic cradles on a rail. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function MicModel() {
   return (
     <group>

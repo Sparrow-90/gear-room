@@ -5,7 +5,7 @@ import { knurl, MAT } from './parts';
 const KNOB = knurl(0.009, 0.012, 14, 0.002);
 const BUTTONS = [-0.025, -0.008, 0.008, 0.025];
 
-/** Handheld audio recorder (H5/H6-like) lying face up: body, X/Y capsule pair, screen, buttons, side gain knobs, record button. Origin at bottom centre. */
+/** Handheld audio recorder (H5/H6-like) lying face up: body, X/Y capsule pair, screen, buttons, side gain knobs, record button. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function RecorderModel() {
   return (
     <group>

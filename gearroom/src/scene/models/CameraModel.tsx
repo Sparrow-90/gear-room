@@ -7,7 +7,7 @@ const DIAL = knurl(0.019, 0.016, 18, 0.003);
 const LENS_BODY = lathe([[0, 0], [0.058, 0], [0.062, 0.008], [0.062, 0.03], [0.066, 0.034], [0.066, 0.13], [0.07, 0.136], [0.07, 0.15], [0.056, 0.15], [0.05, 0.146], [0, 0.146]]);
 const LENS_RING = knurl(0.071, 0.05, 40, 0.004);
 
-/** Mirrorless body (FX3/A7-like): body, rubber grip, viewfinder hump, dials, rear screen and a mounted zoom lens facing +z. Origin at bottom centre. */
+/** Mirrorless body (FX3/A7-like): body, rubber grip, viewfinder hump, dials, rear screen and a mounted zoom lens facing +z. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function CameraModel() {
   return (
     <group>

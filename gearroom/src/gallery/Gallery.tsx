@@ -43,8 +43,9 @@ function Measured({ children, onMeasure }: { children: ReactNode; onMeasure: (tr
     const id = setTimeout(() => {
       if (!ref.current) return;
       const box = new Box3().setFromObject(ref.current);
-      const size = box.getSize(new Vector3());
-      onMeasure(triangles(ref.current), [size.x, size.y, size.z]);
+      // Highlight is centred on the origin (bottom), so compare the symmetric extent on x and z, and the top on y.
+      const sym = (min: number, max: number) => 2 * Math.max(Math.abs(min), Math.abs(max));
+      onMeasure(triangles(ref.current), [sym(box.min.x, box.max.x), box.max.y, sym(box.min.z, box.max.z)]);
       // Frame the model's real extent.
       camera.lookAt(box.getCenter(new Vector3()));
       camera.updateProjectionMatrix();

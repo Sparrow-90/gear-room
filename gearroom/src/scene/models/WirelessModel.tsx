@@ -81,7 +81,7 @@ function Receiver() {
   );
 }
 
-/** Wireless lavalier kit ("mikroport"): bodypack transmitter with lav mic and a portable receiver, standing side by side. Origin at bottom centre. */
+/** Wireless lavalier kit ("mikroport"): bodypack transmitter with lav mic and a portable receiver, standing side by side. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function WirelessModel() {
   // Real packs are ~9 cm tall; scaled up like the other stylised models so they read on the shelf.
   return (

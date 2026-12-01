@@ -4,7 +4,7 @@ import { MAT } from './parts';
 
 const COILS = [0.006, 0.017, 0.028];
 
-/** Accessory kit: coiled XLR cable with plugs, a screw-in ND filter and a cage top handle. Origin at bottom centre. */
+/** Accessory kit: coiled XLR cable with plugs, a screw-in ND filter and a cage top handle. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function AccessoryModel() {
   return (
     <group>

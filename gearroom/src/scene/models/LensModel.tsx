@@ -5,7 +5,7 @@ const BODY = lathe([[0, 0], [0.05, 0], [0.07, 0.012], [0.075, 0.03], [0.075, 0.2
 const ZOOM = knurl(0.081, 0.085, 48, 0.005);
 const FOCUS = knurl(0.079, 0.045, 48, 0.004);
 
-/** Zoom lens standing on its mount: turned barrel, ribbed zoom and focus rings, switch block, accent ring, front element. Origin at bottom centre. */
+/** Zoom lens standing on its mount: turned barrel, ribbed zoom and focus rings, switch block, accent ring, front element. Origin at the bottom, on the slot centre (the shape is not exactly symmetric; MODEL_BOUNDS holds the symmetric extent). */
 export function LensModel() {
   return (
     <group>
