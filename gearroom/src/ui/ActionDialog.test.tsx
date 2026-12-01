@@ -1,0 +1,213 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { errorMessage, useGearStore } from '../store/useGearStore';
+import { ActionDialog, type DialogAction } from './ActionDialog';
+import { BottomSheet } from './BottomSheet';
+
+beforeEach(() => {
+  localStorage.clear();
+  useGearStore.setState(useGearStore.getInitialState());
+});
+
+interface HarnessProps {
+  action: DialogAction;
+  onClose?: () => void;
+  onDone?: (message: string) => void;
+  closeOnDone?: boolean;
+}
+
+function Harness({ action, onClose = () => {}, onDone = () => {}, closeOnDone = true }: HarnessProps) {
+  const [current, setCurrent] = useState<DialogAction | null>(null);
+  return (
+    <>
+      <button type="button" onClick={() => setCurrent(action)}>Otwórz</button>
+      <ActionDialog
+        action={current}
+        assetId="GR-0001"
+        onClose={() => {
+          onClose();
+          setCurrent(null);
+        }}
+        onDone={(message) => {
+          onDone(message);
+          if (closeOnDone) setCurrent(null);
+        }}
+      />
+    </>
+  );
+}
+
+const asset = () => useGearStore.getState().data.assets.find((a) => a.id === 'GR-0001')!;
+
+async function open(props: HarnessProps) {
+  const user = userEvent.setup();
+  render(<Harness {...props} />);
+  await user.click(screen.getByRole('button', { name: 'Otwórz' }));
+  return user;
+}
+
+describe('ActionDialog', () => {
+  it('checkout: pokazuje POBRANIE, nazwę, kod i fokus na Potwierdź pobranie', async () => {
+    await open({ action: 'checkout' });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('open');
+    expect(dialog).toHaveTextContent('POBRANIE');
+    expect(dialog).toHaveTextContent('Sony FX3');
+    expect(dialog).toHaveTextContent('GR-0001');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Potwierdź pobranie' }));
+  });
+
+  it('checkout: potwierdzenie wywołuje onDone(\'Pobrano.\') i zmienia status', async () => {
+    const onDone = vi.fn();
+    const user = await open({ action: 'checkout', onDone });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(onDone).toHaveBeenCalledWith('Pobrano.');
+    expect(asset().status).toBe('CHECKED_OUT');
+  });
+
+  it('podwójny klik Potwierdź tworzy jedno wypożyczenie', async () => {
+    const onDone = vi.fn();
+    // The dialog stays open after success so the second click really reaches the button.
+    const user = await open({ action: 'checkout', onDone, closeOnDone: false });
+    await user.dblClick(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(useGearStore.getState().data.loans.length).toBe(1);
+    // Same operationId on both clicks: the second one is a duplicate (ok), not NOT_AVAILABLE.
+    expect(useGearStore.getState().lastError).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('błąd zostawia okienko otwarte', async () => {
+    const onDone = vi.fn();
+    const user = await open({ action: 'checkout', onDone });
+    act(() => {
+      useGearStore.getState().checkoutAsset('GR-0001');
+    });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('zwrot: Wymaga uwagi + opis → onDone(\'Zwrot zapisany.\')', async () => {
+    useGearStore.getState().setCurrentUser('u-admin');
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    const onDone = vi.fn();
+    const user = await open({ action: 'return', onDone });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('ZWROT');
+    expect(dialog).toHaveTextContent('TRZYMA');
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Bez uwag'));
+    expect((within(dialog).getByRole('combobox', { name: 'Slot' }) as HTMLSelectElement).value).toBe('A-2-1');
+    await user.click(within(dialog).getByLabelText('Wymaga uwagi'));
+    await user.type(within(dialog).getByLabelText('Opis'), 'Zarysowany obiektyw');
+    await user.click(within(dialog).getByRole('button', { name: 'Potwierdź zwrot' }));
+    expect(onDone).toHaveBeenCalledWith('Zwrot zapisany.');
+    expect(asset().status).toBe('NEEDS_ATTENTION');
+    expect(useGearStore.getState().data.issues.some((i) => i.description.includes('Zarysowany obiektyw'))).toBe(true);
+  });
+
+  it('zwrot: członek nie widzi wyboru slotu', async () => {
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    await open({ action: 'return' });
+    expect(within(screen.getByRole('dialog')).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('zwrot: błąd zostawia wpisany opis', async () => {
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    const onDone = vi.fn();
+    const user = await open({ action: 'return', onDone });
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByLabelText('Wymaga uwagi'));
+    await user.type(within(dialog).getByLabelText('Opis'), 'Luźny bagnet');
+    act(() => {
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK' });
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Potwierdź zwrot' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(errorMessage.NO_ACTIVE_LOAN);
+    expect(within(dialog).getByLabelText('Opis')).toHaveValue('Luźny bagnet');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('usterka: Wyślij zgłoszenie nieaktywny przy pustym/spacjach', async () => {
+    const onDone = vi.fn();
+    const user = await open({ action: 'report', onDone });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('ZGŁOSZENIE USTERKI');
+    const field = within(dialog).getByLabelText('Opis');
+    expect(document.activeElement).toBe(field);
+    const send = within(dialog).getByRole('button', { name: 'Wyślij zgłoszenie' });
+    expect(send).toBeDisabled();
+    await user.type(field, '   ');
+    expect(send).toBeDisabled();
+    await user.type(field, 'Brak matrycy');
+    expect(send).toBeEnabled();
+    await user.click(send);
+    expect(onDone).toHaveBeenCalledWith('Zgłoszenie wysłane.');
+    expect(useGearStore.getState().data.issues.some((i) => i.description.includes('Brak matrycy'))).toBe(true);
+  });
+
+  it('Anuluj → onClose i fokus wraca na przycisk Otwórz', async () => {
+    const onClose = vi.fn();
+    const user = await open({ action: 'checkout', onClose });
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Otwórz' })).toHaveFocus();
+  });
+
+  it('nie rzuca, gdy element do powrotu fokusu zniknął', async () => {
+    const user = userEvent.setup();
+    function Vanishing() {
+      const [action, setAction] = useState<DialogAction | null>(null);
+      const [opener, setOpener] = useState(true);
+      return (
+        <>
+          {opener && <button type="button" onClick={() => { setAction('checkout'); setOpener(false); }}>Otwórz</button>}
+          <ActionDialog action={action} assetId="GR-0001" onClose={() => setAction(null)} onDone={() => setAction(null)} />
+        </>
+      );
+    }
+    render(<Vanishing />);
+    await user.click(screen.getByRole('button', { name: 'Otwórz' }));
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Escape (zdarzenie cancel) → onClose', async () => {
+    const onClose = vi.fn();
+    await open({ action: 'checkout', onClose });
+    const cancel = new Event('cancel', { cancelable: true });
+    fireEvent(screen.getByRole('dialog'), cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('klik w tło → onClose, klik w treść nie zamyka', async () => {
+    const onClose = vi.fn();
+    const user = await open({ action: 'checkout', onClose });
+    await user.click(screen.getByText('POBRANIE · Sony FX3'));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('dialog'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape w okienku nie zamyka BottomSheet', async () => {
+    const sheetClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <BottomSheet open onClose={sheetClose} title="Sony FX3">
+        <Harness action="report" />
+      </BottomSheet>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Otwórz' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.keyDown(within(dialog).getByLabelText('Opis'), { key: 'Escape' });
+    // BottomSheet already ignores Escape from form fields, so also check a non-editable target.
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Anuluj' }), { key: 'Escape' });
+    expect(sheetClose).not.toHaveBeenCalled();
+  });
+});
