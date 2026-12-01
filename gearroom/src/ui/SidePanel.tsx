@@ -51,13 +51,21 @@ export function SidePanelContent() {
   } else {
     const slot = data.slots.find((s) => s.id === selection.id);
     const asset = slot ? assetInSlot(data, slot.id) : undefined;
+    // Occupancy counts home and last slots (spec decision 1): gear returned here from elsewhere also holds the slot.
+    const returnedHere = slot && !asset
+      ? data.assets.find((a) => a.status !== 'ARCHIVED' && a.lastSlotId === slot.id)
+      : undefined;
+    const holder = asset ?? returnedHere;
     const free = !!slot && !occupiedSlotIds(data).has(slot.id);
+    let text = 'Wolne miejsce';
+    if (asset) text = `Puste miejsce · przypisane: ${asset.name}`;
+    else if (returnedHere) text = `Zajęte — ${returnedHere.name} (zwrócony tutaj)`;
     body = (
       <section>
         <h2>{slot?.label ?? 'Slot'}</h2>
-        <p>{asset ? `Puste miejsce · przypisane: ${asset.name}` : 'Wolne miejsce'}</p>
-        {asset && (
-          <button type="button" className="btn" onClick={() => select({ kind: 'asset', id: asset.id })}>
+        <p>{text}</p>
+        {holder && (
+          <button type="button" className="btn" onClick={() => select({ kind: 'asset', id: holder.id })}>
             Otwórz kartę
           </button>
         )}

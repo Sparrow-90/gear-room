@@ -260,11 +260,11 @@ describe('AssetCard — katalog (admin)', () => {
     }
   });
 
-  it('pobrany sprzęt nie ma Edytuj ani Wycofaj z użytku', () => {
+  it('pobrany sprzęt ma Edytuj, ale nie Wycofaj z użytku', () => {
     asAdmin();
     act(() => { useGearStore.getState().checkoutAsset('GR-0001'); });
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.queryByRole('button', { name: 'Edytuj' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edytuj' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Wycofaj z użytku' })).not.toBeInTheDocument();
   });
 });

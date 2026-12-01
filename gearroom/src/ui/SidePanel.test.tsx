@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
+import { ListView } from './ListView';
 import { SidePanelContent } from './SidePanel';
 
 beforeEach(() => {
@@ -67,5 +68,39 @@ describe('SidePanelContent — dodawanie z pustego miejsca', () => {
     });
     render(<SidePanelContent />);
     expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SidePanelContent — miejsce zajęte przez zwrot', () => {
+  it('miejsce zajęte tylko przez lastSlotId innego sprzętu nie jest „Wolne miejsce”', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    expect(screen.queryByText('Wolne miejsce')).not.toBeInTheDocument();
+    expect(screen.getByText('Zajęte — Sony FX3 (zwrócony tutaj)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Otwórz kartę' }));
+    expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+  });
+});
+
+describe('Katalog end-to-end: wycofanie z karty, lista', () => {
+  it('wycofanie przez ConfirmDialog usuwa sprzęt z listy; „Pokaż wycofane” pokazuje go z „—”', async () => {
+    const user = userEvent.setup();
+    act(() => useGearStore.getState().setCurrentUser('u-admin'));
+    render(<><ListView /><SidePanelContent /></>);
+    await user.click(screen.getByRole('row', { name: /Rode NTG5/ }));
+    await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Rode NTG5/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
+    const row = screen.getByRole('row', { name: /Rode NTG5/ });
+    expect(row).toHaveTextContent('Wycofany');
+    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('—');
   });
 });

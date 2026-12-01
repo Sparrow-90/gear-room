@@ -56,8 +56,9 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
   const canReport = (asset.status === 'AVAILABLE' || asset.status === 'CHECKED_OUT') && !issue;
-  // Catalog actions: admin only, never for gear that is out on loan or already retired.
-  const canManage = isAdmin && asset.status !== 'CHECKED_OUT' && asset.status !== 'ARCHIVED';
+  // Catalog actions (admin): retired gear can't be edited; gear out on loan can be edited but not archived (R5).
+  const canEdit = isAdmin && asset.status !== 'ARCHIVED';
+  const canArchive = canEdit && asset.status !== 'CHECKED_OUT';
   const events: ActivityEvent[] = data.events
     .filter((e) => e.assetId === assetId)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
@@ -140,7 +141,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
           {canReport && (
             <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
           )}
-          {canManage && (
+          {canEdit && (
             <div className="asset-card__manage">
               <button
                 type="button"
@@ -152,17 +153,19 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
               >
                 Edytuj
               </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  store().clearError();
-                  setSuccess(null);
-                  setArchiveOp(uuid());
-                }}
-              >
-                Wycofaj z użytku
-              </button>
+              {canArchive && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    store().clearError();
+                    setSuccess(null);
+                    setArchiveOp(uuid());
+                  }}
+                >
+                  Wycofaj z użytku
+                </button>
+              )}
             </div>
           )}
         </div>

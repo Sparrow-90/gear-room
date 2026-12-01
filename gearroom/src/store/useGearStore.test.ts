@@ -446,18 +446,23 @@ describe('layoutIssueMessage', () => {
     expect(created.id).not.toBe(created.assetCode);
     const issue = { code: 'REMOVED_WITH_ASSETS' as const, fixtureId: 'F-A', assetIds: ['GR-0001', 'GR-0002', 'GR-0003', created.id] };
     expect(layoutIssueMessage(issue, data(), []))
-      .toBe('Nie można usunąć REGAŁ A — są w nim 4 urządzenia: Sony FX3, Sony FE 24-70 GM II, Rode NTG5, Aputure 600d');
+      .toBe('Nie można usunąć REGAŁ A — najpierw przenieś 4 urządzenia: Sony FX3, Sony FE 24-70 GM II, Rode NTG5, Aputure 600d');
   });
   it.each([
-    [1, 'jest w nim 1 urządzenie'],
-    [3, 'są w nim 3 urządzenia'],
-    [5, 'jest w nim 5 urządzeń'],
-    [12, 'jest w nim 12 urządzeń'],
-    [22, 'są w nim 22 urządzenia'],
-    [25, 'jest w nim 25 urządzeń'],
+    [1, 'najpierw przenieś 1 urządzenie'],
+    [3, 'najpierw przenieś 3 urządzenia'],
+    [5, 'najpierw przenieś 5 urządzeń'],
+    [12, 'najpierw przenieś 12 urządzeń'],
+    [22, 'najpierw przenieś 22 urządzenia'],
+    [25, 'najpierw przenieś 25 urządzeń'],
   ])('REMOVED_WITH_ASSETS odmienia liczbę: %i', (n, phrase) => {
     const assetIds = Array.from({ length: n }, (_, i) => `X${i}`);
     expect(layoutIssueMessage({ code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-A', assetIds }, data(), []))
       .toBe(`Nie można usunąć REGAŁ A — ${phrase}: ${assetIds.join(', ')}`);
+  });
+  it('REMOVED_WITH_ASSETS nie zależy od rodzaju gramatycznego modułu (Szafa)', () => {
+    const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'Szafa B', x: 2.5, z: -2.75, rotation: 0 };
+    expect(layoutIssueMessage({ code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-B', assetIds: ['GR-0001'] }, data(), [cabinet]))
+      .toBe('Nie można usunąć Szafa B — najpierw przenieś 1 urządzenie: Sony FX3');
   });
 });
