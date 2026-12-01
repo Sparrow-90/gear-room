@@ -58,4 +58,30 @@ describe('BottomSheet', () => {
     await user.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  describe('docked', () => {
+    function Harness({ open, title = 'Sony FX3', docked }: { open: boolean; title?: string; docked?: boolean }) {
+      return (
+        <>
+          <button type="button">Wyzwalacz</button>
+          <BottomSheet open={open} onClose={() => {}} title={title} docked={docked}>
+            <button type="button">W środku</button>
+          </BottomSheet>
+        </>
+      );
+    }
+
+    it('docked (desktop) renders as the side panel without sheet chrome', () => {
+      const trigger = document.createElement('button');
+      document.body.append(trigger);
+      trigger.focus();
+      render(<Harness open={false} docked />);
+      expect(screen.getByRole('complementary', { name: 'Panel szczegółów' })).toContainElement(
+        screen.getByRole('button', { name: 'W środku' }),
+      );
+      expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+      trigger.remove();
+    });
+  });
 });

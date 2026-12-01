@@ -19,6 +19,22 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** matchMedia whose result can be flipped at runtime, notifying `change` listeners like a real resize. */
+function liveMatchMedia(initial: boolean) {
+  let matches = initial;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() { return matches; },
+    media: query,
+    addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+    removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+  }));
+  return (next: boolean) => act(() => {
+    matches = next;
+    listeners.forEach((cb) => cb());
+  });
+}
+
 describe('AppShell layout', () => {
   it('shows details in the side panel on desktop', () => {
     stubMatchMedia(false);
@@ -53,5 +69,29 @@ describe('AppShell layout', () => {
     expect(screen.getByTestId('scene')).not.toBeVisible();
     await user.click(screen.getByRole('button', { name: 'EXPLORE' }));
     expect(screen.getByTestId('scene')).toBeVisible();
+  });
+
+  it('keeps an open action dialog and its typed text when crossing the mobile breakpoint', async () => {
+    const setMobile = liveMatchMedia(false);
+    const user = userEvent.setup();
+    render(<AppShell scene={null} />);
+    act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
+    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
+    const field = screen.getByLabelText('Opis');
+    await user.type(field, 'Rysa na obudowie');
+
+    setMobile(true);
+    expect(screen.getByRole('region', { name: 'Sony FX3' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+    expect(screen.getByLabelText('Opis')).toBe(field);
+    expect(field).toHaveValue('Rysa na obudowie');
+    expect(field).toHaveFocus();
+
+    setMobile(false);
+    expect(screen.getByRole('complementary', { name: 'Panel szczegółów' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+    expect(screen.getByLabelText('Opis')).toBe(field);
+    expect(field).toHaveValue('Rysa na obudowie');
+    expect(field).toHaveFocus();
   });
 });
