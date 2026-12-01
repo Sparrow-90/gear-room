@@ -41,6 +41,11 @@
 .app-shell__notice { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--accent); color: var(--accent-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 
 .list-view { overflow-x: auto; }
+.list-view__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-bottom: var(--line); font-size: 12px; }
+.list-view__toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.list-view__toggle input { accent-color: var(--ink); }
+.list-view__msg { margin: 0; font-weight: 700; }
+.list-view__msg:empty { display: none; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .list-table th, .list-table td { text-align: left; padding: 10px 14px; border-bottom: var(--line); white-space: nowrap; }
 .list-table th { font-weight: 700; letter-spacing: 0.06em; background: var(--panel); }

@@ -162,6 +162,45 @@ describe('AppShell layout', () => {
     expect(useGearStore.getState().build).toBeNull();
   });
 
+  it('„Odrzuć zmiany” przy zmianie na członka przełącza użytkownika i kończy tryb budowy', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.selectOptions(screen.getByLabelText('Użytkownik'), 'u-member');
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(useGearStore.getState().currentUserId).toBe('u-member');
+    expect(useGearStore.getState().build).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Tryb budowy' })).not.toBeInTheDocument();
+  });
+
+  it('zmiana na telefon w trybie budowy: pasek pokazuje komunikat, panel da się zamknąć', async () => {
+    const setMobile = liveMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    setMobile(true);
+    const toolbar = screen.getByRole('toolbar', { name: 'Tryb budowy' });
+    expect(toolbar).toHaveTextContent('Tryb budowy jest dostępny na komputerze');
+    expect(screen.queryByRole('button', { name: 'Stół' })).not.toBeInTheDocument();
+    // The draft survives; the build panel is not shown as a sheet on mobile.
+    expect(screen.queryByRole('region', { name: 'TRYB BUDOWY' })).not.toBeInTheDocument();
+    act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
+    await user.click(screen.getByRole('button', { name: 'Zamknij panel' }));
+    expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
+    expect(useGearStore.getState().build?.draft).toHaveLength(2);
+    setMobile(false);
+    expect(screen.getByRole('button', { name: 'Stół' })).toBeInTheDocument();
+  });
+
   it('w trybie budowy panel boczny pokazuje panel modułu', () => {
     stubMatchMedia(false);
     act(() => {

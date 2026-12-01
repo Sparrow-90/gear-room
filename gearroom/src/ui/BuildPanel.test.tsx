@@ -120,6 +120,18 @@ describe('BuildToolbar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
   });
 
+  it('komunikat o braku miejsca znika, gdy draft się zmieni', async () => {
+    const user = userEvent.setup();
+    render(<BuildToolbar />);
+    act(() => {
+      while (st().addDraftFixture('table'));
+    });
+    await user.click(screen.getByRole('button', { name: 'Stół' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
+    act(() => st().removeDraftFixture(st().build!.draft.at(-1)!.id));
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
   it('Anuluj odrzuca draft', async () => {
     const user = userEvent.setup();
     render(<BuildToolbar />);

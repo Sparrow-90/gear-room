@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
+import { useId } from 'react';
+import { useModalDialog } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
 
@@ -21,58 +22,11 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
 function OpenConfirm({ title, message, confirmLabel, cancelLabel = 'Anuluj', onConfirm, onCancel }: ConfirmDialogProps) {
   const titleId = useId();
   const messageId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const pressedOnBackdrop = useRef(false);
-  const closingByUs = useRef(false);
-
-  useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const returnTo = document.activeElement;
-    closingByUs.current = false;
-    if (!el.hasAttribute('open')) el.showModal();
-    // The safe choice takes focus, so Enter never discards anything by accident.
-    cancelRef.current?.focus();
-    return () => {
-      closingByUs.current = true;
-      if (el.hasAttribute('open')) el.close();
-      if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
-    };
-  }, []);
-
-  // The browser can close a modal on its own (e.g. Android back gesture) without a cancelable `cancel`.
-  const onNativeClose = (e: SyntheticEvent<HTMLDialogElement>) => {
-    if (!e.currentTarget.hasAttribute('open') && !closingByUs.current) onCancel();
-  };
-  const onDialogCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
-    e.preventDefault();
-    onCancel();
-  };
-  const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
-    if (e.key === 'Escape') e.stopPropagation();
-  };
-  const onBackdropMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
-    pressedOnBackdrop.current = e.target === e.currentTarget;
-  };
-  const onBackdropClick = (e: MouseEvent<HTMLDialogElement>) => {
-    const fromBackdrop = pressedOnBackdrop.current;
-    pressedOnBackdrop.current = false;
-    if (fromBackdrop && e.target === e.currentTarget) onCancel();
-  };
+  // The safe choice takes focus, so Enter never discards anything by accident.
+  const { dialogProps, focusFirst } = useModalDialog(onCancel);
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="action-dialog"
-      aria-labelledby={titleId}
-      aria-describedby={messageId}
-      onCancel={onDialogCancel}
-      onClose={onNativeClose}
-      onKeyDown={onKeyDown}
-      onMouseDown={onBackdropMouseDown}
-      onClick={onBackdropClick}
-    >
+    <dialog {...dialogProps} className="action-dialog" aria-labelledby={titleId} aria-describedby={messageId}>
       <div className="action-dialog__inner">
         <header className="action-dialog__head">
           <h2 id={titleId} className="action-dialog__title">{title}</h2>
@@ -81,7 +35,7 @@ function OpenConfirm({ title, message, confirmLabel, cancelLabel = 'Anuluj', onC
           <p id={messageId} className="confirm-dialog__message">{message}</p>
           <div className="action-dialog__actions">
             <button type="button" className="btn btn--primary" onClick={onConfirm}>{confirmLabel}</button>
-            <button ref={cancelRef} type="button" className="btn" onClick={onCancel}>{cancelLabel}</button>
+            <button ref={focusFirst} type="button" className="btn" onClick={onCancel}>{cancelLabel}</button>
           </div>
         </div>
       </div>

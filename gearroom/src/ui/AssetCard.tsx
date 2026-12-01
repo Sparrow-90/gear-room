@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { uuid } from '../lib/uuid';
 import type { ActivityEvent, EventAction } from '../domain/types';
@@ -6,6 +7,8 @@ import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
+import { AssetFormDialog } from './AssetFormDialog';
+import { ConfirmDialog } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
 import './AssetCard.css';
@@ -21,19 +24,23 @@ const ACTION_LABEL: Record<EventAction, string> = {
   ASSET_ARCHIVED: 'Wycofanie z użytku',
 };
 
-export function AssetCard({ assetId }: { assetId: string }) {
-  return <AssetCardInner key={assetId} assetId={assetId} />;
+/** `notice`: a success message to show (and focus) when the card opens, e.g. „Dodano sprzęt.” after a create. */
+export function AssetCard({ assetId, notice }: { assetId: string; notice?: string }) {
+  return <AssetCardInner key={assetId} assetId={assetId} notice={notice} />;
 }
 
-function AssetCardInner({ assetId }: { assetId: string }) {
+function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string }) {
   const data = useGearStore((s) => s.data);
   const currentUserId = useGearStore((s) => s.currentUserId);
   const lastError = useGearStore((s) => s.lastError);
   const store = useGearStore.getState;
 
   const [dialog, setDialog] = useState<DialogAction | null>(null);
+  const [editing, setEditing] = useState(false);
+  // Fresh operationId per archive confirmation; null while the confirm is closed.
+  const [archiveOp, setArchiveOp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(notice ?? null);
   const [resolveOp, setResolveOp] = useState(uuid);
   const statusRef = useRef<HTMLParagraphElement>(null);
 
@@ -49,6 +56,8 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
   const canReport = (asset.status === 'AVAILABLE' || asset.status === 'CHECKED_OUT') && !issue;
+  // Catalog actions: admin only, never for gear that is out on loan or already retired.
+  const canManage = isAdmin && asset.status !== 'CHECKED_OUT' && asset.status !== 'ARCHIVED';
   const events: ActivityEvent[] = data.events
     .filter((e) => e.assetId === assetId)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
@@ -75,7 +84,10 @@ function AssetCardInner({ assetId }: { assetId: string }) {
     <>
       <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
         <header className="asset-card__head">
-          <h2 className="asset-card__name">{asset.name}</h2>
+          <div>
+            <h2 className="asset-card__name">{asset.name}</h2>
+            <p className="asset-card__category">{categoryLabel(asset.category)}{asset.serial ? ` · SN ${asset.serial}` : ''}</p>
+          </div>
           <span className="asset-card__code">{asset.assetCode}</span>
         </header>
 
@@ -89,7 +101,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
         <Barcode value={asset.assetCode} />
 
         <div className="asset-card__actions">
-          {!dialog && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
+          {!dialog && !editing && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
           {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
           {issue && (
@@ -128,6 +140,31 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           {canReport && (
             <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
           )}
+          {canManage && (
+            <div className="asset-card__manage">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setSuccess(null);
+                  setEditing(true);
+                }}
+              >
+                Edytuj
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  store().clearError();
+                  setSuccess(null);
+                  setArchiveOp(uuid());
+                }}
+              >
+                Wycofaj z użytku
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="asset-card__log">
@@ -158,6 +195,30 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           setDialog(null);
           setSuccess(message);
         }}
+      />
+      <AssetFormDialog
+        mode={editing ? 'edit' : null}
+        assetId={assetId}
+        onClose={() => {
+          store().clearError();
+          setEditing(false);
+        }}
+        onDone={(message) => {
+          setEditing(false);
+          setSuccess(message);
+        }}
+      />
+      <ConfirmDialog
+        open={archiveOp !== null}
+        title="WYCOFANIE Z UŻYTKU"
+        message={`Wycofać ${asset.name} (${asset.assetCode}) z użytku? Zniknie ze sceny i listy, a jego miejsce się zwolni.`}
+        confirmLabel="Wycofaj"
+        onConfirm={() => {
+          const op = archiveOp;
+          setArchiveOp(null);
+          if (op) run('Wycofano z użytku.', () => store().archiveAsset(assetId, op));
+        }}
+        onCancel={() => setArchiveOp(null)}
       />
     </>
   );

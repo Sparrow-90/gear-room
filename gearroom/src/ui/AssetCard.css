@@ -20,3 +20,6 @@
 .asset-card__log ul { list-style: none; margin: 0; padding: 0; }
 .asset-card__log li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding: 3px 0; border-top: var(--line); }
 .asset-card__empty { margin: 0; color: var(--muted); }
+.asset-card__category { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.asset-card__manage { display: flex; flex-wrap: wrap; gap: 8px; }
+.asset-card__manage .btn { flex: 1; }

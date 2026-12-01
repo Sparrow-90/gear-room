@@ -67,6 +67,13 @@ export function draftIssues(s: GearStore): LayoutIssue[] {
   return s.build ? validateLayout(s.build.draft, s.data) : [];
 }
 
+/** „jest w nim 1 urządzenie” / „są w nim 3 urządzenia” / „jest w nim 5 urządzeń” (Polish plural and verb agreement). */
+function assetsInside(n: number): string {
+  if (n === 1) return 'jest w nim 1 urządzenie';
+  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+  return few ? `są w nim ${n} urządzenia` : `jest w nim ${n} urządzeń`;
+}
+
 /**
  * Polish copy of a layout issue. Fixture labels are looked up in `draft` first (new fixtures live only there), then
  * in `data.fixtures` (removed ones live only there); an empty label falls back to „<Typ> <litera>”.
@@ -92,7 +99,7 @@ export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: F
         const a = data.assets.find((x) => x.id === id);
         return a?.name || a?.assetCode || id;
       });
-      return `Nie można usunąć ${name(issue.fixtureId)} — są w nim: ${assets.join(', ')}`;
+      return `Nie można usunąć ${name(issue.fixtureId)} — ${assetsInside(assets.length)}: ${assets.join(', ')}`;
     }
   }
 }

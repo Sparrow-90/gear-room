@@ -40,7 +40,7 @@ function FloorGrid() {
 /**
  * Build mode scene content: floor grid and the draft fixtures (no assets). Fixtures with a layout problem are
  * tinted red, the selected one is outlined. Pointer down on a fixture selects it and drags it on the floor plane;
- * OrbitControls are off for the drag, which ends on any pointer up / cancel or window blur.
+ * OrbitControls are off for the drag, which ends on any pointer up / cancel, lost pointer capture or window blur.
  */
 export function BuildLayer() {
   const draft = useGearStore((s) => s.build?.draft);
@@ -62,6 +62,7 @@ export function BuildLayer() {
   };
 
   useEffect(() => {
+    const canvas = get().gl.domElement;
     const end = () => {
       if (!drag.current) return;
       drag.current = null;
@@ -71,7 +72,13 @@ export function BuildLayer() {
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     window.addEventListener('blur', end);
+    // The canvas holds the capture (R3F captures on the DOM target); losing it any other way also ends the drag.
+    const lost = (e: PointerEvent) => {
+      if (drag.current && e.pointerId === drag.current.pointerId) end();
+    };
+    canvas.addEventListener('lostpointercapture', lost);
     return () => {
+      canvas.removeEventListener('lostpointercapture', lost);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
       window.removeEventListener('blur', end);

@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import { occupiedSlotIds } from '../domain/occupancy';
 import { assetInSlot } from '../domain/selectors';
-import { useGearStore } from '../store/useGearStore';
+import { useGearStore, type Selection } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
+import { AssetFormDialog } from './AssetFormDialog';
 import { StatusBadge } from './StatusBadge';
 
 /** Panel body shown in the details panel (`BottomSheet`: docked side column on desktop, sheet on mobile). */
@@ -8,12 +11,18 @@ export function SidePanelContent() {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const currentUserId = useGearStore((s) => s.currentUserId);
+  const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
+  // Kept here, not in the slot view: a create selects the new asset, which replaces the slot view with its card.
+  const [addToSlot, setAddToSlot] = useState<string | null>(null);
+  // „Dodano sprzęt.” belongs to the selection the create made; any later selection drops it.
+  const [created, setCreated] = useState<{ selection: Selection; message: string } | null>(null);
 
   let body;
   if (!selection) {
     body = <p className="side-panel__hint">Wybierz sprzęt z listy, wyszukiwarki lub sceny.</p>;
   } else if (selection.kind === 'asset') {
-    body = <AssetCard assetId={selection.id} />;
+    body = <AssetCard assetId={selection.id} notice={created?.selection === selection ? created.message : undefined} />;
   } else if (selection.kind === 'fixture') {
     const fixture = data.fixtures.find((f) => f.id === selection.id);
     const slots = data.slots.filter((s) => s.fixtureId === selection.id);
@@ -42,6 +51,7 @@ export function SidePanelContent() {
   } else {
     const slot = data.slots.find((s) => s.id === selection.id);
     const asset = slot ? assetInSlot(data, slot.id) : undefined;
+    const free = !!slot && !occupiedSlotIds(data).has(slot.id);
     body = (
       <section>
         <h2>{slot?.label ?? 'Slot'}</h2>
@@ -51,9 +61,30 @@ export function SidePanelContent() {
             Otwórz kartę
           </button>
         )}
+        {isAdmin && slot && free && (
+          <button type="button" className="btn btn--primary" onClick={() => setAddToSlot(slot.id)}>
+            Dodaj sprzęt tutaj
+          </button>
+        )}
       </section>
     );
   }
 
-  return body;
+  return (
+    <>
+      {body}
+      <AssetFormDialog
+        mode={addToSlot ? 'create' : null}
+        presetSlotId={addToSlot ?? undefined}
+        onClose={() => {
+          useGearStore.getState().clearError();
+          setAddToSlot(null);
+        }}
+        onDone={(message) => {
+          setAddToSlot(null);
+          setCreated({ selection: useGearStore.getState().selection, message });
+        }}
+      />
+    </>
+  );
 }

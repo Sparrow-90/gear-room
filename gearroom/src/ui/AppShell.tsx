@@ -23,6 +23,9 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
+  // Build mode needs the desktop scene; resized to a phone mid-build, the sheet falls back to the selection
+  // (dismissable as usual) while the toolbar explains and keeps the draft.
+  const buildPanel = building && !isMobile;
   // An action waiting for „Odrzuć zmiany” (it discards the unsaved build draft).
   const [pending, setPending] = useState<(() => void) | null>(null);
   const confirmDiscard = useCallback((proceed: () => void) => setPending(() => proceed), []);
@@ -33,7 +36,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   };
 
   return (
-    <div className="app-shell" data-view={view} data-sheet-open={isMobile && (selection != null || building)}>
+    <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
       {building && view === 'explore' && <BuildToolbar />}
@@ -57,11 +60,11 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
         {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
         <BottomSheet
           docked={!isMobile}
-          open={selection != null || building}
-          onClose={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
-          title={building ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
+          open={selection != null || buildPanel}
+          onClose={() => (buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
+          title={buildPanel ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
         >
-          {building ? <BuildPanel /> : <SidePanelContent />}
+          {buildPanel ? <BuildPanel /> : <SidePanelContent />}
         </BottomSheet>
       </div>
       <ConfirmDialog

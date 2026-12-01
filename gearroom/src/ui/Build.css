@@ -5,6 +5,7 @@
 .build-toolbar__end { margin-left: auto; }
 .build-toolbar__msg { margin: 0; font-weight: 700; }
 .build-toolbar__msg:empty { display: none; }
+.build-toolbar__note { font-weight: 400; color: var(--muted); }
 .build-toolbar__msg--error { border: var(--line); border-left-width: 6px; padding: 4px 8px; }
 
 .build-panel { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }

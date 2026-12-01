@@ -1,15 +1,43 @@
+import { useState } from 'react';
 import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
+import { AssetFormDialog } from './AssetFormDialog';
 import { StatusBadge } from './StatusBadge';
+import './shared.css';
 
 export function ListView() {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const currentUserId = useGearStore((s) => s.currentUserId);
+  const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
+  const [showArchived, setShowArchived] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const assets = showArchived ? data.assets : data.assets.filter((a) => a.status !== 'ARCHIVED');
 
   return (
     <div className="list-view">
+      <div className="list-view__bar">
+        {isAdmin && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              setSuccess(null);
+              setAdding(true);
+            }}
+          >
+            + DODAJ SPRZĘT
+          </button>
+        )}
+        <label className="list-view__toggle">
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          Pokaż wycofane
+        </label>
+        {success && <p className="list-view__msg" role="status">{success}</p>}
+      </div>
       <table className="list-table">
         <thead>
           <tr>
@@ -22,7 +50,7 @@ export function ListView() {
           </tr>
         </thead>
         <tbody>
-          {data.assets.map((a) => {
+          {assets.map((a) => {
             const v = selectAssetView(data, a.id);
             const pick = () => select({ kind: 'asset', id: a.id });
             return (
@@ -46,6 +74,18 @@ export function ListView() {
           })}
         </tbody>
       </table>
+      <AssetFormDialog
+        mode={adding ? 'create' : null}
+        onClose={() => {
+          // A failed create's error must not stay behind for the selected asset's card.
+          useGearStore.getState().clearError();
+          setAdding(false);
+        }}
+        onDone={(message) => {
+          setAdding(false);
+          setSuccess(message);
+        }}
+      />
     </div>
   );
 }

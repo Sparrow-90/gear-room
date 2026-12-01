@@ -1,0 +1,167 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { slotsFor } from '../domain/fixtureTypes';
+import type { Fixture } from '../domain/types';
+import { errorMessage, useGearStore } from '../store/useGearStore';
+import { AssetFormDialog } from './AssetFormDialog';
+
+const st = () => useGearStore.getState();
+
+beforeEach(() => {
+  localStorage.clear();
+  useGearStore.setState(useGearStore.getInitialState());
+  act(() => st().setCurrentUser('u-admin'));
+});
+
+/** Adds a saved cabinet F-B (8 slots) next to the seed shelf. */
+function addCabinet() {
+  const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'SZAFA B', x: 2.5, z: -2.75, rotation: 0 };
+  const d = st().data;
+  useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, cabinet], slots: [...d.slots, ...slotsFor(cabinet)], nextFixturePrefix: 'C' } });
+}
+
+const groups = (select: HTMLElement) =>
+  [...select.querySelectorAll('optgroup')].map((g) => ({
+    label: g.label,
+    options: [...g.querySelectorAll('option')].map((o) => o.textContent),
+  }));
+
+describe('AssetFormDialog — dodawanie', () => {
+  it('NOWY SPRZĘT listuje tylko wolne miejsca, pogrupowane po modułach', () => {
+    addCabinet();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading')).toHaveTextContent('NOWY SPRZĘT');
+    expect(groups(within(dialog).getByLabelText('Miejsce'))).toEqual([
+      { label: 'REGAŁ A', options: ['A·1·1', 'A·1·2', 'A·2·3', 'A·3·1', 'A·3·2', 'A·3·3'] },
+      { label: 'SZAFA B', options: ['B·1·1', 'B·1·2', 'B·2·1', 'B·2·2', 'B·3·1', 'B·3·2', 'B·4·1', 'B·4·2'] },
+    ]);
+    expect(within(dialog).getByLabelText('Rodzaj')).toHaveDisplayValue('Kamera');
+    expect(within(dialog).getAllByRole('option').map((o) => o.textContent)).toContain('Akcesoria');
+  });
+
+  it('miejsce zajęte przez lastSlotId zwróconego sprzętu nie jest wolne', () => {
+    expect(st().checkoutAsset('GR-0001')).toBe(true);
+    expect(st().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-1-1' })).toBe(true);
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    const options = groups(screen.getByLabelText('Miejsce'))[0].options;
+    expect(options).not.toContain('A·1·1');
+    expect(options).not.toContain('A·2·1');
+  });
+
+  it('pusta nazwa trzyma „Dodaj sprzęt” nieaktywny', async () => {
+    const user = userEvent.setup();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.getByLabelText('Nazwa')).toHaveFocus();
+    const add = screen.getByRole('button', { name: 'Dodaj sprzęt' });
+    expect(add).toBeDisabled();
+    await user.type(screen.getByLabelText('Nazwa'), '   ');
+    expect(add).toBeDisabled();
+    await user.type(screen.getByLabelText('Nazwa'), 'X');
+    expect(add).toBeEnabled();
+  });
+
+  it('udane dodanie daje GR-0004, zaznacza nowy sprzęt i zgłasza „Dodano sprzęt.”', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={onDone} />);
+    await user.type(screen.getByLabelText('Nazwa'), ' Aputure 600d ');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light');
+    await user.type(screen.getByLabelText('Nr seryjny (opcjonalnie)'), 'SN-1');
+    await user.selectOptions(screen.getByLabelText('Miejsce'), 'A-3-2');
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
+    const created = st().data.assets.at(-1)!;
+    expect(created).toMatchObject({ assetCode: 'GR-0004', name: 'Aputure 600d', category: 'light', serial: 'SN-1', homeSlotId: 'A-3-2' });
+    expect(st().selection).toEqual({ kind: 'asset', id: created.id });
+    expect(onDone).toHaveBeenCalledWith('Dodano sprzęt.');
+  });
+
+  it('presetSlotId wybiera miejsce', () => {
+    render(<AssetFormDialog mode="create" presetSlotId="A-3-3" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('A-3-3');
+  });
+
+  it('błąd SLOT_OCCUPIED zostawia okienko z alertem i wpisaną nazwą', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={onDone} />);
+    await user.type(screen.getByLabelText('Nazwa'), 'Aputure 600d');
+    // Another session takes the slot meanwhile: the store rejects the create.
+    useGearStore.setState({
+      createAsset: () => {
+        useGearStore.setState({ lastError: 'SLOT_OCCUPIED' });
+        return false;
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.SLOT_OCCUPIED);
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Aputure 600d');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(st().data.assets).toHaveLength(3);
+  });
+
+  it('nie pokazuje starego błędu ze store przy otwarciu', () => {
+    useGearStore.setState({ lastError: 'NOT_ADMIN' });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('bez wolnych miejsc pokazuje komunikat i blokuje dodawanie', async () => {
+    const user = userEvent.setup();
+    const d = st().data;
+    useGearStore.setState({
+      data: {
+        ...d,
+        assets: d.slots.map((s, i) => ({
+          id: `X${i}`, assetCode: `GR-${String(i + 1).padStart(4, '0')}`, name: `X${i}`, category: 'camera' as const,
+          homeSlotId: s.id, lastSlotId: s.id, status: 'AVAILABLE' as const, version: 1,
+        })),
+      },
+    });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.getByText('Brak wolnych miejsc — dodaj moduł w trybie budowy')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nazwa'), 'Y');
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
+  });
+
+  it('Escape i Anuluj wołają onClose', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AssetFormDialog mode="create" onClose={onClose} onDone={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    screen.getByRole('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('mode null nic nie renderuje', () => {
+    render(<AssetFormDialog mode={null} onClose={() => {}} onDone={() => {}} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('AssetFormDialog — edycja', () => {
+  it('EDYCJA SPRZĘTU wypełnia pola; lista miejsc zawiera obecne miejsce', () => {
+    render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.getByRole('heading')).toHaveTextContent('EDYCJA SPRZĘTU');
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Sony FX3');
+    expect(screen.getByLabelText('Rodzaj')).toHaveValue('camera');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('A-2-1');
+    const options = groups(screen.getByLabelText('Miejsce'))[0].options;
+    expect(options).toContain('A·2·1');
+    expect(options).not.toContain('A·2·2');
+  });
+
+  it('„Zapisz zmiany” zapisuje rodzaj i miejsce, zgłasza „Zapisano zmiany.”', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={onDone} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'tripod');
+    await user.selectOptions(screen.getByLabelText('Miejsce'), 'A-3-1');
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(st().data.assets[0]).toMatchObject({ category: 'tripod', homeSlotId: 'A-3-1', lastSlotId: 'A-3-1' });
+    expect(onDone).toHaveBeenCalledWith('Zapisano zmiany.');
+  });
+});

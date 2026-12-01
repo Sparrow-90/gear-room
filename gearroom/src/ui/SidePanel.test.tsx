@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
@@ -28,5 +28,44 @@ describe('SidePanelContent slot view', () => {
     render(<SidePanelContent />);
     expect(screen.getByText('Wolne miejsce')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Otwórz kartę' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SidePanelContent — dodawanie z pustego miejsca', () => {
+  it('admin: „Dodaj sprzęt tutaj” otwiera NOWY SPRZĘT z wybranym miejscem; po dodaniu widać kartę', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt tutaj' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Miejsce')).toHaveValue('A-3-3');
+    await user.type(within(dialog).getByLabelText('Nazwa'), 'Zoom F6');
+    await user.selectOptions(within(dialog).getByLabelText('Rodzaj'), 'recorder');
+    await user.click(within(dialog).getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const created = useGearStore.getState().data.assets.at(-1)!;
+    expect(created).toMatchObject({ name: 'Zoom F6', homeSlotId: 'A-3-3' });
+    expect(screen.getByRole('region', { name: 'Karta GR-0004' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Dodano sprzęt.');
+  });
+
+  it('członek nie widzi „Dodaj sprzęt tutaj”', () => {
+    act(() => useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' }));
+    render(<SidePanelContent />);
+    expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
+  });
+
+  it('miejsce zajęte (także przez lastSlotId) nie ma „Dodaj sprzęt tutaj”', () => {
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
   });
 });
