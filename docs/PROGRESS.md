@@ -29,16 +29,25 @@ Przed implementacją trzeba ustalić:
 - (naprawione) Wcięcie JSX w `AssetCard.tsx`.
 - 129 testów, build i lint przechodzą.
 
+## Kreator przestrzeni i katalog sprzętu (gałąź `feat/room-builder`, 2026-12-01)
+- **Tryb budowy** (admin, desktop): moduły Regał, Szafa, Stół i Walizka na siatce 0,5 m. Moduł można przeciągać, obracać (R), przesuwać strzałkami, zmieniać mu nazwę i go usuwać. Kolizje i wyjście poza pokój są podświetlone na czerwono. Zmiany zapisuje się przyciskiem „Zapisz układ” albo odrzuca przyciskiem „Anuluj”.
+- **Katalog** (admin): „+ Dodaj sprzęt” (w liście i w pustym miejscu na półce), „Edytuj” oraz „Wycofaj z użytku”. Do wyboru jest 8 rodzajów sprzętu, każdy z modelem 3D. Lista ma przełącznik „Pokaż wycofane”.
+- **Reguły domenowe** (`src/domain/layout.ts`, `catalog.ts`, `occupancy.ts`) sprawdzają kształt danych i tożsamość modułów, więc są gotowe do przeniesienia na RPC w Supabase.
+- **Zapisany stan** przechodzi migrację z v1 na v2, a zapis jest walidowany element po elemencie. Główny „error boundary” pokazuje przycisk „Wyczyść dane demo i odśwież”.
+- **Decyzje** są w sekcji „Decyzje doprecyzowane” w `docs/superpowers/specs/2026-12-01-room-builder-catalog-design.md`.
+- 328 testów, build i lint przechodzą.
+
 ## Otwarte drobiazgi
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).
+- Tryb budowy:
+  - komunikat o kolizjach jest ogłaszany przez czytniki ekranu przy każdym ruchu;
+  - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
+- Komunikat „Attempted to synchronously unmount a root” w konsoli to ostrzeżenie trybu deweloperskiego (StrictMode + drei `Html`), a nie błąd.
 
 ## Następny krok
-- **Room Builder**: dodawanie, przesuwanie i obracanie regałów i szafek w scenie.
-- **Katalog sprzętu**: dodawanie sprzętu z nazwą i typem.
-- Design obu funkcji jeszcze do ustalenia (najpierw brainstorming i spec).
+- **Etap 3: fundament danych (Supabase):** auth, workspace z zaproszeniami, migracje SQL, RLS, a reguły domenowe przeniesione na RPC.
 - Kody QR i prototyp w Figma Make są odłożone na później.
-- Potem etap 3: Supabase (dane, auth, RLS, RPC).
 
 ## Dalsze etapy (wg PRD)
 2. Prototyp w Figma Make (odłożony). 3. Fundament danych: Supabase, auth, RLS, RPC. 4. MVP 3D + QR, Room Builder, Realtime.

@@ -1,13 +1,6 @@
-import type { EventAction } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
+import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
-
-const ACTION_LABEL: Record<EventAction, string> = {
-  CHECKOUT: 'Pobranie',
-  RETURN: 'Zwrot',
-  ISSUE_REPORTED: 'Zgłoszenie usterki',
-  ISSUE_RESOLVED: 'Zamknięcie zgłoszenia',
-};
 
 export function ActivityLog() {
   const data = useGearStore((s) => s.data);

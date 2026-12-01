@@ -4,6 +4,7 @@
   --ink: #0e0e0e;
   --accent: #e8743b;
   --accent-ink: #0e0e0e;
+  --danger: #c0392b; /* layout problems in build mode */
   --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
   --line: 1px solid #000;
   --font-display: 'Archivo Variable', system-ui, sans-serif;

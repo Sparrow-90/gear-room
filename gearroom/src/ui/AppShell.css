@@ -12,6 +12,9 @@
 .topbar__user select { font: inherit; background: transparent; border: 0; color: inherit; text-transform: none; }
 .topbar__reset { cursor: pointer; border-right: 0; margin-left: auto; }
 .topbar__dot { color: var(--accent); }
+.topbar__build { cursor: pointer; background: var(--ink); color: var(--panel); }
+.topbar__build:hover { background: var(--accent); color: var(--accent-ink); }
+.topbar__build-note { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
 .topbar__search-toggle { display: none; cursor: pointer; }
 .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
 
@@ -38,6 +41,11 @@
 .app-shell__notice { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--accent); color: var(--accent-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 
 .list-view { overflow-x: auto; }
+.list-view__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-bottom: var(--line); font-size: 12px; }
+.list-view__toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.list-view__toggle input { accent-color: var(--ink); }
+.list-view__msg { margin: 0; font-weight: 700; }
+.list-view__msg:empty { display: none; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .list-table th, .list-table td { text-align: left; padding: 10px 14px; border-bottom: var(--line); white-space: nowrap; }
 .list-table th { font-weight: 700; letter-spacing: 0.06em; background: var(--panel); }
@@ -66,6 +74,7 @@
   .topbar__tab:last-child { border-right: 0; }
   .topbar__user { order: 5; flex: 1 1 auto; min-width: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
   .topbar__user select { width: 100%; min-width: 0; }
+  .topbar__build-note { order: 7; flex: 1 1 100%; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
   .topbar__reset { order: 6; margin-left: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
 
   /* List at 360 px: KOD, NAZWA, SLOT and STATUS fit without horizontal scrolling. */

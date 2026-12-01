@@ -17,8 +17,8 @@ describe('selectAssetView', () => {
   it('zwraca widok z home slotem i regałem; bez wypożyczenia i zgłoszenia', () => {
     const view = selectAssetView(createSeed(), 'GR-0001');
     expect(view?.asset.id).toBe('GR-0001');
-    expect(view?.homeSlot.id).toBe('A-2-1');
-    expect(view?.fixture.id).toBe('F-A');
+    expect(view?.homeSlot?.id).toBe('A-2-1');
+    expect(view?.fixture?.id).toBe('F-A');
     expect(view?.loan).toBeUndefined();
     expect(view?.borrower).toBeUndefined();
     expect(view?.issue).toBeUndefined();
@@ -29,12 +29,25 @@ describe('selectAssetView', () => {
     const view = selectAssetView(s, 'GR-0001');
     expect(view?.borrower?.name).toBe('Kuba');
     expect(view?.loan?.borrowerId).toBe('u-member');
-    expect(view?.homeSlot.id).toBe('A-2-1');
+    expect(view?.homeSlot?.id).toBe('A-2-1');
   });
 
   it('zawiera otwarte zgłoszenie', () => {
     const s = ok(reportIssue(createSeed(), 'GR-0002', 'pęknięta soczewka', ctx('u-member', 'op-2')));
     expect(selectAssetView(s, 'GR-0002')?.issue?.description).toBe('pęknięta soczewka');
+  });
+
+  it('wycofany sprzęt bez slotu domowego → widok bez homeSlot i fixture', () => {
+    const seed = createSeed();
+    const s: GearState = {
+      ...seed,
+      assets: seed.assets.map((a) => (a.id === 'GR-0003' ? { ...a, status: 'ARCHIVED', homeSlotId: null, lastSlotId: null } : a)),
+    };
+    const view = selectAssetView(s, 'GR-0003');
+    expect(view?.asset.id).toBe('GR-0003');
+    expect(view?.homeSlot).toBeUndefined();
+    expect(view?.fixture).toBeUndefined();
+    expect(assetInSlot(s, 'A-1-3')).toBeUndefined();
   });
 
   it('nieznane id → undefined', () => {

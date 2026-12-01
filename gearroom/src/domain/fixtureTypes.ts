@@ -1,0 +1,86 @@
+import type { Fixture, FixtureType, Slot } from './types';
+
+/** Catalogue entry of a fixture type. Units: metres; `levelHeights[i]` is the top of level i+1's board. */
+export interface FixtureTypeSpec {
+  type: FixtureType;
+  label: string;
+  width: number;
+  depth: number;
+  height: number;
+  levels: number;
+  slotsPerLevel: number;
+  levelHeights: number[];
+}
+
+export const FIXTURE_TYPES: Record<FixtureType, FixtureTypeSpec> = {
+  shelf: { type: 'shelf', label: 'Regał', width: 2, depth: 0.5, height: 2.1, levels: 3, slotsPerLevel: 3, levelHeights: [0.35, 1.0, 1.65] },
+  cabinet: { type: 'cabinet', label: 'Szafa', width: 1, depth: 0.5, height: 2.0, levels: 4, slotsPerLevel: 2, levelHeights: [0.1, 0.55, 1.0, 1.45] },
+  table: { type: 'table', label: 'Stół', width: 1.5, depth: 1, height: 0.75, levels: 1, slotsPerLevel: 3, levelHeights: [0.75] },
+  case: { type: 'case', label: 'Walizka', width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35] },
+};
+
+/** Floor grid step (m). Footprint edges of a placed fixture lie on this grid. */
+export const GRID = 0.5;
+
+type Placement = Pick<Fixture, 'type' | 'x' | 'z' | 'rotation'>;
+
+/** Footprint extents along world x and z; at 90/270 width and depth swap. */
+function extents(f: Pick<Fixture, 'type' | 'rotation'>): { sx: number; sz: number } {
+  const { width, depth } = FIXTURE_TYPES[f.type];
+  return f.rotation % 180 === 0 ? { sx: width, sz: depth } : { sx: depth, sz: width };
+}
+
+/** Axis-aligned footprint rectangle on the floor. */
+export function footprint(f: Placement): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  const { sx, sz } = extents(f);
+  return { minX: f.x - sx / 2, maxX: f.x + sx / 2, minZ: f.z - sz / 2, maxZ: f.z + sz / 2 };
+}
+
+/** Centre position whose footprint edges are snapped to the nearest grid lines. */
+export function snapToGrid(f: Placement): { x: number; z: number } {
+  const { sx, sz } = extents(f);
+  const snap = (min: number) => Math.round(min / GRID) * GRID;
+  // `+ 0` turns a -0 into 0.
+  return { x: snap(f.x - sx / 2) + sx / 2 + 0, z: snap(f.z - sz / 2) + sz / 2 + 0 };
+}
+
+/** `snapToGrid` for a type and rotation: odd half-sizes (e.g. a 1.5 m side) put the centre at n·0.5 + 0.25. */
+export function snapCenter(type: FixtureType, rotation: Fixture['rotation'], x: number, z: number): { x: number; z: number } {
+  return snapToGrid({ type, rotation, x, z });
+}
+
+/** Slots of a fixture: `${prefix}-${level}-${index}`, labelled `${prefix}·${level}·${index}`, level-major order. */
+export function slotsFor(f: Fixture): Slot[] {
+  const { levels, slotsPerLevel } = FIXTURE_TYPES[f.type];
+  const slots: Slot[] = [];
+  for (let level = 1; level <= levels; level++) {
+    for (let slotIndex = 1; slotIndex <= slotsPerLevel; slotIndex++) {
+      slots.push({
+        id: `${f.prefix}-${level}-${slotIndex}`,
+        fixtureId: f.id,
+        label: `${f.prefix}·${level}·${slotIndex}`,
+        level,
+        slotIndex,
+      });
+    }
+  }
+  return slots;
+}
+
+/** Next fixture prefix in spreadsheet-column order: A…Z, AA, AB…, AZ, BA… */
+export function nextPrefix(p: string): string {
+  const chars = p.split('');
+  let i = chars.length - 1;
+  while (i >= 0 && chars[i] === 'Z') {
+    chars[i] = 'A';
+    i--;
+  }
+  if (i < 0) return `A${chars.join('')}`;
+  chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+  return chars.join('');
+}
+
+/** Orders prefixes as nextPrefix produces them (shorter first, then alphabetical). */
+export function comparePrefix(a: string, b: string): number {
+  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+}

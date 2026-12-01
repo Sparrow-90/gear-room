@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { selectAssetView } from '../domain/selectors';
 import type { ReturnCondition } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { StatusBadge } from './StatusBadge';
+import { useModalDialog } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
 
@@ -44,28 +45,14 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [attempts, setAttempts] = useState(0);
   const [condition, setCondition] = useState<ReturnCondition>('OK');
   const [note, setNote] = useState('');
-  const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot.id ?? '');
+  const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot?.id ?? '');
   const [report, setReport] = useState('');
 
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const initialFocus = useRef<HTMLElement | null>(null);
-  const pressedOnBackdrop = useRef(false);
-  const closingByUs = useRef(false);
+  const { dialogProps, focusFirst } = useModalDialog(onClose);
 
+  // A stale store error must not show on open (it is shown only after an attempt in this dialog).
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const returnTo = document.activeElement;
-    closingByUs.current = false;
     store().clearError();
-    if (!el.hasAttribute('open')) el.showModal();
-    initialFocus.current?.focus();
-    return () => {
-      closingByUs.current = true;
-      if (el.hasAttribute('open')) el.close();
-      // The opener may have unmounted meanwhile; only return focus to an element still in the page.
-      if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
-    };
   }, [store]);
 
   const view = selectAssetView(data, assetId);
@@ -73,8 +60,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
   const { asset, homeSlot, fixture, borrower } = view;
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
-  const fixtureSlots = data.slots.filter((s) => s.fixtureId === fixture.id);
-  const focusFirst = (el: HTMLElement | null) => { initialFocus.current = el; };
+  const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
 
   const run = (message: string, call: () => boolean) => {
     if (busyRef.current) return;
@@ -89,39 +75,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     }
   };
 
-  // The browser can close a modal on its own (e.g. Android back gesture) without a cancelable `cancel`.
-  const onNativeClose = (e: SyntheticEvent<HTMLDialogElement>) => {
-    if (!e.currentTarget.hasAttribute('open') && !closingByUs.current) onClose();
-  };
-  const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
-    e.preventDefault();
-    onClose();
-  };
-  // Escape belongs to the dialog (native `cancel`); keep it from reaching document-level handlers like BottomSheet.
-  const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
-    if (e.key === 'Escape') e.stopPropagation();
-  };
-  // A drag from a field that ends outside fires a click on the dialog; close only if it also started there.
-  const onBackdropMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
-    pressedOnBackdrop.current = e.target === e.currentTarget;
-  };
-  const onBackdropClick = (e: MouseEvent<HTMLDialogElement>) => {
-    const fromBackdrop = pressedOnBackdrop.current;
-    pressedOnBackdrop.current = false;
-    if (fromBackdrop && e.target === e.currentTarget) onClose();
-  };
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="action-dialog"
-      aria-labelledby={titleId}
-      onCancel={onCancel}
-      onClose={onNativeClose}
-      onKeyDown={onKeyDown}
-      onMouseDown={onBackdropMouseDown}
-      onClick={onBackdropClick}
-    >
+    <dialog {...dialogProps} className="action-dialog" aria-labelledby={titleId}>
       <div className="action-dialog__inner">
         <header className="action-dialog__head">
           <h2 id={titleId} className="action-dialog__title">{TITLE[action]} · {asset.name}</h2>
@@ -130,7 +85,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
         <dl className="action-dialog__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
-          <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
+          <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
           {action === 'return' && <div><dt>TRZYMA</dt><dd>{borrower?.name ?? '—'}</dd></div>}
         </dl>
 

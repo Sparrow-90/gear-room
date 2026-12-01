@@ -1,0 +1,24 @@
+/* Build mode: toolbar above the scene and the side panel body. */
+.build-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; border-bottom: var(--line); background: var(--panel); font-family: var(--font-mono); font-size: 12px; }
+.build-toolbar__title { font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 14px; letter-spacing: 0.02em; padding-right: 12px; border-right: var(--line); }
+.build-toolbar__group { display: flex; flex-wrap: wrap; gap: 6px; }
+.build-toolbar__end { margin-left: auto; }
+.build-toolbar__msg { margin: 0; font-weight: 700; }
+.build-toolbar__msg:empty { display: none; }
+.build-toolbar__note { font-weight: 400; color: var(--muted); }
+.build-toolbar__msg--error { border: var(--line); border-left-width: 6px; padding: 4px 8px; }
+
+.build-panel { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+.build-panel__title { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 18px; text-transform: uppercase; }
+.build-panel__field { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; color: var(--muted); }
+.build-panel__input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; margin-top: -6px; }
+.build-panel__input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.build-panel__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.build-panel__hint { margin: 0; color: var(--muted); }
+.build-panel__title:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.build-panel__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.build-panel__item { width: 100%; text-align: left; }
+.build-panel__subtitle { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.build-panel__issues:empty { display: none; }
+.build-panel__issues ul { list-style: none; margin: 0; padding: 0; }
+.build-panel__issues li { border: var(--line); border-left: 6px solid var(--danger); padding: 6px 8px; margin-bottom: 6px; font-weight: 700; }

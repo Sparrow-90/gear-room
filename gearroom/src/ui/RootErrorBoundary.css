@@ -1,0 +1,14 @@
+.root-error {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-display);
+  text-align: center;
+}
+.root-error__title { margin: 0; font-size: 1.5rem; }

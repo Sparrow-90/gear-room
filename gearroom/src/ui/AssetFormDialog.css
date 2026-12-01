@@ -1,0 +1,5 @@
+/* Catalog form on the ActionDialog shell: text inputs styled like its textarea / select. */
+.asset-form__field input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
+.asset-form__field input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.asset-form__field select:disabled { opacity: 0.5; }
+.asset-form__note { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }

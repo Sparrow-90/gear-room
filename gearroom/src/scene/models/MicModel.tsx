@@ -4,21 +4,21 @@ import { COLORS } from '../layout';
 export function MicModel() {
   return (
     <group>
-      {[-0.14, 0.14].map((x) => (
+      {[-0.11, 0.11].map((x) => (
         <mesh key={x} position={[x, 0.02, 0]} castShadow>
           <boxGeometry args={[0.04, 0.04, 0.12]} />
           <meshStandardMaterial color={COLORS.gearSoft} roughness={0.9} />
         </mesh>
       ))}
       <mesh position={[0, 0.075, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.035, 0.035, 0.5, 20]} />
+        <cylinderGeometry args={[0.035, 0.035, 0.4, 20]} />
         <meshStandardMaterial color={COLORS.gear} roughness={0.5} />
       </mesh>
-      <mesh position={[0.19, 0.075, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.037, 0.037, 0.12, 20]} />
+      <mesh position={[0.15, 0.075, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.037, 0.037, 0.1, 20]} />
         <meshStandardMaterial color={COLORS.gearMetal} roughness={0.7} />
       </mesh>
-      <mesh position={[-0.2, 0.075, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh position={[-0.16, 0.075, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.037, 0.037, 0.012, 20]} />
         <meshBasicMaterial color={COLORS.accent} />
       </mesh>

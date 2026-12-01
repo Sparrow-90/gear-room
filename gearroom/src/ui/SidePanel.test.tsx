@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
+import { ListView } from './ListView';
 import { SidePanelContent } from './SidePanel';
 
 beforeEach(() => {
@@ -14,7 +15,7 @@ describe('SidePanelContent slot view', () => {
     const user = userEvent.setup();
     const asset = useGearStore.getState().data.assets.find((a) => a.id === 'GR-0001')!;
     expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
-    useGearStore.getState().select({ kind: 'slot', id: asset.homeSlotId });
+    useGearStore.getState().select({ kind: 'slot', id: asset.homeSlotId! });
     render(<SidePanelContent />);
     await user.click(screen.getByRole('button', { name: 'Otwórz kartę' }));
     expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
@@ -28,5 +29,96 @@ describe('SidePanelContent slot view', () => {
     render(<SidePanelContent />);
     expect(screen.getByText('Wolne miejsce')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Otwórz kartę' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SidePanelContent — dodawanie z pustego miejsca', () => {
+  it('admin: „Dodaj sprzęt tutaj” otwiera NOWY SPRZĘT z wybranym miejscem; po dodaniu widać kartę', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt tutaj' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Miejsce')).toHaveValue('A-3-3');
+    await user.type(within(dialog).getByLabelText('Nazwa'), 'Zoom F6');
+    await user.selectOptions(within(dialog).getByLabelText('Rodzaj'), 'recorder');
+    await user.click(within(dialog).getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const created = useGearStore.getState().data.assets.at(-1)!;
+    expect(created).toMatchObject({ name: 'Zoom F6', homeSlotId: 'A-3-3' });
+    expect(screen.getByRole('region', { name: 'Karta GR-0004' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Dodano sprzęt.');
+  });
+
+  it('członek nie widzi „Dodaj sprzęt tutaj”', () => {
+    act(() => useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' }));
+    render(<SidePanelContent />);
+    expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
+  });
+
+  it('miejsce zajęte (także przez lastSlotId) nie ma „Dodaj sprzęt tutaj”', () => {
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SidePanelContent — miejsce zajęte przez zwrot', () => {
+  it('miejsce zajęte tylko przez lastSlotId innego sprzętu nie jest „Wolne miejsce”', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' });
+    });
+    render(<SidePanelContent />);
+    expect(screen.queryByText('Wolne miejsce')).not.toBeInTheDocument();
+    expect(screen.getByText('Zajęte — Sony FX3 (zwrócony tutaj)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Otwórz kartę' }));
+    expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+  });
+});
+
+describe('SidePanelContent — widok modułu', () => {
+  it('slot zajęty tylko przez lastSlotId pokazuje „zwrócony tutaj”, nie „Wolne miejsce”', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-3-3' });
+      useGearStore.getState().select({ kind: 'fixture', id: 'F-A' });
+    });
+    render(<SidePanelContent />);
+    const row = screen.getByText('A·3·3').closest('li')!;
+    expect(within(row).queryByText('Wolne miejsce')).not.toBeInTheDocument();
+    const open = within(row).getByRole('button', { name: 'Zajęte — Sony FX3 (zwrócony tutaj)' });
+    await user.click(open);
+    expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+  });
+});
+
+describe('Katalog end-to-end: wycofanie z karty, lista', () => {
+  it('wycofanie przez ConfirmDialog usuwa sprzęt z listy; „Pokaż wycofane” pokazuje go z „—”', async () => {
+    const user = userEvent.setup();
+    act(() => useGearStore.getState().setCurrentUser('u-admin'));
+    render(<><ListView /><SidePanelContent /></>);
+    await user.click(screen.getByRole('row', { name: /Rode NTG5/ }));
+    await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Rode NTG5/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
+    const row = screen.getByRole('row', { name: /Rode NTG5/ });
+    expect(row).toHaveTextContent('Wycofany');
+    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('—');
   });
 });

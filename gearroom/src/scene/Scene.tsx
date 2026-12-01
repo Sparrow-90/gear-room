@@ -4,15 +4,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
+import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
-import { COLORS, DEFAULT_CAMERA, degToRad, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
+import { Fixture3D } from './Fixture3D';
+import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, MODEL_BOUNDS, ROOM, slotPosition } from './layout';
+import { AccessoryModel } from './models/AccessoryModel';
+import { BatteryModel } from './models/BatteryModel';
 import { CameraModel } from './models/CameraModel';
 import { LensModel } from './models/LensModel';
+import { LightModel } from './models/LightModel';
 import { MicModel } from './models/MicModel';
+import { RecorderModel } from './models/RecorderModel';
+import { TripodModel } from './models/TripodModel';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
-import { Shelf } from './Shelf';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
 
@@ -20,10 +26,12 @@ const MODELS: Record<Category, () => ReactNode> = {
   camera: CameraModel,
   lens: LensModel,
   microphone: MicModel,
+  light: LightModel,
+  tripod: TripodModel,
+  battery: BatteryModel,
+  recorder: RecorderModel,
+  accessory: AccessoryModel,
 };
-
-/** Footprint used for slots that have no asset assigned at all. */
-const EMPTY_SLOT: [number, number, number] = [SHELF.width / 3 - 0.08, 0.25, SHELF.depth - 0.1];
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
   e.stopPropagation();
@@ -70,7 +78,9 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
-  const asset = assetInSlot(data, slot.id);
+  const found = assetInSlot(data, slot.id);
+  // Archived assets have no home slot, so they never match; the guard keeps them off the scene regardless.
+  const asset = found?.status === 'ARCHIVED' ? undefined : found;
   const position = slotPosition(fixture, slot);
   const rotationY = degToRad(fixture.rotation);
   const slotSelected = selection?.kind === 'slot' && selection.id === slot.id;
@@ -95,7 +105,7 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
     <SlotMarker
       position={position}
       rotationY={rotationY}
-      size={checkedOut ? MODEL_BOUNDS[asset.category] : EMPTY_SLOT}
+      size={checkedOut ? MODEL_BOUNDS[asset.category] : emptySlotSize(fixture.type)}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
       selected={slotSelected || assetSelected}
@@ -106,12 +116,13 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
   );
 }
 
-/** frameloop="demand": repaint whenever store data or selection changes. */
+/** frameloop="demand": repaint whenever store data, selection or the build draft changes. */
 function InvalidateOnStore() {
   const invalidate = useThree((s) => s.invalidate);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
-  useEffect(() => invalidate(), [invalidate, data, selection]);
+  const build = useGearStore((s) => s.build);
+  useEffect(() => invalidate(), [invalidate, data, selection, build]);
   return null;
 }
 
@@ -120,11 +131,14 @@ const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
 
 /**
  * Contact shadows bake one frame per render (drei resets its frame counter on every render), so
- * subscribing to the assets re-bakes them once when models on the shelves change, without remounting
- * (a remount leaked the old render targets).
+ * subscribing to the assets and fixtures re-bakes them once when models or the saved layout change,
+ * without remounting (a remount leaked the old render targets). Leaving build mode re-bakes once too, with the
+ * assets back in place (the shadows are hidden while building: they would not follow the draft).
  */
 function StaticContactShadows() {
   useGearStore((s) => s.data.assets);
+  useGearStore((s) => s.data.fixtures);
+  useGearStore((s) => s.build === null);
   return (
     <ContactShadows
       frames={1}
@@ -139,6 +153,17 @@ function StaticContactShadows() {
 }
 
 function World() {
+  const building = useGearStore((s) => s.build != null);
+  // Build mode draws only the draft fixtures; assets are hidden so they don't confuse moving fixtures around.
+  return (
+    <>
+      <Room />
+      {building ? <BuildLayer /> : <SavedWorld />}
+    </>
+  );
+}
+
+function SavedWorld() {
   const fixtures = useGearStore((s) => s.data.fixtures);
   const slots = useGearStore((s) => s.data.slots);
   const selection = useGearStore((s) => s.selection);
@@ -146,13 +171,12 @@ function World() {
 
   return (
     <>
-      <Room />
       {fixtures.map((f) => (
         <group key={f.id}>
-          <Shelf
+          <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
-            onSelect={pick(select, { kind: 'fixture', id: f.id })}
+            onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (
             <SlotContent key={s.id} fixture={f} slot={s} />
@@ -165,6 +189,7 @@ function World() {
 
 export function Scene() {
   const select = useGearStore((s) => s.select);
+  const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
 
@@ -181,7 +206,7 @@ export function Scene() {
         flat
         dpr={[1, 2]}
         camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
-        onPointerMissed={() => select(null)}
+        onPointerMissed={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
       >
         <color attach="background" args={[COLORS.bg]} />
         <ambientLight intensity={1.6} />
@@ -198,7 +223,9 @@ export function Scene() {
           shadow-camera-near={0.5}
           shadow-camera-far={30}
         />
-        <StaticContactShadows />
+        <group visible={!building}>
+          <StaticContactShadows />
+        </group>
         <InvalidateOnStore />
         <World />
         <CameraRig ref={rig} />

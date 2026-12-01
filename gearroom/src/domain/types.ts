@@ -1,16 +1,21 @@
 export type AssetStatus = 'AVAILABLE' | 'CHECKED_OUT' | 'NEEDS_ATTENTION' | 'ARCHIVED';
 export type Role = 'admin' | 'member';
-export type Category = 'camera' | 'lens' | 'microphone';
+export type Category = 'camera' | 'lens' | 'microphone' | 'light' | 'tripod' | 'battery' | 'recorder' | 'accessory';
+export type FixtureType = 'shelf' | 'cabinet' | 'table' | 'case';
 export interface User { id: string; name: string; role: Role }
-export interface Fixture { id: string; type: 'shelf'; label: string; x: number; z: number; rotation: 0 | 90 | 180 | 270; levels: number; slotsPerLevel: number }
+/** `x`, `z`: centre of the footprint in metres. Levels and slots per level come from `FIXTURE_TYPES[type]`. */
+export interface Fixture { id: string; type: FixtureType; prefix: string; label: string; x: number; z: number; rotation: 0 | 90 | 180 | 270 }
 export interface Slot { id: string; fixtureId: string; label: string; level: number; slotIndex: number }
-export interface Asset { id: string; assetCode: string; name: string; category: Category; serial?: string; homeSlotId: string; lastSlotId: string | null; status: AssetStatus; version: number }
+export interface Asset { id: string; assetCode: string; name: string; category: Category; serial?: string; /** `null` only for ARCHIVED assets. */ homeSlotId: string | null; lastSlotId: string | null; status: AssetStatus; version: number }
 export interface Loan { id: string; assetId: string; borrowerId: string; checkedOutAt: string; returnedAt?: string; returnSlotId?: string }
 export interface Issue { id: string; assetId: string; reporterId: string; description: string; status: 'OPEN' | 'RESOLVED'; createdAt: string; resolvedAt?: string }
-export type EventAction = 'CHECKOUT' | 'RETURN' | 'ISSUE_REPORTED' | 'ISSUE_RESOLVED';
+export type EventAction =
+  | 'CHECKOUT' | 'RETURN' | 'ISSUE_REPORTED' | 'ISSUE_RESOLVED'
+  | 'LAYOUT_SAVED' | 'ASSET_CREATED' | 'ASSET_UPDATED' | 'ASSET_ARCHIVED';
 export interface ActivityEvent { id: string; assetId?: string; actorId: string; action: EventAction; occurredAt: string; operationId: string; payload?: Record<string, unknown> }
-export interface GearState { users: User[]; fixtures: Fixture[]; slots: Slot[]; assets: Asset[]; loans: Loan[]; issues: Issue[]; events: ActivityEvent[] }
-export type RuleError = 'UNKNOWN_ASSET' | 'UNKNOWN_ISSUE' | 'NOT_AVAILABLE' | 'OPEN_ISSUE' | 'NO_ACTIVE_LOAN' | 'NOT_BORROWER' | 'NOT_ADMIN' | 'ACTIVE_LOAN' | 'SLOT_CHANGE_REQUIRES_ADMIN' | 'ISSUE_ALREADY_OPEN';
+export interface GearState { users: User[]; fixtures: Fixture[]; slots: Slot[]; assets: Asset[]; loans: Loan[]; issues: Issue[]; events: ActivityEvent[]; layoutVersion: number; nextFixturePrefix: string }
+export type RuleError = 'UNKNOWN_ASSET' | 'UNKNOWN_ISSUE' | 'NOT_AVAILABLE' | 'OPEN_ISSUE' | 'NO_ACTIVE_LOAN' | 'NOT_BORROWER' | 'NOT_ADMIN' | 'ACTIVE_LOAN' | 'SLOT_CHANGE_REQUIRES_ADMIN' | 'ISSUE_ALREADY_OPEN'
+  | 'LAYOUT_CONFLICT' | 'INVALID_LAYOUT' | 'EMPTY_NAME' | 'UNKNOWN_SLOT' | 'SLOT_OCCUPIED' | 'INVALID_INPUT';
 export type RuleResult = { ok: true; state: GearState; duplicate?: boolean } | { ok: false; error: RuleError };
 export interface OpContext { actorId: string; now: string; operationId: string; newId: () => string }
 export type ReturnCondition = 'OK' | 'NEEDS_ATTENTION';

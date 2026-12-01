@@ -94,4 +94,123 @@ describe('AppShell layout', () => {
     expect(field).toHaveValue('Rysa na obudowie');
     expect(field).toHaveFocus();
   });
+
+  it('z niezapisanym układem LISTA pyta o potwierdzenie; „Wróć do edycji” zostaje w trybie budowy', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    expect(screen.getByRole('toolbar', { name: 'Tryb budowy' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'LISTA' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Masz niezapisane zmiany układu. Odrzucić je?');
+    await user.click(screen.getByRole('button', { name: 'Wróć do edycji' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useGearStore.getState().view).toBe('explore');
+    expect(useGearStore.getState().build?.draft).toHaveLength(2);
+  });
+
+  it('„Odrzuć zmiany” wychodzi z trybu budowy i przełącza widok', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.click(screen.getByRole('button', { name: 'LISTA' }));
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(useGearStore.getState().build).toBeNull();
+    expect(useGearStore.getState().view).toBe('list');
+    expect(useGearStore.getState().data.fixtures).toHaveLength(1);
+  });
+
+  it('bez zmian wyjście z EXPLORE kończy tryb budowy bez pytania', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.click(screen.getByRole('button', { name: 'AKTYWNOŚĆ' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useGearStore.getState().build).toBeNull();
+  });
+
+  it('zmiana na członka i Reset demo przy zmianach pytają o potwierdzenie', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.selectOptions(screen.getByLabelText('Użytkownik'), 'u-member');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(useGearStore.getState().currentUserId).toBe('u-admin');
+    await user.click(screen.getByRole('button', { name: 'Wróć do edycji' }));
+    await user.click(screen.getByRole('button', { name: 'Reset demo' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(useGearStore.getState().build).toBeNull();
+  });
+
+  it('„Odrzuć zmiany” przy zmianie na członka przełącza użytkownika i kończy tryb budowy', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.selectOptions(screen.getByLabelText('Użytkownik'), 'u-member');
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(useGearStore.getState().currentUserId).toBe('u-member');
+    expect(useGearStore.getState().build).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Tryb budowy' })).not.toBeInTheDocument();
+  });
+
+  it('zmiana na telefon w trybie budowy: pasek pokazuje komunikat, panel da się zamknąć', async () => {
+    const setMobile = liveMatchMedia(false);
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    setMobile(true);
+    const toolbar = screen.getByRole('toolbar', { name: 'Tryb budowy' });
+    expect(toolbar).toHaveTextContent('Tryb budowy jest dostępny na komputerze');
+    expect(screen.queryByRole('button', { name: 'Stół' })).not.toBeInTheDocument();
+    // The draft survives; the build panel is not shown as a sheet on mobile.
+    expect(screen.queryByRole('region', { name: 'TRYB BUDOWY' })).not.toBeInTheDocument();
+    act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
+    await user.click(screen.getByRole('button', { name: 'Zamknij panel' }));
+    expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
+    expect(useGearStore.getState().build?.draft).toHaveLength(2);
+    setMobile(false);
+    expect(screen.getByRole('button', { name: 'Stół' })).toBeInTheDocument();
+  });
+
+  it('w trybie budowy panel boczny pokazuje panel modułu', () => {
+    stubMatchMedia(false);
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' });
+      useGearStore.getState().enterBuild();
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    const panel = screen.getByRole('complementary', { name: 'Panel szczegółów' });
+    expect(panel).toHaveTextContent(/Kliknij moduł/);
+    expect(screen.queryByRole('button', { name: 'Pobierz' })).not.toBeInTheDocument();
+  });
 });

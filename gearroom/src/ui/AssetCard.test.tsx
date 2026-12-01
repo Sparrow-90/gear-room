@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorMessage, useGearStore } from '../store/useGearStore';
@@ -204,5 +204,67 @@ describe('AssetCard', () => {
     await user.click(opener);
     await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     expect(screen.getByRole('status')).toHaveFocus();
+  });
+});
+
+describe('AssetCard — katalog (admin)', () => {
+  const asAdmin = () => act(() => useGearStore.getState().setCurrentUser('u-admin'));
+
+  it('członek nie widzi Edytuj ani Wycofaj z użytku', () => {
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.queryByRole('button', { name: 'Edytuj' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Wycofaj z użytku' })).not.toBeInTheDocument();
+  });
+
+  it('Edytuj wypełnia formularz; zmiana rodzaju aktualizuje kartę', async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('Kamera')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edytuj' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('EDYCJA SPRZĘTU');
+    expect(within(dialog).getByLabelText('Nazwa')).toHaveValue('Sony FX3');
+    await user.selectOptions(within(dialog).getByLabelText('Rodzaj'), 'lens');
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Obiektyw')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Zapisano zmiany.');
+    expect(useGearStore.getState().data.assets[0].category).toBe('lens');
+  });
+
+  it('Wycofaj z użytku pyta o potwierdzenie; „Anuluj” nic nie zmienia', async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Sony FX3');
+    await user.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useGearStore.getState().data.assets[0].status).toBe('AVAILABLE');
+  });
+
+  it('potwierdzone wycofanie: status Wycofany, slot —, komunikat, bez akcji', async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useGearStore.getState().data.assets[0]).toMatchObject({ status: 'ARCHIVED', homeSlotId: null });
+    expect(screen.getByText('Wycofany')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Wycofano z użytku.');
+    for (const name of ['Edytuj', 'Wycofaj z użytku', 'Pobierz', 'Zgłoś usterkę']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('pobrany sprzęt ma Edytuj, ale nie Wycofaj z użytku', () => {
+    asAdmin();
+    act(() => { useGearStore.getState().checkoutAsset('GR-0001'); });
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByRole('button', { name: 'Edytuj' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Wycofaj z użytku' })).not.toBeInTheDocument();
   });
 });
