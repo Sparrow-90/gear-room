@@ -1,7 +1,7 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Group } from 'three';
-import { Mesh } from 'three';
+import { Box3, Mesh, Vector3 } from 'three';
 import { categoryLabel } from '../domain/categories';
 import type { Category } from '../domain/types';
 import { COLORS, MODEL_BOUNDS } from '../scene/layout';
@@ -45,10 +45,20 @@ function triangles(root: Group): number {
 function Measured({ children, onCount }: { children: ReactNode; onCount: (n: number) => void }) {
   const ref = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
+  const camera = useThree((s) => s.camera);
   useEffect(() => {
-    const id = setTimeout(() => { if (ref.current) onCount(triangles(ref.current)); invalidate(); }, 50);
+    const id = setTimeout(() => {
+      if (!ref.current) return;
+      onCount(triangles(ref.current));
+      // Frame the model's real extent (v2 shapes may differ from the v1 bounds).
+      const box = new Box3().setFromObject(ref.current);
+      const c = box.getCenter(new Vector3());
+      camera.lookAt(c);
+      camera.updateProjectionMatrix();
+      invalidate();
+    }, 50);
     return () => clearTimeout(id);
-  }, [onCount, invalidate]);
+  }, [onCount, invalidate, camera]);
   return <group ref={ref}>{children}</group>;
 }
 
@@ -60,7 +70,7 @@ function Cell({ category, version, view, edges }: { category: Category; version:
     <figure className="gallery-cell">
       <div className="gallery-canvas">
         <Canvas orthographic flat shadows frameloop="demand" dpr={2}
-          camera={{ position: VIEWS[view] ?? VIEWS.iso, zoom: 520, near: 0.1, far: 100 }}
+          camera={{ position: VIEWS[view] ?? VIEWS.iso, zoom: 400, near: 0.1, far: 100 }}
           onCreated={({ camera }) => camera.lookAt(0, h / 2, 0)}>
           <color attach="background" args={[COLORS.bg]} />
           <ambientLight intensity={1.6} />
