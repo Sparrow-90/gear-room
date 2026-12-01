@@ -8,6 +8,7 @@ import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-
 import type { Fixture } from '../domain/types';
 import { FixtureBody } from './FixtureBodies';
 import { Highlight } from './Highlight';
+import { LABEL_CHARACTERS } from './labelCharacters';
 import { COLORS, degToRad, fixtureBounds } from './layout';
 
 // Local fonts only: troika tries the user font first, then the "default" one, and would otherwise
@@ -54,7 +55,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
       <Suspense fallback={null}>
         <Text
           font={monoLatin}
-          characters={fixture.label}
+          characters={LABEL_CHARACTERS}
           position={[-w / 2, h + 0.06, d / 2]}
           anchorX="left"
           anchorY="bottom"
