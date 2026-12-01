@@ -1,3 +1,4 @@
+import './shared.css';
 import { statusLabel } from '../domain/selectors';
 import type { AssetStatus } from '../domain/types';
 

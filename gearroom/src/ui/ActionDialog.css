@@ -1,0 +1,46 @@
+/* Padding lives on the inner wrapper, so a click whose target is the <dialog> itself is a backdrop click. */
+.action-dialog,
+dialog.action-dialog {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: 85vh;
+  max-height: 85dvh;
+  padding: 0;
+  color: var(--ink);
+  background: var(--panel);
+  border: var(--line);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.action-dialog__inner { padding-bottom: env(safe-area-inset-bottom); }
+.action-dialog::backdrop { background: rgb(14 14 14 / 0.35); }
+.action-dialog__inner > * { border-bottom: var(--line); padding: 12px; }
+.action-dialog__inner > *:last-child { border-bottom: 0; }
+.action-dialog__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.action-dialog__title { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 18px; line-height: 1.1; text-transform: uppercase; }
+.action-dialog__code { border: var(--line); padding: 2px 6px; font-weight: 700; white-space: nowrap; }
+.action-dialog__grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; }
+.action-dialog__grid > div { padding: 8px 12px; border-right: var(--line); }
+.action-dialog__grid > div:last-child { border-right: 0; }
+.action-dialog__grid dt { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.action-dialog__grid dd { margin: 2px 0 0; font-weight: 700; }
+.action-dialog__body { display: flex; flex-direction: column; gap: 8px; }
+.action-dialog__field { display: flex; flex-direction: column; gap: 4px; border: 0; margin: 0; padding: 0; }
+.action-dialog__field textarea, .action-dialog__field select { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
+.action-dialog__field textarea:focus-visible, .action-dialog__field select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.action-dialog__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }
+.action-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.action-dialog__actions .btn--primary { flex: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .action-dialog[open] { animation: action-dialog-in 140ms ease-out; }
+}
+@keyframes action-dialog-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* MOBILE_QUERY from src/styles/breakpoints.ts: full width, pinned to the bottom edge. */
+@media (max-width: 760px) {
+  .action-dialog { width: 100%; max-width: none; margin: auto 0 0; max-height: 85dvh; }
+}

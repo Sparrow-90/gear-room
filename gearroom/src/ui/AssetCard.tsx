@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { selectAssetView } from '../domain/selectors';
 import { uuid } from '../lib/uuid';
-import type { ActivityEvent, EventAction, ReturnCondition } from '../domain/types';
+import type { ActivityEvent, EventAction } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { formatTime } from './formatTime';
+import { ActionDialog, type DialogAction } from './ActionDialog';
 import { StatusBadge } from './StatusBadge';
+import './shared.css';
 import './AssetCard.css';
-
-type Mode = 'idle' | 'checkout' | 'return' | 'report';
 
 const ACTION_LABEL: Record<EventAction, string> = {
   CHECKOUT: 'Pobranie',
@@ -27,22 +27,11 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const lastError = useGearStore((s) => s.lastError);
   const store = useGearStore.getState;
 
-  const [mode, setMode] = useState<Mode>('idle');
-  const [opId, setOpId] = useState('');
+  const [dialog, setDialog] = useState<DialogAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
-  const [condition, setCondition] = useState<ReturnCondition>('OK');
-  const [note, setNote] = useState('');
-  const [slotId, setSlotId] = useState('');
-  const [report, setReport] = useState('');
   const [resolveOp, setResolveOp] = useState(uuid);
-  // The button that opened a flow unmounts with the mode change; keep keyboard focus in the card.
-  const flowStart = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (mode !== 'idle') flowStart.current?.focus();
-  }, [mode]);
 
   useEffect(() => {
     if (success) statusRef.current?.focus();
@@ -51,41 +40,27 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
 
-  const { asset, homeSlot, fixture, loan, borrower, issue } = view;
+  const { asset, homeSlot, loan, borrower, issue } = view;
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
   const canReport = (asset.status === 'AVAILABLE' || asset.status === 'CHECKED_OUT') && !issue;
-  const fixtureSlots = data.slots.filter((s) => s.fixtureId === fixture.id);
   const events: ActivityEvent[] = data.events
     .filter((e) => e.assetId === assetId)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
     .slice(0, 5);
 
-  const open = (m: Mode) => {
-    store().clearError();
+  const open = (action: DialogAction) => {
     setSuccess(null);
-    setOpId(uuid());
-    setMode(m);
-    if (m === 'return') {
-      setCondition('OK');
-      setNote('');
-      setSlotId(homeSlot.id);
-    }
-    if (m === 'report') setReport('');
-  };
-
-  const cancel = () => {
-    store().clearError();
-    setMode('idle');
+    setDialog(action);
   };
 
   const run = (message: string, action: () => boolean) => {
+    setSuccess(null);
     setBusy(true);
     try {
       if (action()) {
         setSuccess(message);
-        setMode('idle');
       }
     } finally {
       setBusy(false);
@@ -93,6 +68,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   };
 
   return (
+    <>
     <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
       <header className="asset-card__head">
         <h2 className="asset-card__name">{asset.name}</h2>
@@ -109,7 +85,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
       <Barcode value={asset.assetCode} />
 
       <div className="asset-card__actions">
-        {lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
+        {!dialog && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
         {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
         {issue && (
@@ -139,92 +115,14 @@ function AssetCardInner({ assetId }: { assetId: string }) {
           </>
         )}
 
-        {mode === 'idle' && asset.status === 'AVAILABLE' && (
+        {asset.status === 'AVAILABLE' && (
           <button type="button" className="btn btn--primary" onClick={() => open('checkout')}>Pobierz</button>
         )}
-        {mode === 'idle' && canReturn && (
+        {canReturn && (
           <button type="button" className="btn btn--primary" onClick={() => open('return')}>Zwróć</button>
         )}
-        {mode === 'idle' && canReport && (
+        {canReport && (
           <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
-        )}
-
-        {mode === 'checkout' && (
-          <div className="asset-card__confirm">
-            <button
-              ref={(el) => { flowStart.current = el; }}
-              type="button"
-              className="btn btn--primary"
-              disabled={busy}
-              onClick={() => run('Pobranie zapisane.', () => store().checkoutAsset(assetId, opId))}
-            >
-              Potwierdź pobranie
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
-          </div>
-        )}
-
-        {mode === 'return' && (
-          <div className="asset-card__confirm">
-            <fieldset className="asset-card__field">
-              <legend>Stan sprzętu</legend>
-              <label><input ref={(el) => { flowStart.current = el; }} type="radio" name="condition" checked={condition === 'OK'} onChange={() => setCondition('OK')} /> Bez uwag</label>
-              <label><input type="radio" name="condition" checked={condition === 'NEEDS_ATTENTION'} onChange={() => setCondition('NEEDS_ATTENTION')} /> Wymaga uwagi</label>
-            </fieldset>
-            {condition === 'NEEDS_ATTENTION' && (
-              <label className="asset-card__field">
-                Opis
-                <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-              </label>
-            )}
-            {isAdmin && (
-              <label className="asset-card__field">
-                Slot
-                <select value={slotId} onChange={(e) => setSlotId(e.target.value)}>
-                  {fixtureSlots.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                </select>
-              </label>
-            )}
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={busy}
-              onClick={() =>
-                run('Zwrot zapisany.', () =>
-                  store().returnAsset(
-                    assetId,
-                    {
-                      condition,
-                      note: condition === 'NEEDS_ATTENTION' ? note : undefined,
-                      slotId: isAdmin ? slotId : undefined,
-                    },
-                    opId,
-                  ),
-                )
-              }
-            >
-              Potwierdź zwrot
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
-          </div>
-        )}
-
-        {mode === 'report' && (
-          <div className="asset-card__confirm">
-            <label className="asset-card__field">
-              Opis usterki
-              <textarea ref={(el) => { flowStart.current = el; }} value={report} onChange={(e) => setReport(e.target.value)} rows={3} />
-            </label>
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={busy || !report.trim()}
-              onClick={() => run('Zgłoszenie wysłane.', () => store().reportIssue(assetId, report, opId))}
-            >
-              Wyślij zgłoszenie
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={cancel}>Anuluj</button>
-          </div>
         )}
       </div>
 
@@ -245,5 +143,18 @@ function AssetCardInner({ assetId }: { assetId: string }) {
         )}
       </div>
     </section>
+    <ActionDialog
+      action={dialog}
+      assetId={assetId}
+      onClose={() => {
+        store().clearError();
+        setDialog(null);
+      }}
+      onDone={(message) => {
+        setDialog(null);
+        setSuccess(message);
+      }}
+    />
+    </>
   );
 }

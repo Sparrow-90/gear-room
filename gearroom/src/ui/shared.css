@@ -1,0 +1,10 @@
+/* Styles shared by AssetCard, ActionDialog, StatusBadge and Barcode (each imports this file). */
+.status-badge { display: inline-block; border: var(--line); padding: 1px 6px; font-weight: 700; }
+.status-badge[data-status='NEEDS_ATTENTION'] { background: var(--accent); color: var(--accent-ink); }
+.barcode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--ink); }
+.barcode svg { max-width: 100%; }
+.barcode__value { letter-spacing: 0.12em; font-size: 11px; }
+.btn { font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: var(--line); padding: 8px 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
