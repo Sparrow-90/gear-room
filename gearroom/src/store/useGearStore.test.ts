@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { snapCenter } from '../domain/fixtureTypes';
 import type { Fixture } from '../domain/types';
+import { createSeed } from '../domain/seed';
 import { draftIssues, layoutIssueMessage, useGearStore } from './useGearStore';
 
 const first = () => useGearStore.getState().data.assets[0];
@@ -464,5 +465,98 @@ describe('layoutIssueMessage', () => {
     const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'Szafa B', x: 2.5, z: -2.75, rotation: 0 };
     expect(layoutIssueMessage({ code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-B', assetIds: ['GR-0001'] }, data(), [cabinet]))
       .toBe('Nie można usunąć Szafa B — najpierw przenieś 1 urządzenie: Sony FX3');
+  });
+});
+
+describe('wczytywanie zapisu — walidacja elementów', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test fixtures mutate arbitrary JSON
+  type Mut = (d: Record<string, any>) => void;
+  /** Seed data with one element made invalid; each variant passes the old collection-level check. */
+  const corrupt = (mut: Mut) => {
+    const d = JSON.parse(JSON.stringify(createSeed()));
+    mut(d);
+    return d;
+  };
+  const variants: [string, Mut][] = [
+    ['moduł nieznanego typu', (d) => { d.fixtures[0].type = 'sofa'; }],
+    ['moduł z obrotem 45°', (d) => { d.fixtures[0].rotation = 45; }],
+    ['moduł z x = null', (d) => { d.fixtures[0].x = null; }],
+    ['moduł z z jako napisem', (d) => { d.fixtures[0].z = '1'; }],
+    ['moduł z prefiksem „a”', (d) => { d.fixtures[0].prefix = 'a'; }],
+    ['moduł z etykietą-liczbą', (d) => { d.fixtures[0].label = 5; }],
+    ['null zamiast modułu', (d) => { d.fixtures.push(null); }],
+    ['sprzęt z nieznanym statusem', (d) => { d.assets[0].status = 'LOST'; }],
+    ['sprzęt z nieznaną kategorią', (d) => { d.assets[0].category = 'drone'; }],
+    ['sprzęt z nazwą-liczbą', (d) => { d.assets[0].name = 5; }],
+    ['sprzęt bez kodu', (d) => { delete d.assets[0].assetCode; }],
+    ['sprzęt z homeSlotId-liczbą', (d) => { d.assets[0].homeSlotId = 5; }],
+    ['zdarzenie bez occurredAt', (d) => { d.events.push({ id: 'e', actorId: 'u-admin', action: 'CHECKOUT', operationId: 'o' }); }],
+    ['użytkownik z rolą „owner”', (d) => { d.users[0].role = 'owner'; }],
+    ['null zamiast wypożyczenia', (d) => { d.loans.push(null); }],
+  ];
+
+  it.each(variants)('zapis v2: %s → seed', async (_name, mut) => {
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: corrupt(mut), currentUserId: 'u-admin' }, version: 2 }));
+    await useGearStore.persist.rehydrate();
+    expect(useGearStore.getState().data).toEqual(createSeed());
+    expect(useGearStore.getState().currentUserId).toBe('u-member');
+  });
+
+  it('zapis v1 z uszkodzonym sprzętem (ścieżka migracji) → seed', async () => {
+    const d = corrupt((x) => { x.assets[0].category = 'drone'; });
+    const v1 = { ...d, fixtures: [{ id: 'F-A', label: 'REGAŁ A', x: -1, z: -2.6, rotation: 0, levels: 3, slotsPerLevel: 3 }] };
+    delete v1.layoutVersion;
+    delete v1.nextFixturePrefix;
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: v1, currentUserId: 'u-admin' }, version: 1 }));
+    await useGearStore.persist.rehydrate();
+    expect(useGearStore.getState().data).toEqual(createSeed());
+  });
+
+  it('zapis v1 z modułem bez `type` migruje jako regał', async () => {
+    const d = corrupt(() => {});
+    const v1 = { ...d, fixtures: [{ id: 'F-A', label: 'REGAŁ A', x: -1, z: -2.6, rotation: 0, levels: 3, slotsPerLevel: 3 }] };
+    delete v1.layoutVersion;
+    delete v1.nextFixturePrefix;
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: v1, currentUserId: 'u-admin' }, version: 1 }));
+    await useGearStore.persist.rehydrate();
+    const s = useGearStore.getState();
+    expect(s.currentUserId).toBe('u-admin');
+    expect(s.data.fixtures).toEqual([{ id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 }]);
+    expect(s.data.assets).toEqual(d.assets);
+  });
+});
+
+describe('saveBuild a wybór', () => {
+  it('czyści wybór usuniętego modułu', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    expect(st().saveBuild()).toBe(true);
+    st().select({ kind: 'fixture', id: 'F-B' });
+    st().enterBuild();
+    st().removeDraftFixture('F-B');
+    expect(st().saveBuild()).toBe(true);
+    expect(st().selection).toBeNull();
+  });
+
+  it('czyści wybór slotu usuniętego modułu', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    expect(st().saveBuild()).toBe(true);
+    st().select({ kind: 'slot', id: 'B-1-1' });
+    st().enterBuild();
+    st().removeDraftFixture('F-B');
+    expect(st().saveBuild()).toBe(true);
+    expect(st().selection).toBeNull();
+  });
+
+  it('zostawia wybór, który przetrwał zapis', () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    expect(st().saveBuild()).toBe(true);
+    st().select({ kind: 'slot', id: 'A-1-1' });
+    st().enterBuild();
+    st().removeDraftFixture('F-B');
+    expect(st().saveBuild()).toBe(true);
+    expect(st().selection).toEqual({ kind: 'slot', id: 'A-1-1' });
   });
 });

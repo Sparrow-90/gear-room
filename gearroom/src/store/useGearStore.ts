@@ -12,6 +12,7 @@ import { comparePrefix, FIXTURE_TYPES, footprint, GRID, nextPrefix, snapCenter, 
 import { saveLayout, validateLayout, type LayoutIssue } from '../domain/layout';
 import { ROOM } from '../domain/room';
 import { isAdmin } from '../domain/ruleHelpers';
+import { CATEGORIES } from '../domain/categories';
 import { createSeed } from '../domain/seed';
 import { uuid } from '../lib/uuid';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
@@ -157,9 +158,32 @@ const hasCollections = (x: Partial<GearState> | null | undefined): boolean =>
     && Array.isArray(x.slots) && Array.isArray(x.fixtures) && Array.isArray(x.loans)
     && Array.isArray(x.issues) && Array.isArray(x.events);
 
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => !!v && typeof v === 'object';
+const ROTATIONS: unknown[] = [0, 90, 180, 270];
+const STATUSES: unknown[] = ['AVAILABLE', 'CHECKED_OUT', 'NEEDS_ATTENTION', 'ARCHIVED'];
+const isCategory = (c: unknown) => CATEGORIES.some((x) => x.value === c);
+
+const validFixture = (f: unknown) => isRec(f) && typeof f.id === 'string'
+  && typeof f.type === 'string' && Object.hasOwn(FIXTURE_TYPES, f.type) && ROTATIONS.includes(f.rotation)
+  && typeof f.x === 'number' && Number.isFinite(f.x) && typeof f.z === 'number' && Number.isFinite(f.z)
+  && typeof f.prefix === 'string' && /^[A-Z]+$/.test(f.prefix) && typeof f.label === 'string';
+const validAsset = (a: unknown) => isRec(a) && STATUSES.includes(a.status) && isCategory(a.category)
+  && typeof a.name === 'string' && typeof a.assetCode === 'string'
+  && (a.homeSlotId === null || typeof a.homeSlotId === 'string');
+const validEvent = (e: unknown) => isRec(e) && typeof e.occurredAt === 'string';
+const validUser = (u: unknown) => isRec(u) && (u.role === 'admin' || u.role === 'member');
+
+/**
+ * Persisted data the UI can render without throwing: every collection present and every element of the right shape
+ * (fixtures, assets, events and users checked field by field; other elements must at least be objects).
+ */
 const isValidData = (d: unknown): d is GearState => {
   const x = d as Partial<GearState> | null | undefined;
-  return hasCollections(x) && typeof x!.layoutVersion === 'number' && typeof x!.nextFixturePrefix === 'string';
+  if (!hasCollections(x) || typeof x!.layoutVersion !== 'number' || typeof x!.nextFixturePrefix !== 'string') return false;
+  const g = x as GearState;
+  return g.fixtures.every(validFixture) && g.assets.every(validAsset) && g.events.every(validEvent)
+    && g.users.every(validUser) && g.slots.every(isRec) && g.loans.every(isRec) && g.issues.every(isRec);
 };
 
 type FixtureV1 = Omit<Fixture, 'prefix'> & { prefix?: string; levels?: number; slotsPerLevel?: number };
@@ -311,8 +335,13 @@ export const useGearStore = create<GearStore>()(
           const { build } = get();
           if (!build) return false;
           const ok = run((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
-          if (ok) set({ build: null, lastError: null });
-          return ok;
+          if (!ok) return false;
+          // A selection on a fixture or slot the save removed would point at nothing.
+          const { selection, data } = get();
+          const gone = (selection?.kind === 'fixture' && !data.fixtures.some((f) => f.id === selection.id))
+            || (selection?.kind === 'slot' && !data.slots.some((sl) => sl.id === selection.id));
+          set({ build: null, lastError: null, ...(gone ? { selection: null } : {}) });
+          return true;
         },
         createAsset: (input, operationId) => run((ctx, d) => createAssetRule(d, input, ctx), operationId),
         updateAsset: (assetId, patch, operationId) => run((ctx, d) => updateAssetRule(d, assetId, patch, ctx), operationId),
