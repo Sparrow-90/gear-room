@@ -1,0 +1,24 @@
+.scene { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+.scene-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--panel);
+  border: var(--line);
+  padding: 3px 6px;
+  pointer-events: none;
+  user-select: none;
+}
+.scene-label--attention { background: var(--accent); color: var(--accent-ink); }
+
+.scene-controls { position: absolute; right: 12px; bottom: 12px; z-index: 30; display: flex; background: var(--panel); border: var(--line); }
+.scene-controls__btn { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink); background: transparent; border: 0; border-left: var(--line); padding: 8px 12px; min-width: 36px; cursor: pointer; }
+.scene-controls__btn:first-child { border-left: 0; }
+.scene-controls__btn:hover, .scene-controls__btn:focus-visible { background: var(--bg); }
+
+/* Mobile: the bottom sheet covers the lower edge, so camera controls move to the top. */
+@media (max-width: 760px) {
+  .scene-controls { top: 12px; bottom: auto; }
+}
