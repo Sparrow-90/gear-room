@@ -16,11 +16,27 @@ import { Shelf } from './Shelf';
 import { SlotMarker } from './SlotMarker';
 import './Scene.css';
 
-const MODELS: Record<Category, () => ReactNode> = {
+/** Size of the stand-in box for categories that have no model of their own yet. */
+const PLACEHOLDER_BOUNDS = [0.3, 0.2, 0.3] as const;
+
+function PlaceholderModel() {
+  const [w, h, d] = PLACEHOLDER_BOUNDS;
+  return (
+    <mesh position={[0, h / 2, 0]} castShadow>
+      <boxGeometry args={[w, h, d]} />
+      <meshStandardMaterial color={COLORS.gear} roughness={0.6} />
+    </mesh>
+  );
+}
+
+const MODELS: Partial<Record<Category, () => ReactNode>> = {
   camera: CameraModel,
   lens: LensModel,
   microphone: MicModel,
 };
+
+const modelBounds = (c: Category): readonly [number, number, number] =>
+  c in MODEL_BOUNDS ? MODEL_BOUNDS[c as keyof typeof MODEL_BOUNDS] : PLACEHOLDER_BOUNDS;
 
 /** Footprint used for slots that have no asset assigned at all. */
 const EMPTY_SLOT: [number, number, number] = [SHELF.width / 3 - 0.08, 0.25, SHELF.depth - 0.1];
@@ -38,8 +54,8 @@ function GearModel({ category, selected, attention, onSelect }: {
 }) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
-  const Model = MODELS[category];
-  const size = MODEL_BOUNDS[category];
+  const Model = MODELS[category] ?? PlaceholderModel;
+  const size = modelBounds(category);
 
   return (
     <group>
@@ -95,7 +111,7 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
     <SlotMarker
       position={position}
       rotationY={rotationY}
-      size={checkedOut ? MODEL_BOUNDS[asset.category] : EMPTY_SLOT}
+      size={checkedOut ? modelBounds(asset.category) : EMPTY_SLOT}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
       selected={slotSelected || assetSelected}

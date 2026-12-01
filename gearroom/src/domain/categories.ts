@@ -1,0 +1,17 @@
+import type { Category } from './types';
+
+/** Asset categories in display order, with Polish labels. */
+export const CATEGORIES: { value: Category; label: string }[] = [
+  { value: 'camera', label: 'Kamera' },
+  { value: 'lens', label: 'Obiektyw' },
+  { value: 'microphone', label: 'Mikrofon' },
+  { value: 'light', label: 'Lampa' },
+  { value: 'tripod', label: 'Statyw' },
+  { value: 'battery', label: 'Akumulator' },
+  { value: 'recorder', label: 'Rejestrator' },
+  { value: 'accessory', label: 'Akcesoria' },
+];
+
+export function categoryLabel(c: Category): string {
+  return CATEGORIES.find((x) => x.value === c)?.label ?? c;
+}

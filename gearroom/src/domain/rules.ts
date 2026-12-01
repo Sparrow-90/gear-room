@@ -75,7 +75,7 @@ export function returnAsset(
     state: {
       ...s,
       assets: patchAsset(s, assetId, { status: needsAttention ? 'NEEDS_ATTENTION' : 'AVAILABLE', lastSlotId: slotId }),
-      loans: s.loans.map((l) => (l.id === loan.id ? { ...l, returnedAt: ctx.now, returnSlotId: slotId } : l)),
+      loans: s.loans.map((l) => (l.id === loan.id ? { ...l, returnedAt: ctx.now, returnSlotId: slotId ?? undefined } : l)),
       issues,
       events: [...s.events, event(ctx, 'RETURN', assetId, payload)],
     },

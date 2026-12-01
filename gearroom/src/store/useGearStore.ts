@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { checkout, reportIssue, resolveIssue, returnAsset } from '../domain/rules';
+import { comparePrefix, FIXTURE_TYPES, nextPrefix, snapToGrid } from '../domain/fixtureTypes';
 import { createSeed } from '../domain/seed';
 import { uuid } from '../lib/uuid';
-import type { GearState, OpContext, ReturnCondition, RuleError, RuleResult } from '../domain/types';
+import type { Fixture, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
 
 export type View = 'explore' | 'list' | 'activity';
 export type Selection =
@@ -46,16 +47,53 @@ export const errorMessage: Record<RuleError, string> = {
   ACTIVE_LOAN: 'Sprzęt jest wypożyczony. Najpierw przyjmij zwrot.',
   SLOT_CHANGE_REQUIRES_ADMIN: 'Zmiana miejsca na półce wymaga administratora.',
   ISSUE_ALREADY_OPEN: 'Dla tego sprzętu jest już otwarte zgłoszenie.',
+  LAYOUT_CONFLICT: 'Układ zmienił się w międzyczasie. Wyjdź z trybu budowy i wejdź ponownie.',
+  INVALID_LAYOUT: 'Układ ma błędy. Popraw je przed zapisem.',
+  EMPTY_NAME: 'Nazwa nie może być pusta.',
+  UNKNOWN_SLOT: 'Nie znaleziono takiego miejsca.',
+  SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
 };
 
 const USER_DEFAULT = 'u-member';
 
-const isValidData = (d: unknown): d is GearState => {
-  const x = d as Partial<GearState> | null | undefined;
-  return !!x && typeof x === 'object' && Array.isArray(x.assets) && Array.isArray(x.users)
+const hasCollections = (x: Partial<GearState> | null | undefined): boolean =>
+  !!x && typeof x === 'object' && Array.isArray(x.assets) && Array.isArray(x.users)
     && Array.isArray(x.slots) && Array.isArray(x.fixtures) && Array.isArray(x.loans)
     && Array.isArray(x.issues) && Array.isArray(x.events);
+
+const isValidData = (d: unknown): d is GearState => {
+  const x = d as Partial<GearState> | null | undefined;
+  return hasCollections(x) && typeof x!.layoutVersion === 'number' && typeof x!.nextFixturePrefix === 'string';
 };
+
+type FixtureV1 = Omit<Fixture, 'prefix'> & { prefix?: string; levels?: number; slotsPerLevel?: number };
+
+/**
+ * Persist v1 → v2: fixtures gain `type` and a stored `prefix` (taken from their slot ids), lose
+ * `levels` / `slotsPerLevel` (derived from the type now) and are snapped to the 0.5 m grid. Slots,
+ * assets, loans, issues and events are kept as they are. Returns null for a shape that is not v1 data.
+ */
+export function migrateV1Data(d: unknown): GearState | null {
+  const x = d as Partial<GearState> | null | undefined;
+  if (!hasCollections(x)) return null;
+  const v1 = x as Omit<GearState, 'fixtures' | 'layoutVersion' | 'nextFixturePrefix'> & { fixtures: FixtureV1[] };
+  const placeable = (f: FixtureV1) => !!f && typeof f === 'object' && typeof f.x === 'number' && typeof f.z === 'number'
+    && [0, 90, 180, 270].includes(f.rotation) && (f.type === undefined || f.type in FIXTURE_TYPES);
+  if (!v1.fixtures.every(placeable)) return null;
+  const prefixOf = (f: FixtureV1, slots: Slot[]) =>
+    f.prefix ?? slots.find((sl) => sl.fixtureId === f.id)?.id.split('-')[0] ?? f.id.replace(/^F-/, '');
+  const fixtures: Fixture[] = v1.fixtures.map((f) => {
+    const placed = { type: f.type ?? 'shelf', x: f.x, z: f.z, rotation: f.rotation };
+    return { id: f.id, type: placed.type, prefix: prefixOf(f, v1.slots), label: f.label, ...snapToGrid(placed), rotation: f.rotation };
+  });
+  const highest = fixtures.map((f) => f.prefix).sort(comparePrefix).at(-1);
+  return {
+    ...v1,
+    fixtures,
+    layoutVersion: 1,
+    nextFixturePrefix: highest ? nextPrefix(highest) : 'A',
+  };
+}
 
 export const useGearStore = create<GearStore>()(
   persist(
@@ -113,12 +151,13 @@ export const useGearStore = create<GearStore>()(
     },
     {
       name: 'gearroom-poc',
-      version: 1,
+      version: 2,
       partialize: (s) => ({ data: s.data, currentUserId: s.currentUserId }),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
         const p = persisted as { data?: unknown; currentUserId?: unknown } | null;
-        return isValidData(p?.data)
-          ? { data: p.data, currentUserId: typeof p.currentUserId === 'string' ? p.currentUserId : USER_DEFAULT }
+        const data = version < 2 ? migrateV1Data(p?.data) : p?.data;
+        return isValidData(data)
+          ? { data, currentUserId: typeof p?.currentUserId === 'string' ? p.currentUserId : USER_DEFAULT }
           : { data: createSeed(), currentUserId: USER_DEFAULT };
       },
       merge: (persisted, current) => {

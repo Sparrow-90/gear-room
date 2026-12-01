@@ -15,6 +15,10 @@ const ACTION_LABEL: Record<EventAction, string> = {
   RETURN: 'Zwrot',
   ISSUE_REPORTED: 'Zgłoszenie usterki',
   ISSUE_RESOLVED: 'Zamknięcie zgłoszenia',
+  LAYOUT_SAVED: 'Zapis układu',
+  ASSET_CREATED: 'Dodanie sprzętu',
+  ASSET_UPDATED: 'Edycja sprzętu',
+  ASSET_ARCHIVED: 'Wycofanie z użytku',
 };
 
 export function AssetCard({ assetId }: { assetId: string }) {
@@ -77,7 +81,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
 
         <dl className="asset-card__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
-          <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
+          <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
           <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
           <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
         </dl>

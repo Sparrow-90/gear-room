@@ -44,7 +44,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [attempts, setAttempts] = useState(0);
   const [condition, setCondition] = useState<ReturnCondition>('OK');
   const [note, setNote] = useState('');
-  const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot.id ?? '');
+  const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot?.id ?? '');
   const [report, setReport] = useState('');
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -73,7 +73,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
   const { asset, homeSlot, fixture, borrower } = view;
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
-  const fixtureSlots = data.slots.filter((s) => s.fixtureId === fixture.id);
+  const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
   const focusFirst = (el: HTMLElement | null) => { initialFocus.current = el; };
 
   const run = (message: string, call: () => boolean) => {
@@ -130,7 +130,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
         <dl className="action-dialog__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
-          <div><dt>SLOT</dt><dd>{homeSlot.label}</dd></div>
+          <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
           {action === 'return' && <div><dt>TRZYMA</dt><dd>{borrower?.name ?? '—'}</dd></div>}
         </dl>
 

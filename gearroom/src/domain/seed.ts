@@ -1,12 +1,8 @@
-import type { Asset, GearState, Slot } from './types';
+import { slotsFor } from './fixtureTypes';
+import type { Asset, Fixture, GearState } from './types';
 
 export function createSeed(): GearState {
-  const slots: Slot[] = [];
-  for (let level = 1; level <= 3; level++) {
-    for (let slotIndex = 1; slotIndex <= 3; slotIndex++) {
-      slots.push({ id: `A-${level}-${slotIndex}`, fixtureId: 'F-A', label: `A·${level}·${slotIndex}`, level, slotIndex });
-    }
-  }
+  const shelf: Fixture = { id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 };
   const asset = (id: string, name: string, category: Asset['category'], homeSlotId: string): Asset => ({
     id, assetCode: id, name, category, homeSlotId, lastSlotId: homeSlotId, status: 'AVAILABLE', version: 1,
   });
@@ -15,8 +11,8 @@ export function createSeed(): GearState {
       { id: 'u-admin', name: 'Ola', role: 'admin' },
       { id: 'u-member', name: 'Kuba', role: 'member' },
     ],
-    fixtures: [{ id: 'F-A', type: 'shelf', label: 'REGAŁ A', x: -1, z: -2.6, rotation: 0, levels: 3, slotsPerLevel: 3 }],
-    slots,
+    fixtures: [shelf],
+    slots: slotsFor(shelf),
     assets: [
       asset('GR-0001', 'Sony FX3', 'camera', 'A-2-1'),
       asset('GR-0002', 'Sony FE 24-70 GM II', 'lens', 'A-2-2'),
@@ -25,5 +21,7 @@ export function createSeed(): GearState {
     loans: [],
     issues: [],
     events: [],
+    layoutVersion: 1,
+    nextFixturePrefix: 'B',
   };
 }

@@ -1,25 +1,28 @@
+import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Fixture, Slot } from '../domain/types';
 
 /** Units: 1 = 1 m. Room is centred on the origin (floor spans x ±width/2, z ±depth/2). */
 export const ROOM = { width: 8, depth: 6, wallHeight: 3 };
-export const SHELF = { width: 2, depth: 0.5, height: 2.1, levelHeights: [0.35, 1.0, 1.65] };
+const { width, depth, height, levelHeights } = FIXTURE_TYPES.shelf;
+export const SHELF = { width, depth, height, levelHeights };
 /** Thickness of shelf boards and side panels. */
 export const SHELF_BOARD = 0.03;
 
 export const degToRad = (deg: number): number => (deg * Math.PI) / 180;
 
-/** Slot centre along the shelf's local +x axis: index 1..3 → -w/3, 0, +w/3. */
-export function slotLocalX(slotIndex: number): number {
-  return (slotIndex - 2) * (SHELF.width / 3);
+/** Slot centre along the fixture's local +x axis: slots spread evenly across the width (shelf: -w/3, 0, +w/3). */
+export function slotLocalX(fixture: Pick<Fixture, 'type'>, slotIndex: number): number {
+  const { width: w, slotsPerLevel: n } = FIXTURE_TYPES[fixture.type];
+  return (slotIndex - (n + 1) / 2) * (w / n);
 }
 
 /**
- * World position of the centre of the shelf board's top surface for a slot.
+ * World position of the centre of the level board's top surface for a slot.
  * Rotation follows three.js `rotation.y` (counter-clockwise seen from above), then translates by fixture x/z.
  */
 export function slotPosition(fixture: Fixture, slot: Slot): [number, number, number] {
-  const lx = slotLocalX(slot.slotIndex);
-  const y = SHELF.levelHeights[slot.level - 1];
+  const lx = slotLocalX(fixture, slot.slotIndex);
+  const y = FIXTURE_TYPES[fixture.type].levelHeights[slot.level - 1];
   const a = degToRad(fixture.rotation);
   return [fixture.x + lx * Math.cos(a), y, fixture.z - lx * Math.sin(a)];
 }
@@ -48,8 +51,8 @@ export const MODEL_BOUNDS = {
 
 /** Camera offset from its orbit target in the default (isometric) view. */
 const DEFAULT_OFFSET: [number, number, number] = [10, 10, 10];
-/** The default view frames the seed shelf F-A (x -1, z -2.6) at mid-height, with the room around it. */
-const DEFAULT_TARGET: [number, number, number] = [-1, SHELF.height / 2, -2.6];
+/** The default view frames the seed shelf F-A (x -1, z -2.75) at mid-height, with the room around it. */
+const DEFAULT_TARGET: [number, number, number] = [-1, SHELF.height / 2, -2.75];
 
 /**
  * Start ("default") view of the isometric orthographic camera. At zoom 120 the shelf takes roughly

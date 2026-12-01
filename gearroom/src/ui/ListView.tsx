@@ -1,8 +1,7 @@
+import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
 import { StatusBadge } from './StatusBadge';
-
-const CATEGORY_LABEL = { camera: 'Kamera', lens: 'Obiektyw', microphone: 'Mikrofon' } as const;
 
 export function ListView() {
   const data = useGearStore((s) => s.data);
@@ -38,8 +37,8 @@ export function ListView() {
               >
                 <td>{a.assetCode}</td>
                 <td className="list-table__name">{a.name}</td>
-                <td className="list-table__opt">{CATEGORY_LABEL[a.category]}</td>
-                <td>{v?.homeSlot.label ?? '—'}</td>
+                <td className="list-table__opt">{categoryLabel(a.category)}</td>
+                <td>{v?.homeSlot?.label ?? '—'}</td>
                 <td><StatusBadge status={a.status} /></td>
                 <td className="list-table__opt">{v?.borrower?.name ?? '—'}</td>
               </tr>

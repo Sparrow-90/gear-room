@@ -7,6 +7,10 @@ const ACTION_LABEL: Record<EventAction, string> = {
   RETURN: 'Zwrot',
   ISSUE_REPORTED: 'Zgłoszenie usterki',
   ISSUE_RESOLVED: 'Zamknięcie zgłoszenia',
+  LAYOUT_SAVED: 'Zapis układu',
+  ASSET_CREATED: 'Dodanie sprzętu',
+  ASSET_UPDATED: 'Edycja sprzętu',
+  ASSET_ARCHIVED: 'Wycofanie z użytku',
 };
 
 export function ActivityLog() {

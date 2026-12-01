@@ -50,6 +50,42 @@ describe('useGearStore', () => {
     await useGearStore.persist.rehydrate();
     expect(useGearStore.getState().data.assets.length).toBe(3);
   });
+  it('migruje zapis v1 do v2 bez utraty wypożyczeń i zdarzeń', async () => {
+    const slots = [1, 2, 3].flatMap((level) => [1, 2, 3].map((i) => (
+      { id: `A-${level}-${i}`, fixtureId: 'F-A', label: `A·${level}·${i}`, level, slotIndex: i }
+    )));
+    const assets = [
+      { id: 'GR-0001', assetCode: 'GR-0001', name: 'Sony FX3', category: 'camera', homeSlotId: 'A-2-1', lastSlotId: null, status: 'CHECKED_OUT', version: 2 },
+      { id: 'GR-0002', assetCode: 'GR-0002', name: 'Sony FE 24-70 GM II', category: 'lens', homeSlotId: 'A-2-2', lastSlotId: 'A-2-2', status: 'AVAILABLE', version: 1 },
+      { id: 'GR-0003', assetCode: 'GR-0003', name: 'Rode NTG5', category: 'microphone', homeSlotId: 'A-1-3', lastSlotId: 'A-1-3', status: 'AVAILABLE', version: 1 },
+    ];
+    const loan = { id: 'l-1', assetId: 'GR-0001', borrowerId: 'u-member', checkedOutAt: '2026-11-30T10:00:00.000Z' };
+    const event = { id: 'e-1', assetId: 'GR-0001', actorId: 'u-member', action: 'CHECKOUT', occurredAt: '2026-11-30T10:00:00.000Z', operationId: 'op-1' };
+    const v1 = {
+      users: [{ id: 'u-admin', name: 'Ola', role: 'admin' }, { id: 'u-member', name: 'Kuba', role: 'member' }],
+      fixtures: [{ id: 'F-A', type: 'shelf', label: 'REGAŁ A', x: -1, z: -2.6, rotation: 0, levels: 3, slotsPerLevel: 3 }],
+      slots, assets, loans: [loan], issues: [], events: [event],
+    };
+    localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: v1, currentUserId: 'u-admin' }, version: 1 }));
+    await useGearStore.persist.rehydrate();
+    const s = useGearStore.getState();
+    expect(s.currentUserId).toBe('u-admin');
+    expect(s.data.loans).toEqual([loan]);
+    expect(s.data.events).toEqual([event]);
+    expect(s.data.assets).toEqual(assets);
+    expect(s.data.slots).toEqual(slots);
+    expect(s.data.fixtures).toEqual([{ id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 }]);
+    expect(s.data.layoutVersion).toBe(1);
+    expect(s.data.nextFixturePrefix).toBe('B');
+  });
+
+  it('seed v2 ma layoutVersion 1 i kolejny prefiks B', () => {
+    const { data } = useGearStore.getState();
+    expect(data.layoutVersion).toBe(1);
+    expect(data.nextFixturePrefix).toBe('B');
+    expect(data.fixtures[0]).toEqual({ id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 });
+  });
+
   it('select i focusAsset czyszczą lastError z poprzedniej karty', () => {
     const id = first().id;
     useGearStore.getState().checkoutAsset(id);
