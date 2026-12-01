@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { Box3, Mesh, Vector3 } from 'three';
 import { categoryLabel } from '../domain/categories';
 import type { Category } from '../domain/types';
-import { COLORS, MODEL_BOUNDS } from '../scene/layout';
+import { COLORS } from '../scene/layout';
 import { AccessoryModel } from '../scene/models/AccessoryModel';
 import { BatteryModel } from '../scene/models/BatteryModel';
 import { CameraModel } from '../scene/models/CameraModel';
@@ -15,6 +15,7 @@ import { RecorderModel } from '../scene/models/RecorderModel';
 import { TripodModel } from '../scene/models/TripodModel';
 import { MODELS_V2 } from '../scene/models/v2';
 import { OutlineContext } from '../scene/models/v2/parts';
+import { WirelessModel } from '../scene/models/v2/WirelessModel';
 import './Gallery.css';
 
 const MODELS_V1: Record<Category, () => ReactNode> = {
@@ -22,6 +23,11 @@ const MODELS_V1: Record<Category, () => ReactNode> = {
   tripod: TripodModel, battery: BatteryModel, recorder: RecorderModel, accessory: AccessoryModel,
 };
 const CATEGORIES = Object.keys(MODELS_V1) as Category[];
+
+/** Proposed new categories: sketch only, no v1 model and no domain category yet. */
+const PROPOSED: Record<string, { label: string; model: () => ReactNode }> = {
+  wireless: { label: 'Mikroport (propozycja)', model: WirelessModel },
+};
 
 /** Camera direction per view: iso matches the scene's default offset (10, 10, 10). */
 const VIEWS: Record<string, [number, number, number]> = {
@@ -62,16 +68,15 @@ function Measured({ children, onCount }: { children: ReactNode; onCount: (n: num
   return <group ref={ref}>{children}</group>;
 }
 
-function Cell({ category, version, view, edges }: { category: Category; version: 1 | 2; view: string; edges: boolean }) {
-  const Model = (version === 1 ? MODELS_V1 : MODELS_V2)[category];
+function Cell({ Model, caption, view, edges }: { Model: (() => ReactNode) | null; caption: string; view: string; edges: boolean }) {
   const [tris, setTris] = useState(0);
-  const h = MODEL_BOUNDS[category][1];
+  if (!Model) return <figure className="gallery-cell"><div className="gallery-canvas gallery-canvas--empty">BRAK — NOWY RODZAJ</div><figcaption><span>OBECNY</span></figcaption></figure>;
   return (
     <figure className="gallery-cell">
       <div className="gallery-canvas">
         <Canvas orthographic flat shadows frameloop="demand" dpr={2}
           camera={{ position: VIEWS[view] ?? VIEWS.iso, zoom: 400, near: 0.1, far: 100 }}
-          onCreated={({ camera }) => camera.lookAt(0, h / 2, 0)}>
+          onCreated={({ camera }) => camera.lookAt(0, 0.1, 0)}>
           <color attach="background" args={[COLORS.bg]} />
           <ambientLight intensity={1.6} />
           <directionalLight position={[4, 9, 6]} intensity={1.8} />
@@ -85,7 +90,7 @@ function Cell({ category, version, view, edges }: { category: Category; version:
         </Canvas>
       </div>
       <figcaption>
-        <span>{version === 1 ? 'OBECNY' : 'SZKIC v2'}</span>
+        <span>{caption}</span>
         <span>{tris} tr.</span>
       </figcaption>
     </figure>
@@ -97,17 +102,20 @@ export function Gallery() {
   const params = new URLSearchParams(location.search);
   const view = params.get('view') ?? 'iso';
   const edges = params.get('edges') === '1';
-  const only = params.get('only')?.split(',') as Category[] | undefined;
-  const cats = only ?? CATEGORIES;
+  const only = params.get('only')?.split(',');
+  const rows = [
+    ...CATEGORIES.map((c) => ({ key: c, label: categoryLabel(c), v1: MODELS_V1[c], v2: MODELS_V2[c] })),
+    ...Object.entries(PROPOSED).map(([key, p]) => ({ key, label: p.label, v1: null, v2: p.model })),
+  ].filter((r) => !only || only.includes(r.key));
   return (
     <main className="gallery">
       <h1>MODELE 3D · {view.toUpperCase()} · {edges ? 'Z KRAWĘDZIAMI' : 'BEZ KRAWĘDZI'}</h1>
       <div className="gallery-grid">
-        {cats.map((c) => (
-          <section key={c} className="gallery-row">
-            <h2>{categoryLabel(c)}</h2>
-            <Cell category={c} version={1} view={view} edges={edges} />
-            <Cell category={c} version={2} view={view} edges={edges} />
+        {rows.map((r) => (
+          <section key={r.key} className="gallery-row">
+            <h2>{r.label}</h2>
+            <Cell Model={r.v1} caption="OBECNY" view={view} edges={edges} />
+            <Cell Model={r.v2} caption="SZKIC v2" view={view} edges={edges} />
           </section>
         ))}
       </div>

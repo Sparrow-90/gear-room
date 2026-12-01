@@ -6,3 +6,4 @@
 .gallery-cell { margin: 0; }
 .gallery-canvas { height: 230px; border: var(--line); }
 .gallery-cell figcaption { display: flex; justify-content: space-between; font-size: 10px; padding-top: 3px; }
+.gallery-canvas--empty { display: grid; place-items: center; font-size: 10px; letter-spacing: 0.06em; }
