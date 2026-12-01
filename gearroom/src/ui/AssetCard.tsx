@@ -57,6 +57,7 @@ function AssetCardInner({ assetId }: { assetId: string }) {
   };
 
   const run = (message: string, action: () => boolean) => {
+    setSuccess(null);
     setBusy(true);
     try {
       if (action()) {
@@ -144,7 +145,10 @@ function AssetCardInner({ assetId }: { assetId: string }) {
       <ActionDialog
         action={dialog}
         assetId={assetId}
-        onClose={() => setDialog(null)}
+        onClose={() => {
+          store().clearError();
+          setDialog(null);
+        }}
         onDone={(message) => {
           setDialog(null);
           setSuccess(message);

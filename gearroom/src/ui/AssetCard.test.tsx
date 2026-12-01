@@ -75,13 +75,28 @@ describe('AssetCard', () => {
     const user = userEvent.setup();
     expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Zwróć' }));
     const dialog = screen.getByRole('dialog');
-    for (const el of screen.queryAllByRole('radio').concat(screen.queryAllByRole('textbox'))) {
-      expect(dialog).toContainElement(el);
-    }
+    const card = screen.getByRole('region', { name: 'Karta GR-0001' });
+    const outside = [...card.querySelectorAll('input, textarea, select')].filter((el) => !dialog.contains(el));
+    expect(outside).toEqual([]);
+    expect(dialog.querySelectorAll('input').length).toBeGreaterThan(0);
+  });
+
+  it('zamknięcie okienka po błędzie nie zostawia alertu w karcie', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().checkoutAsset('GR-0001');
+      useGearStore.getState().setCurrentUser('u-member');
+    });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('hides return for a non-borrower member', () => {

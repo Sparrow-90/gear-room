@@ -1,3 +1,4 @@
+import './shared.css';
 const QUIET = 6;
 
 // Deterministic decorative bars derived from character codes of `value`.

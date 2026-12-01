@@ -1,4 +1,4 @@
-/* Styles shared by AssetCard, ActionDialog, StatusBadge and Barcode. */
+/* Styles shared by AssetCard, ActionDialog, StatusBadge and Barcode (each imports this file). */
 .status-badge { display: inline-block; border: var(--line); padding: 1px 6px; font-weight: 700; }
 .status-badge[data-status='NEEDS_ATTENTION'] { background: var(--accent); color: var(--accent-ink); }
 .barcode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--ink); }
