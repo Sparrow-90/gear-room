@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(91);
+select plan(111);
 
 -- Deterministic operation ids.
 create function tests.op(n int) returns uuid language sql immutable as
@@ -337,6 +337,80 @@ select tests.login_as('zosia@nowa.test');
 select is((public.checkout_asset(:a1, tests.op(5)))->>'error', 'NOT_MEMBER', 'no organisation: NOT_MEMBER');
 select tests.logout();
 rollback to savepoint s;
+
+-- Fix round 1: slot lookup / occupancy are workspace-scoped (A-1-1 is free in Studio A, occupied in Studio B)
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select tests.logout();
+select tests.login_as('mateusz@studio-a.test');
+select is((public.return_asset(:a1, 'OK', null, 'A-1-1', tests.op(2)))->>'ok', 'true', 'slot occupied only in Studio B is free in Studio A');
+select tests.logout();
+select is((select last_slot_id from assets where id = :a1), 'A-1-1', 'returned to A-1-1');
+rollback to savepoint s;
+
+-- Check order
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select public.report_issue(:a1, 'x', tests.op(2));
+select tests.logout();
+select tests.login_as('mateusz@studio-a.test');
+select is((public.checkout_asset(:a1, tests.op(3)))->>'error', 'OPEN_ISSUE', 'OPEN_ISSUE before NOT_AVAILABLE');
+select tests.logout();
+rollback to savepoint s;
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select tests.logout();
+select tests.login_as('albert@studio-a.test');
+select is((public.return_asset(:a1, 'OK', null, 'A-3-1', tests.op(2)))->>'error', 'NOT_BORROWER', 'NOT_BORROWER before SLOT_CHANGE_REQUIRES_ADMIN');
+select tests.logout();
+select tests.login_as('piotrek@studio-a.test');
+select is((public.return_asset(:a1, 'OK', null, 'Z-9-9', tests.op(3)))->>'error', 'SLOT_CHANGE_REQUIRES_ADMIN', 'SLOT_CHANGE_REQUIRES_ADMIN before UNKNOWN_SLOT');
+select tests.logout();
+rollback to savepoint s;
+
+-- Whitespace like JS trim(): tabs and newlines
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select public.return_asset(:a1, 'NEEDS_ATTENTION', E'\n\t ', null, tests.op(2));
+select public.report_issue(:a2, E'\n\t', tests.op(3));
+select tests.logout();
+select is((select description from issues where asset_id = :a1), 'Zgłoszono przy zwrocie', 'tab/newline note: default');
+select is((select description from issues where asset_id = :a2), 'Zgłoszono usterkę', 'tab/newline description: default');
+rollback to savepoint s;
+
+-- Duplicate operation id for return / report / resolve
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select public.return_asset(:a1, 'OK', null, null, tests.op(2));
+select is((public.return_asset(:a1, 'OK', null, null, tests.op(2)))->>'duplicate', 'true', 'return: duplicate');
+select (public.report_issue(:a2, 'x', tests.op(3)))->>'issue_id' as iid \gset
+select is((public.report_issue(:a2, 'x', tests.op(3)))->>'duplicate', 'true', 'report: duplicate');
+select tests.logout();
+select tests.login_as('mateusz@studio-a.test');
+select public.resolve_issue(:'iid'::uuid, tests.op(4));
+select is((public.resolve_issue(:'iid'::uuid, tests.op(4)))->>'duplicate', 'true', 'resolve: duplicate');
+select tests.logout();
+select is((select count(*)::int from activity_events where workspace_id = :wsa), 4, 'duplicates wrote no extra events');
+rollback to savepoint s;
+
+-- NOT_MEMBER for every function (no organisation)
+select tests.login_as('zosia@nowa.test');
+select is((public.return_asset(:a1, 'OK', null, null, tests.op(6)))->>'error', 'NOT_MEMBER', 'no org: return');
+select is((public.report_issue(:a1, 'x', tests.op(7)))->>'error', 'NOT_MEMBER', 'no org: report');
+select is((public.resolve_issue('eeeeeeee-0000-0000-0000-00000000ffff', tests.op(8)))->>'error', 'NOT_MEMBER', 'no org: resolve');
+select tests.logout();
+
+select is(has_function_privilege('anon', 'public.return_asset(uuid, text, text, text, uuid)', 'execute'), false, 'anon cannot return');
+select is(has_function_privilege('anon', 'public.report_issue(uuid, text, uuid)', 'execute'), false, 'anon cannot report');
+select is(has_function_privilege('anon', 'public.resolve_issue(uuid, uuid)', 'execute'), false, 'anon cannot resolve');
+select is(has_function_privilege('authenticated', 'public.return_asset(uuid, text, text, text, uuid)', 'execute'), true, 'authenticated can return');
+select is(has_function_privilege('authenticated', 'public.report_issue(uuid, text, uuid)', 'execute'), true, 'authenticated can report');
+select is(has_function_privilege('authenticated', 'public.checkout_asset(uuid, uuid)', 'execute'), true, 'authenticated can checkout');
 
 -- Privileges
 select is(has_function_privilege('anon', 'public.checkout_asset(uuid, uuid)', 'execute'), false, 'anon cannot checkout');

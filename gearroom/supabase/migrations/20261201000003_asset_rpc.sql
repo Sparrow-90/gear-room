@@ -18,6 +18,10 @@ begin
   end if;
   select * into v_asset from public.assets where id = p_asset_id and workspace_id = v_ws for update;
   if not found then return jsonb_build_object('ok', false, 'error', 'UNKNOWN_ASSET'); end if;
+  -- re-check under the lock: a concurrent call with the same operation id may have just committed
+  if exists (select 1 from public.activity_events where workspace_id = v_ws and operation_id = p_operation_id::text) then
+    return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
   if v_asset.status = 'ARCHIVED' then return jsonb_build_object('ok', false, 'error', 'NOT_AVAILABLE'); end if;
   if exists (select 1 from public.issues where asset_id = v_asset.id and status = 'OPEN') then
     return jsonb_build_object('ok', false, 'error', 'OPEN_ISSUE');
@@ -46,7 +50,7 @@ declare
   v_asset public.assets;
   v_loan public.loans;
   v_slot text;
-  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_note text := nullif(regexp_replace(coalesce(p_note, ''), '^\s+|\s+$', '', 'g'), '');
   v_existing boolean;
   v_needs boolean;
   v_payload jsonb;
@@ -61,6 +65,10 @@ begin
   end if;
   select * into v_asset from public.assets where id = p_asset_id and workspace_id = v_ws for update;
   if not found then return jsonb_build_object('ok', false, 'error', 'UNKNOWN_ASSET'); end if;
+  -- re-check under the lock: a concurrent call with the same operation id may have just committed
+  if exists (select 1 from public.activity_events where workspace_id = v_ws and operation_id = p_operation_id::text) then
+    return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
   select * into v_loan from public.loans where asset_id = v_asset.id and returned_at is null;
   if not found then return jsonb_build_object('ok', false, 'error', 'NO_ACTIVE_LOAN'); end if;
   if v_loan.borrower_id <> v_uid and v_role <> 'admin' then
@@ -112,7 +120,7 @@ declare
   v_uid uuid := auth.uid();
   v_ws uuid;
   v_asset public.assets;
-  v_desc text := coalesce(nullif(btrim(coalesce(p_description, '')), ''), 'Zgłoszono usterkę');
+  v_desc text := coalesce(nullif(regexp_replace(coalesce(p_description, ''), '^\s+|\s+$', '', 'g'), ''), 'Zgłoszono usterkę');
   v_issue uuid;
 begin
   select workspace_id into v_ws from public.memberships where user_id = v_uid for share;
@@ -123,6 +131,10 @@ begin
   end if;
   select * into v_asset from public.assets where id = p_asset_id and workspace_id = v_ws for update;
   if not found then return jsonb_build_object('ok', false, 'error', 'UNKNOWN_ASSET'); end if;
+  -- re-check under the lock: a concurrent call with the same operation id may have just committed
+  if exists (select 1 from public.activity_events where workspace_id = v_ws and operation_id = p_operation_id::text) then
+    return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
   if v_asset.status = 'ARCHIVED' then return jsonb_build_object('ok', false, 'error', 'NOT_AVAILABLE'); end if;
   if exists (select 1 from public.issues where asset_id = v_asset.id and status = 'OPEN') then
     return jsonb_build_object('ok', false, 'error', 'ISSUE_ALREADY_OPEN');
@@ -164,6 +176,10 @@ begin
   if v_role <> 'admin' then return jsonb_build_object('ok', false, 'error', 'NOT_ADMIN'); end if;
   -- lock the asset first (same order as the other RPCs), then re-read the issue under the lock
   select status into v_asset_status from public.assets where id = v_asset_id and workspace_id = v_ws for update;
+  -- re-check under the lock (see checkout_asset)
+  if exists (select 1 from public.activity_events where workspace_id = v_ws and operation_id = p_operation_id::text) then
+    return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
   select * into v_issue from public.issues where id = p_issue_id and workspace_id = v_ws;
   if v_asset_status = 'ARCHIVED' then return jsonb_build_object('ok', false, 'error', 'NOT_AVAILABLE'); end if;
   if v_issue.status <> 'OPEN' then return jsonb_build_object('ok', false, 'error', 'UNKNOWN_ISSUE'); end if;
