@@ -42,8 +42,8 @@ select throws_ok($$ insert into public.fixture_types values ('sofa', 1, 1, 1, 1,
 select throws_ok($$ update public.fixture_types set width = 9 $$, '42501', null, 'fixture_types: authenticated cannot update');
 select tests.logout();
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname = 'next_prefix'
-             and has_function_privilege('authenticated', p.oid, 'execute')), 0, 'next_prefix helper is not callable by clients');
+           where n.nspname = 'public' and p.proname in ('next_prefix', 'prefix_before')
+             and has_function_privilege('authenticated', p.oid, 'execute')), 0, 'next_prefix / prefix_before helpers are not callable by clients');
 
 -- ===== port of layout.test.ts: validateLayout =====
 

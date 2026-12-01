@@ -64,7 +64,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Potwierdzanie e-maila przy rejestracji jest **włączone**. Maile z linkiem potwierdzającym trafiają do Mailpit.
 - **Zapis tylko przez RPC** (`security definer`). Klient może tylko czytać tabele, a RLS pokazuje wyłącznie wiersze jego organizacji. Każda operacja zapisuje jedno zdarzenie w `activity_events`, a powtórzony `operation_id` zwraca `duplicate: true`.
 - **Układ pokoju:** `save_layout` sprawdza to samo co `saveLayout` z `layout.ts` (te same `issues`) i tworzy sloty jak `slotsFor`. Tabela `fixture_types` zawiera wartości z `FIXTURE_TYPES`.
-- **Blokady:** wszystkie RPC biorą blokady w jednej kolejności: członkostwo, workspace, pokój, sprzęt. Opis jest w `migrations/20261201000006_return_asset_lock.sql`.
+- **Blokady:** RPC sprzętu, katalogu i układu biorą blokady w jednej kolejności: członkostwo, workspace, pokój, sprzęt. RPC członkostwa blokują tylko wiersze członkostw. Opis jest w `migrations/20261201000006_return_asset_lock.sql`.
 - Usunięcie modułu czyści `return_slot_id` w zakończonych wypożyczeniach. Zdarzenie zwrotu dalej zawiera `slotId`.
 - 508 testów pgTAP (`npm run db:test`, 6 plików). `npm test`: 331 testów bez zmian.
 
