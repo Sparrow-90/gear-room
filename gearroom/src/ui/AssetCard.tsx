@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { uuid } from '../lib/uuid';
-import type { ActivityEvent, EventAction } from '../domain/types';
+import type { ActivityEvent } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
+import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { AssetFormDialog } from './AssetFormDialog';
@@ -12,17 +13,6 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
 import './AssetCard.css';
-
-const ACTION_LABEL: Record<EventAction, string> = {
-  CHECKOUT: 'Pobranie',
-  RETURN: 'Zwrot',
-  ISSUE_REPORTED: 'Zgłoszenie usterki',
-  ISSUE_RESOLVED: 'Zamknięcie zgłoszenia',
-  LAYOUT_SAVED: 'Zapis układu',
-  ASSET_CREATED: 'Dodanie sprzętu',
-  ASSET_UPDATED: 'Edycja sprzętu',
-  ASSET_ARCHIVED: 'Wycofanie z użytku',
-};
 
 /** `notice`: a success message to show (and focus) when the card opens, e.g. „Dodano sprzęt.” after a create. */
 export function AssetCard({ assetId, notice }: { assetId: string; notice?: string }) {
