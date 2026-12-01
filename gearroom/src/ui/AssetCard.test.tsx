@@ -27,6 +27,63 @@ describe('AssetCard', () => {
     expect(screen.getAllByText('Kuba').length).toBeGreaterThan(0);
   });
 
+  it('Pobierz otwiera okienko POBRANIE', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('POBRANIE');
+    expect(dialog).toHaveTextContent('Sony FX3');
+    expect(screen.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
+  });
+
+  it('po potwierdzeniu karta pokazuje Pobrany i komunikat Pobrano.', async () => {
+    const user = userEvent.setup();
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Pobrany')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Pobrano.');
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  it('Zwróć i Zgłoś usterkę otwierają odpowiednie okienka', async () => {
+    const user = userEvent.setup();
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('ZWROT');
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('ZGŁOSZENIE USTERKI');
+  });
+
+  it('zmiana assetId zamyka okienko', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    rerender(<AssetCard assetId="GR-0002" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Potwierdź pobranie' })).not.toBeInTheDocument();
+    expect(useGearStore.getState().data.assets.find((a) => a.id === 'GR-0002')?.status).toBe('AVAILABLE');
+  });
+
+  it('karta nie zawiera już inline formularzy', async () => {
+    const user = userEvent.setup();
+    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
+    const dialog = screen.getByRole('dialog');
+    for (const el of screen.queryAllByRole('radio').concat(screen.queryAllByRole('textbox'))) {
+      expect(dialog).toContainElement(el);
+    }
+  });
+
   it('hides return for a non-borrower member', () => {
     useGearStore.getState().setCurrentUser('u-admin');
     expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
@@ -45,16 +102,6 @@ describe('AssetCard', () => {
     useGearStore.getState().setCurrentUser('u-admin');
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getByRole('button', { name: 'Zamknij zgłoszenie' })).toBeInTheDocument();
-  });
-
-  it('drops flow state when assetId changes', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<AssetCard assetId="GR-0001" />);
-    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
-    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeInTheDocument();
-    rerender(<AssetCard assetId="GR-0002" />);
-    expect(screen.queryByRole('button', { name: 'Potwierdź pobranie' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
   });
 
   it('returns with a note and flags the asset; admin slot defaults to home', async () => {
@@ -85,7 +132,7 @@ describe('AssetCard', () => {
     const user = userEvent.setup();
     render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
-    await user.type(screen.getByLabelText('Opis usterki'), 'Brak matrycy');
+    await user.type(screen.getByLabelText('Opis'), 'Brak matrycy');
     await user.click(screen.getByRole('button', { name: 'Wyślij zgłoszenie' }));
     expect(screen.getByText('Wymaga uwagi')).toBeInTheDocument();
     expect(screen.getByText(/Brak matrycy/)).toBeInTheDocument();
@@ -111,9 +158,9 @@ describe('AssetCard', () => {
     await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
     const send = screen.getByRole('button', { name: 'Wyślij zgłoszenie' });
     expect(send).toBeDisabled();
-    await user.type(screen.getByLabelText('Opis usterki'), '   ');
+    await user.type(screen.getByLabelText('Opis'), '   ');
     expect(send).toBeDisabled();
-    await user.type(screen.getByLabelText('Opis usterki'), 'Luz');
+    await user.type(screen.getByLabelText('Opis'), 'Luz');
     expect(send).toBeEnabled();
   });
   it('shows an issue reported during a loan', () => {
@@ -131,20 +178,16 @@ describe('AssetCard', () => {
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getAllByText(formatTime(at)).length).toBe(2); // SINCE + recent events
   });
-  it('moves focus into each flow and to the status message after success', async () => {
+  it('returns focus to the opener on cancel and to the status message after success', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<AssetCard assetId="GR-0001" />);
-    await user.click(screen.getByRole('button', { name: 'Pobierz' }));
-    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toHaveFocus();
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('status')).toHaveTextContent('Pobranie zapisane.');
+    render(<AssetCard assetId="GR-0001" />);
+    const opener = screen.getByRole('button', { name: 'Pobierz' });
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     expect(screen.getByRole('status')).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Zwróć' }));
-    expect(screen.getByLabelText('Bez uwag')).toHaveFocus();
-    unmount();
-
-    render(<AssetCard assetId="GR-0002" />);
-    await user.click(screen.getByRole('button', { name: 'Zgłoś usterkę' }));
-    expect(screen.getByLabelText('Opis usterki')).toHaveFocus();
   });
 });

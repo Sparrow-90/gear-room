@@ -5,6 +5,7 @@ import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { StatusBadge } from './StatusBadge';
+import './shared.css';
 import './ActionDialog.css';
 
 export type DialogAction = 'checkout' | 'return' | 'report';
