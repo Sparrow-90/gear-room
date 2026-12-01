@@ -47,6 +47,27 @@ Przed implementacją trzeba ustalić:
 - **Galeria modeli** `?gallery` (tylko dev, ładowana leniwie, w buildzie produkcyjnym jej nie ma): pokazuje liczbę trójkątów i zmierzone wymiary obok `MODEL_BOUNDS`. Na czerwono, gdy pomiar przekracza granice o więcej niż 0,01 m. Parametry: `view`, `edges=1`, `only`.
 - 331 testów, build i lint przechodzą.
 
+## Etap 3a — baza danych (gałąź `feat/stage3-supabase`)
+Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link/kod, dane pokoju, izolacja przez RLS i funkcje RPC odwzorowujące reguły z `src/domain`. Kod aplikacji jeszcze z niej nie korzysta (to podetap 3c).
+- Plan: `docs/superpowers/plans/2026-12-01-etap3a-baza.md`, design: `docs/superpowers/specs/2026-12-01-etap3-supabase-design.md`.
+- **Uruchomienie** (z `gearroom/`, Docker przez OrbStack):
+  - `npm run db:start` uruchamia stack;
+  - `npm run db:reset` wgrywa od nowa migracje i seed;
+  - `npm run db:test` uruchamia testy pgTAP.
+- **Start tylko przez `npm run db:start`**, nigdy przez `npx supabase start`. Skrypt `scripts/db-start.sh` przypina wszystkie porty do 127.0.0.1, więc Supabase nie jest widoczny w sieci Wi‑Fi.
+- **Adresy:** Studio http://127.0.0.1:54323, Mailpit (poczta testowa) http://127.0.0.1:54324, API http://127.0.0.1:54321.
+- **Konta testowe** (hasło dla wszystkich: `gearroom-dev`):
+  - Studio A: `mateusz@studio-a.test` (admin), `piotrek@studio-a.test`, `albert@studio-a.test`;
+  - Studio B: `ania@studio-b.test` (admin), `ola@studio-b.test`;
+  - Bartek: `bartek@bartek.test` (admin);
+  - `zosia@nowa.test`: konto bez organizacji, do testów zakładania organizacji i zaproszeń.
+- Potwierdzanie e-maila przy rejestracji jest **włączone**. Maile z linkiem potwierdzającym trafiają do Mailpit.
+- **Zapis tylko przez RPC** (`security definer`). Klient może tylko czytać tabele, a RLS pokazuje wyłącznie wiersze jego organizacji. Każda operacja zapisuje jedno zdarzenie w `activity_events`, a powtórzony `operation_id` zwraca `duplicate: true`.
+- **Układ pokoju:** `save_layout` sprawdza to samo co `saveLayout` z `layout.ts` (te same `issues`) i tworzy sloty jak `slotsFor`. Tabela `fixture_types` zawiera wartości z `FIXTURE_TYPES`.
+- **Blokady:** wszystkie RPC biorą blokady w jednej kolejności: członkostwo, workspace, pokój, sprzęt. Opis jest w `migrations/20261201000006_return_asset_lock.sql`.
+- Usunięcie modułu czyści `return_slot_id` w zakończonych wypożyczeniach. Zdarzenie zwrotu dalej zawiera `slotId`.
+- 508 testów pgTAP (`npm run db:test`, 6 plików). `npm test`: 331 testów bez zmian.
+
 ## Otwarte drobiazgi
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).
