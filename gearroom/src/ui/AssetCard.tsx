@@ -182,16 +182,19 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
             <p className="asset-card__empty">Brak zdarzeń.</p>
           ) : (
             <ul>
-              {events.map((e) => (
-                <li key={e.id}>
-                  <span>{formatTime(e.occurredAt)}</span>
-                  <span>{ACTION_LABEL[e.action]}</span>
-                  <span className="asset-card__actor">
-                    <Avatar id={e.actorId} name={actorName(data, e.actorId)} size={24} />
-                    {actorName(data, e.actorId)}
-                  </span>
-                </li>
-              ))}
+              {events.map((e) => {
+                const actor = actorName(data, e.actorId);
+                return (
+                  <li key={e.id}>
+                    <span>{formatTime(e.occurredAt)}</span>
+                    <span>{ACTION_LABEL[e.action]}</span>
+                    <span className="asset-card__actor">
+                      <Avatar id={e.actorId} name={actor} size={24} />
+                      {actor}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

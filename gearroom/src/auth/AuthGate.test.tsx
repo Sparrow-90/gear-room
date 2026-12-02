@@ -99,6 +99,14 @@ describe('AuthGate', () => {
     expect(screen.queryByText('APP')).not.toBeInTheDocument()
   })
 
+  it('MEMBER_GONE (cel akcji już poza zespołem) nie wylogowuje z organizacji', () => {
+    renderMember()
+    act(() => useGearStore.setState({ lastError: 'MEMBER_GONE' }))
+    expect(refreshMembership).not.toHaveBeenCalled()
+    expect(useGearStore.getState().mode).toBe('online')
+    expect(screen.getByText('APP')).toBeInTheDocument()
+  })
+
   it('NOT_MEMBER w trybie demo nic nie robi', () => {
     renderAt('demo')
     act(() => useGearStore.setState({ lastError: 'NOT_MEMBER' }))

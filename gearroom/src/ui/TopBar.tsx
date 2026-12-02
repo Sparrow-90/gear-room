@@ -35,7 +35,10 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const signedIn = useAuthStore((s) => s.phase === 'member');
   const online = useGearStore((s) => s.mode === 'online');
   const profileId = useAuthStore((s) => s.profile?.id ?? '');
-  const displayName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
+  const profileName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
+  // Online, the same name as in ZESPÓŁ and the history (profiles.display_name); the auth profile until it is loaded.
+  const teamName = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.name : undefined));
+  const displayName = teamName ?? profileName;
   const signOut = useAuthStore((s) => s.signOut);
   const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
   const isMobile = useMediaQuery(MOBILE_QUERY);

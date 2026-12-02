@@ -49,3 +49,14 @@ describe('<Avatar>', () => {
     expect(container.firstElementChild).toHaveClass('avatar--24');
   });
 });
+
+describe('Avatar — były członek', () => {
+  it('pokazuje neutralny znak na wyciszonym tle zamiast inicjałów', async () => {
+    const { FORMER_MEMBER } = await import('./actorName');
+    const { container } = render(<Avatar id="gone-1" name={FORMER_MEMBER} size={24} />);
+    const el = container.querySelector('.avatar');
+    expect(el).toHaveTextContent('?');
+    expect(el).toHaveAttribute('data-color', 'none');
+    expect(el).toHaveAttribute('aria-hidden', 'true');
+  });
+});

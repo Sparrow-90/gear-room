@@ -24,10 +24,12 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const online = useGearStore((s) => s.mode === 'online');
   useRefreshOnFocus(online);
   const showTeam = view === 'team' && online;
-  // Invitations and the link are loaded on entering the tab (a no-op for members).
+  const isAdmin = useGearStore((s) => s.data.users.find((u) => u.id === s.currentUserId)?.role === 'admin');
+  // Invitations and the link are loaded on entering the tab and when the role changes while it is open (a no-op for
+  // members; for a demoted admin it clears what was loaded).
   useEffect(() => {
     if (showTeam) void useGearStore.getState().reloadTeam();
-  }, [showTeam]);
+  }, [showTeam, isAdmin]);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);

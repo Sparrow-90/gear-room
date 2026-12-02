@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import type { Role } from '../domain/types';
 import type { PendingInvitation } from '../data/loadTeamAdmin';
@@ -50,11 +50,14 @@ export function TeamView() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, headingRef }: {
+  title: string; children: ReactNode; headingRef?: RefObject<HTMLHeadingElement | null>;
+}) {
   const id = useId();
   return (
     <section className="team__section" aria-labelledby={id}>
-      <h2 id={id} className="team__title">{title}</h2>
+      {/* tabIndex -1: a focus target once the focused element (e.g. a removed person's row) is gone. */}
+      <h2 id={id} ref={headingRef} className="team__title" tabIndex={headingRef ? -1 : undefined}>{title}</h2>
       {children}
     </section>
   );
@@ -66,13 +69,24 @@ function MembersSection({ members, isAdmin, currentUserId, org }: {
   const [error, setError] = useState<{ userId: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const changeRole = async (userId: string, role: Role) => {
+    if (busy) return;
     setError(null);
     setBusy(true);
     const ok = await useGearStore.getState().setMemberRole(userId, role);
     setBusy(false);
-    if (!ok) setError({ userId, text: textOf(takeError()) });
+    if (!ok) fail(userId, textOf(takeError()));
+  };
+
+  /**
+   * Shows `text` at the person's row; when the reload removed the row (MEMBER_GONE), at the top of the section, with
+   * focus moved to the heading (the focused control went away with the row).
+   */
+  const fail = (userId: string, text: string) => {
+    setError({ userId, text });
+    if (!teamOf(useGearStore.getState()).some((x) => x.user.id === userId)) headingRef.current?.focus();
   };
 
   const remove = async (m: TeamMember) => {
@@ -87,7 +101,10 @@ function MembersSection({ members, isAdmin, currentUserId, org }: {
         // Same path as NOT_MEMBER in AuthGate: leave the `member` phase first, so the store is not restarted.
         void useAuthStore.getState().refreshMembership();
         useGearStore.getState().stopOnline();
+        return;
       }
+      // The row (and the button that opened the dialog) is gone: keep focus inside the list's section.
+      headingRef.current?.focus();
       return;
     }
     const code = takeError();
@@ -95,15 +112,17 @@ function MembersSection({ members, isAdmin, currentUserId, org }: {
       // The store reloaded on HAS_LOANS: list what this person holds now (or held when asked).
       const fresh = teamOf(useGearStore.getState()).find((x) => x.user.id === userId)?.loans ?? m.loans;
       const names = (fresh.length ? fresh : m.loans).map((l) => l.name);
-      setError({ userId, text: names.length ? `Najpierw zwróć sprzęt: ${names.join(', ')}.` : errorMessage.HAS_LOANS });
+      fail(userId, names.length ? `Najpierw zwróć sprzęt: ${names.join(', ')}.` : errorMessage.HAS_LOANS);
       return;
     }
-    setError({ userId, text: textOf(code) });
+    fail(userId, textOf(code));
   };
 
   const self = removing?.user.id === currentUserId;
+  const orphanError = error && !members.some((m) => m.user.id === error.userId) ? error.text : null;
   return (
-    <Section title="CZŁONKOWIE">
+    <Section title="CZŁONKOWIE" headingRef={headingRef}>
+      {orphanError && <p role="alert" className="team__error">{orphanError}</p>}
       <ul className="team__list">
         {members.map((m) => (
           <MemberRow
@@ -154,7 +173,8 @@ function MemberRow({ member, isAdmin, busy, error, onRole, onRemove }: {
         {isAdmin ? (
           <label className="team__select">
             <span className="visually-hidden">Rola</span>
-            <select value={user.role} disabled={busy} onChange={(e) => onRole(e.target.value as Role)}>
+            {/* aria-disabled, not disabled: disabling the focused select would drop focus to <body>. */}
+            <select value={user.role} aria-disabled={busy || undefined} onChange={(e) => onRole(e.target.value as Role)}>
               <option value="admin">{ROLE_LABEL.admin}</option>
               <option value="member">{ROLE_LABEL.member}</option>
             </select>
@@ -235,6 +255,7 @@ function InvitationsSection({ org }: { org: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -242,7 +263,11 @@ function InvitationsSection({ org }: { org: string }) {
     setError(null);
     setSent(null);
     const address = email.trim();
-    if (!address) return setError('Podaj poprawny adres e-mail.');
+    if (!address) {
+      setError('Podaj poprawny adres e-mail.');
+      emailRef.current?.focus();
+      return;
+    }
     setBusy(true);
     const ok = await useGearStore.getState().createInvitation(address, role);
     setBusy(false);
@@ -253,6 +278,8 @@ function InvitationsSection({ org }: { org: string }) {
     }
     const code = takeError();
     setError(code === 'INVALID_INPUT' ? 'Podaj poprawny adres e-mail.' : textOf(code));
+    // Back to the field to correct; the alert is announced on its own.
+    emailRef.current?.focus();
   };
 
   const revoke = async (inv: PendingInvitation) => {
@@ -269,6 +296,7 @@ function InvitationsSection({ org }: { org: string }) {
         <label className="team__field team-invite__email">
           E-mail
           <input
+            ref={emailRef}
             type="email"
             inputMode="email"
             autoComplete="off"

@@ -27,20 +27,30 @@ mkdirSync(SHOTS, { recursive: true })
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8')
   .split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
 
-// Seed precondition: Studio A has exactly 3 assets and 3 members, and no Nowa account exists yet.
+// Seed precondition: Studio A has exactly 3 assets, 3 members and no active loan, and no Nowa account exists yet
+// (not even an unconfirmed one from an interrupted run).
 {
   const c = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
   const { error: se } = await c.auth.signInWithPassword({ email: 'mateusz@studio-a.test', password: PASSWORD })
   if (se) { console.error(`Cannot sign in as Mateusz (${se.message}). Run \`npx supabase db reset\` first.`); process.exit(2) }
   const assets = await c.from('assets').select('id')
   const members = await c.from('memberships').select('user_id')
+  const loans = await c.from('loans').select('id').is('returned_at', null)
+  if (loans.error || loans.data?.length !== 0) {
+    console.error(`Studio A should have no active loans (has ${loans.data?.length ?? '?'}). Run \`npx supabase db reset\` first.`)
+    process.exit(2)
+  }
   if (assets.error || assets.data?.length !== 3 || members.error || members.data?.length !== 3) {
     console.error(`Studio A should have exactly 3 assets and 3 members (has ${assets.data?.length ?? '?'} / ${members.data?.length ?? '?'}). Run \`npx supabase db reset\` first.`)
     process.exit(2)
   }
   const { error: ne } = await createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
     .auth.signInWithPassword({ email: NEW_EMAIL, password: PASSWORD })
-  if (!ne) { console.error(`${NEW_EMAIL} already exists. Run \`npx supabase db reset\` first.`); process.exit(2) }
+  // Only "Invalid login credentials" means the account is absent; "Email not confirmed" means a half-finished run.
+  if (!ne || !/invalid login credentials/i.test(ne.message)) {
+    console.error(`${NEW_EMAIL} already exists${ne ? ` (${ne.message})` : ''}. Run \`npx supabase db reset\` first.`)
+    process.exit(2)
+  }
 }
 
 const consoleErrors = []
@@ -214,6 +224,12 @@ await scenario('4 removal blocked by FX3 loan, allowed after return; Piotrek lan
   await dialog(piotrek).getByRole('button', { name: 'Potwierdź zwrot' }).click()
   await dialog(piotrek).waitFor({ state: 'detached', timeout: 10000 })
 
+  // After the return Piotrek's gear list is empty.
+  await mateusz.reload()
+  await goTeam(mateusz)
+  await member(mateusz, 'Piotrek').locator('.team-member__gear').filter({ hasText: '—' }).waitFor({ timeout: 10000 })
+  if (await member(mateusz, 'Piotrek').locator('.team-member__loan').count()) throw new Error('returned gear still listed')
+
   await member(mateusz, 'Piotrek').getByRole('button', { name: 'Usuń z zespołu' }).click()
   await dialog(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
   await member(mateusz, 'Piotrek').waitFor({ state: 'detached', timeout: 10000 })
@@ -232,15 +248,32 @@ await scenario('5 sole admin cannot demote themself', async () => {
   if ((await member(mateusz, 'mateusz@studio-a.test').getByLabel('Rola').inputValue()) !== 'admin') throw new Error('role changed in the database')
 })
 
-await scenario('6 mobile 375x812: Team tab without horizontal scroll', async () => {
+/** Horizontal overflow inside the real scroller (.app-shell__main; .app-shell itself clips with overflow-x: hidden). */
+async function assertNoHorizontalOverflow(page, label) {
+  const m = await page.evaluate(() => {
+    const main = document.querySelector('.app-shell__main')
+    const right = main.getBoundingClientRect().right
+    const out = [...main.querySelectorAll('*')]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > right + 0.5 })
+      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`)
+    return { s: main.scrollWidth, c: main.clientWidth, out: [...new Set(out)].slice(0, 5) }
+  })
+  if (m.s > m.c || m.out.length) throw new Error(`${label}: horizontal overflow in main (scrollWidth ${m.s} > clientWidth ${m.c}; past the edge: ${m.out.join(', ') || '-'})`)
+}
+
+await scenario('6 mobile 375x812 and tablet 800x1000 (next to the side panel): Team tab without horizontal scroll', async () => {
   await mateusz.setViewportSize({ width: 375, height: 812 })
   await mateusz.waitForTimeout(300)
   const tab = mateusz.getByRole('button', { name: 'ZESPÓŁ' })
   await tab.click()
   await mateusz.getByRole('heading', { name: 'CZŁONKOWIE' }).waitFor()
-  const m = await mateusz.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth, bs: document.body.scrollWidth }))
-  if (m.s > m.c || m.bs > m.c) throw new Error(`horizontal scroll: scrollWidth ${m.s}/${m.bs} > clientWidth ${m.c}`)
+  await assertNoHorizontalOverflow(mateusz, '375')
   await mateusz.screenshot({ path: `${SHOTS}/team-admin-mobile-final.png`, fullPage: true })
+  await mateusz.setViewportSize({ width: 800, height: 1000 })
+  await mateusz.waitForTimeout(300)
+  await assertNoHorizontalOverflow(mateusz, '800')
+  await member(mateusz, 'mateusz@studio-a.test').getByRole('button', { name: 'Usuń z zespołu' }).waitFor()
+  await mateusz.screenshot({ path: `${SHOTS}/team-admin-800.png`, fullPage: true })
   await mateusz.setViewportSize({ width: 1440, height: 900 })
 })
 

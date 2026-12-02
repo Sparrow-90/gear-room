@@ -125,6 +125,50 @@ describe('TeamView — admin: członkowie', () => {
     expect(screen.queryByRole('heading', { name: 'ZAPROSZENIA' })).not.toBeInTheDocument();
   });
 
+  it('MEMBER_GONE: komunikat przy osobie, bez wyjścia z organizacji', async () => {
+    useGearStore.setState({ setMemberRole: action('MEMBER_GONE') });
+    const user = userEvent.setup();
+    render(<TeamView />);
+    await user.selectOptions(within(memberRow(PIO.name)).getByRole('combobox', { name: 'Rola' }), 'admin');
+    expect(await within(memberRow(PIO.name)).findByRole('alert')).toHaveTextContent('Ta osoba nie należy już do zespołu.');
+    expect(useGearStore.getState().lastError).toBeNull();
+  });
+
+  it('MEMBER_GONE: osoba znika po przeładowaniu, a komunikat zostaje w sekcji', async () => {
+    useGearStore.setState({
+      setMemberRole: vi.fn(async () => {
+        useGearStore.setState({ data: data([MAT]), lastError: 'MEMBER_GONE' });
+        return false;
+      }),
+    });
+    const user = userEvent.setup();
+    render(<TeamView />);
+    await user.selectOptions(within(memberRow(PIO.name)).getByRole('combobox', { name: 'Rola' }), 'admin');
+    expect(screen.queryByRole('listitem', { name: PIO.name })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ta osoba nie należy już do zespołu.');
+  });
+
+  it('po zmianie roli fokus zostaje na selekcie', async () => {
+    useGearStore.setState({ setMemberRole: action() });
+    const user = userEvent.setup();
+    render(<TeamView />);
+    const select = within(memberRow(PIO.name)).getByRole('combobox', { name: 'Rola' });
+    await user.selectOptions(select, 'admin');
+    expect(select).toHaveFocus();
+  });
+
+  it('po usunięciu osoby fokus trafia na nagłówek CZŁONKOWIE', async () => {
+    useGearStore.setState({
+      removeMember: action(undefined, () => useGearStore.setState({ data: data([MAT]) })),
+    });
+    const user = userEvent.setup();
+    render(<TeamView />);
+    await user.click(within(memberRow(PIO.name)).getByRole('button', { name: 'Usuń z zespołu' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Usuń z zespołu' }));
+    expect(screen.queryByRole('listitem', { name: PIO.name })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'CZŁONKOWIE' })).toHaveFocus();
+  });
+
   it('Usuń z zespołu pyta o potwierdzenie i wywołuje removeMember', async () => {
     const removeMember = action();
     useGearStore.setState({ removeMember });
@@ -197,6 +241,18 @@ describe('TeamView — admin: zaproszenia', () => {
     await user.type(within(section).getByRole('textbox', { name: 'E-mail' }), 'zosia');
     await user.click(within(section).getByRole('button', { name: 'Zaproś' }));
     expect(await within(section).findByRole('alert')).toHaveTextContent('Podaj poprawny adres e-mail.');
+    expect(within(section).getByRole('textbox', { name: 'E-mail' })).toHaveFocus();
+  });
+
+  it('status kopiowania jest w DOM przed kopiowaniem (live region)', async () => {
+    useGearStore.setState({ createInvitation: action() });
+    const user = userEvent.setup();
+    render(<TeamView />);
+    const section = invitationsSection();
+    await user.type(within(section).getByRole('textbox', { name: 'E-mail' }), 'zosia@studio-a.test');
+    await user.click(within(section).getByRole('button', { name: 'Zaproś' }));
+    const status = await within(section).findByRole('status');
+    expect(status).toBeEmptyDOMElement();
   });
 
   it('ALREADY_INVITED pokazuje komunikat', async () => {
@@ -299,6 +355,40 @@ describe('TeamView — wejście do widoku', () => {
     expect(screen.getByRole('heading', { name: 'CZŁONKOWIE' })).toBeInTheDocument();
     act(() => useGearStore.getState().setView('list'));
     expect(screen.queryByRole('heading', { name: 'CZŁONKOWIE' })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('powrót do karty przeglądarki w widoku team odświeża też zespół', async () => {
+    const { AppShell } = await import('./AppShell');
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }));
+    online(MAT.id);
+    const reloadTeam = vi.fn(async () => {});
+    const reloadWorkspace = vi.fn(async () => true);
+    useGearStore.setState({ reloadTeam, reloadWorkspace });
+    render(<AppShell scene={null} />);
+    reloadTeam.mockClear();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    delete (document as { visibilityState?: unknown }).visibilityState;
+    expect(reloadWorkspace).toHaveBeenCalled();
+    expect(reloadTeam).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('awans na admina przy otwartej zakładce ładuje zespół', async () => {
+    const { AppShell } = await import('./AppShell');
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }));
+    online(PIO.id);
+    const reloadTeam = vi.fn(async () => {});
+    useGearStore.setState({ reloadTeam, reloadWorkspace: vi.fn(async () => true) });
+    render(<AppShell scene={null} />);
+    reloadTeam.mockClear();
+    act(() => useGearStore.setState({ data: data([MAT, { ...PIO, role: 'admin' }]) }));
+    expect(reloadTeam).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });

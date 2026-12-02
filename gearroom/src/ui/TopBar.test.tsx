@@ -94,6 +94,17 @@ describe('TopBar — tryb z kontem', () => {
     expect(avatar).toHaveTextContent('AL');
   });
 
+  it('online: imię i avatar z danych zespołu (to samo źródło co ZESPÓŁ i historia)', () => {
+    const data = useGearStore.getState().data;
+    useGearStore.setState({
+      mode: 'online', workspaceId: 'w1', currentUserId: 'p1',
+      data: { ...data, users: [{ id: 'p1', name: 'Alicja Nowak', role: 'admin' }] },
+    });
+    const { container } = render(<TopBar />);
+    expect(container.querySelector('.topbar__account-name')).toHaveTextContent('Alicja Nowak');
+    expect(container.querySelector('.topbar__account .avatar')).toHaveTextContent('AN');
+  });
+
   it('Wyloguj z aktywnym trybem budowy usuwa draft i wraca do logowania', async () => {
     act(() => {
       useGearStore.getState().setCurrentUser('u-admin');

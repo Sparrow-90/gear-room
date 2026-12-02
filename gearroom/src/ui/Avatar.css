@@ -22,3 +22,4 @@
 .avatar[data-color='4'] { background: var(--avatar-4); }
 .avatar[data-color='5'] { background: var(--avatar-5); }
 .avatar[data-color='6'] { background: var(--avatar-6); }
+.avatar[data-color='none'] { background: var(--panel); color: var(--muted); }

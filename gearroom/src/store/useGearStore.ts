@@ -29,7 +29,7 @@ export type Selection =
   | null;
 
 /** Errors the store reports: rule errors (also returned by the RPCs) plus the online-only ones. */
-export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID';
+export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
 export type DataMode = 'demo' | 'online';
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -209,6 +209,8 @@ export const errorMessage: Record<StoreError, string> = {
   ALREADY_INVITED: 'Ten adres ma już oczekujące zaproszenie.',
   ALREADY_MEMBER: 'Ta osoba już należy do zespołu.',
   INVITE_INVALID: 'Zaproszenie lub kod jest nieważny albo wygasł.',
+  // The target of a team action is no longer a member (removed meanwhile). Not NOT_MEMBER: that one means *you*.
+  MEMBER_GONE: 'Ta osoba nie należy już do zespołu.',
   NETWORK: 'Brak połączenia z serwerem. Spróbuj ponownie.',
 };
 
@@ -218,7 +220,7 @@ export const errorMessage: Record<StoreError, string> = {
  */
 const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>([
   'NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
-  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER', 'HAS_LOANS', 'NOT_ADMIN', 'INVITE_INVALID',
+  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER', 'HAS_LOANS', 'NOT_ADMIN', 'INVITE_INVALID', 'MEMBER_GONE',
 ]);
 
 /** An RPC error code as a store error; an unknown code is reported as invalid input rather than an empty alert. */

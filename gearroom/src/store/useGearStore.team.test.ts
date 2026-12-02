@@ -105,6 +105,15 @@ describe('useGearStore — zespół', () => {
     expect(errorMessage.INVALID_INPUT).toBe('Nieprawidłowe dane.');
     expect(errorMessage.INVITE_INVALID).toBe('Zaproszenie lub kod jest nieważny albo wygasł.');
     expect(errorMessage.HAS_LOANS).toBeTruthy();
+    expect(errorMessage.MEMBER_GONE).toBe('Ta osoba nie należy już do zespołu.');
+  });
+
+  it('MEMBER_GONE (osoba już poza zespołem) nie udaje NOT_MEMBER', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'MEMBER_GONE' });
+    expect(await useGearStore.getState().setMemberRole('u-member', 'admin')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('MEMBER_GONE');
+    expect(useGearStore.getState().mode).toBe('online');
   });
 
   it('revokeInvitation woła revoke_invitation', async () => {
@@ -194,7 +203,7 @@ describe('useGearStore — zespół', () => {
     expect(loadTeam).toHaveBeenCalled();
   });
 
-  it.each(['HAS_LOANS', 'NOT_ADMIN'])('%s przeładowuje workspace i zespół', async (code) => {
+  it.each(['HAS_LOANS', 'NOT_ADMIN', 'MEMBER_GONE'])('%s przeładowuje workspace i zespół', async (code) => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: code });
     expect(await useGearStore.getState().removeMember('u-member')).toBe(false);

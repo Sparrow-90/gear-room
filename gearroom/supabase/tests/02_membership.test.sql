@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(76);
+select plan(80);
 
 create temp table kv (k text primary key, v text);
 grant all on kv to authenticated;
@@ -170,8 +170,12 @@ select is((public.remove_member(tests.uid('albert@studio-a.test')))->>'error', '
 select tests.logout();
 select tests.login_as('mateusz@studio-a.test');
 select is((public.remove_member(tests.uid('piotrek@studio-a.test')))->>'error', 'HAS_LOANS', 'member with loan');
-select is((public.remove_member(tests.uid('ania@studio-b.test')))->>'error', 'NOT_MEMBER', 'foreign person: NOT_MEMBER');
+select is((public.remove_member(tests.uid('ania@studio-b.test')))->>'error', 'MEMBER_GONE', 'foreign person: MEMBER_GONE (reveals nothing)');
 select is((public.remove_member(tests.uid('albert@studio-a.test')))->>'ok', 'true', 'remove Albert');
+select is((public.remove_member(tests.uid('albert@studio-a.test')))->>'error', 'MEMBER_GONE', 'removed again: MEMBER_GONE');
+select is((public.set_member_role(tests.uid('albert@studio-a.test'), 'admin'))->>'error', 'MEMBER_GONE', 'role of removed person: MEMBER_GONE');
+select is((public.set_member_role('00000000-0000-0000-0000-00000000dead', 'admin'))->>'error', 'MEMBER_GONE', 'unknown user: MEMBER_GONE');
+select is((public.remove_member('00000000-0000-0000-0000-00000000dead'))->>'error', 'MEMBER_GONE', 'remove unknown user: MEMBER_GONE');
 select tests.logout();
 select tests.login_as('albert@studio-a.test');
 select is((select count(*)::int from assets), 0, 'Albert sees no assets');
@@ -188,7 +192,7 @@ select is((public.set_member_role(tests.uid('piotrek@studio-a.test'), 'admin'))-
 select is((public.set_member_role(tests.uid('mateusz@studio-a.test'), 'member'))->>'ok', 'true', 'demote self');
 select tests.logout();
 select tests.login_as('ania@studio-b.test');
-select is((public.set_member_role(tests.uid('piotrek@studio-a.test'), 'member'))->>'error', 'NOT_MEMBER', 'foreign person: NOT_MEMBER');
+select is((public.set_member_role(tests.uid('piotrek@studio-a.test'), 'member'))->>'error', 'MEMBER_GONE', 'foreign person: MEMBER_GONE (reveals nothing)');
 select tests.logout();
 select tests.login_as('albert@studio-a.test');
 select is((public.set_member_role(tests.uid('mateusz@studio-a.test'), 'admin'))->>'error', 'NOT_MEMBER', 'removed user: NOT_MEMBER');

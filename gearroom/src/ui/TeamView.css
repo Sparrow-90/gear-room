@@ -1,18 +1,20 @@
 /* ZESPÓŁ: members, invitations and the join link (online only). */
-.team { padding: 16px; display: flex; flex-direction: column; gap: 28px; max-width: 980px; font-size: 12px; }
+.team { container-type: inline-size; padding: 16px; display: flex; flex-direction: column; gap: 28px; max-width: 980px; font-size: 12px; }
 .team__section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .team__title { font-size: 18px; }
 .team__list { list-style: none; margin: 0; padding: 0; border-top: var(--line); }
 .team__muted { color: var(--muted); }
 .team__note { margin: 0; font-weight: 700; }
-.team__note:empty { display: none; }
+/* The live region stays in the DOM (a display:none region may not announce); empty, it takes no space. */
+.team__note:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.team-copy, .team__section { position: relative; }
 .team__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; background: var(--panel); }
 .team__field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
 .team__field input,
 .team__select select { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; min-width: 0; }
 .team__field input:focus-visible,
 .team__select select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.team__select select:disabled { opacity: 0.5; }
+.team__select select[aria-disabled='true'] { opacity: 0.5; }
 
 /* Member row: who | role | gear | actions; the error spans the full width. */
 .team-member {
@@ -55,10 +57,14 @@
 .team-link__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .team-link__create { align-self: flex-start; }
 
+/* Narrow container (phone, or a tablet-width main next to the side panel): member rows in one column. */
+@container (max-width: 640px) {
+  .team-member { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Mobile (MOBILE_QUERY): one column, full-width buttons, 16 px margins. */
 @media (max-width: 760px) {
   .team { gap: 24px; }
-  .team-member { grid-template-columns: minmax(0, 1fr); }
   .team .btn { width: 100%; }
   .team-invite { flex-direction: column; align-items: stretch; }
   .team-invite__email { flex: none; }
