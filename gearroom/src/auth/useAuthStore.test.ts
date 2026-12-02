@@ -288,6 +288,19 @@ describe('actions', () => {
     expect(exitBuild).toHaveBeenCalled()
   })
 
+  it('signOut and SIGNED_OUT drop the loaded workspace (stopOnline)', async () => {
+    h.state.session = session
+    h.state.membershipResult = { data: membershipRow, error: null }
+    await useAuthStore.getState().init()
+    const stopOnline = vi.spyOn(useGearStore.getState(), 'stopOnline')
+    await useAuthStore.getState().signOut()
+    expect(stopOnline).toHaveBeenCalledTimes(1)
+    useAuthStore.setState({ session: session as never })
+    h.state.authCb?.('SIGNED_OUT', null)
+    await vi.waitFor(() => expect(stopOnline).toHaveBeenCalledTimes(2))
+    stopOnline.mockRestore()
+  })
+
   it('signOut signs out this device only (scope local)', async () => {
     await useAuthStore.getState().init()
     await useAuthStore.getState().signOut()

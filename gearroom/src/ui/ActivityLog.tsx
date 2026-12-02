@@ -1,4 +1,5 @@
 import { useGearStore } from '../store/useGearStore';
+import { actorName } from './actorName';
 import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
 
@@ -14,7 +15,7 @@ export function ActivityLog() {
       ) : (
         <ul>
           {events.map((e) => {
-            const actor = data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId;
+            const actor = actorName(data, e.actorId);
             const code = data.assets.find((a) => a.id === e.assetId)?.assetCode ?? '—';
             return <li key={e.id}>{`${formatTime(e.occurredAt)} · ${actor} · ${ACTION_LABEL[e.action]} · ${code}`}</li>;
           })}

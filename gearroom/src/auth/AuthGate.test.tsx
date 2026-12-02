@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthGate } from './AuthGate'
+import { useGearStore } from '../store/useGearStore'
 import { useAuthStore, type AuthPhase } from './useAuthStore'
 
 const init = vi.fn(async () => {})
@@ -13,15 +14,79 @@ function renderAt(phase: AuthPhase, extra: object = {}) {
   return render(<AuthGate><p>APP</p></AuthGate>)
 }
 
+const startOnline = vi.fn(async () => {})
+const reloadWorkspace = vi.fn(async () => true)
+
+const sessionOf = (id: string) => ({ user: { id } }) as never
+const membershipOf = (workspaceId: string) => ({ workspaceId, workspaceName: 'W', role: 'member' as const })
+
+/** Renders the `member` phase with the store already online for (u1, w1) unless overridden. */
+function renderMember(gear: object = {}, auth: object = {}) {
+  useGearStore.setState({
+    mode: 'online', workspaceId: 'w1', currentUserId: 'u1', dataStatus: 'ready',
+    startOnline, reloadWorkspace, ...gear,
+  })
+  return renderAt('member', { session: sessionOf('u1'), membership: membershipOf('w1'), ...auth })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.getState().reset()
+  useGearStore.setState(useGearStore.getInitialState())
 })
 
 describe('AuthGate', () => {
-  it.each(['demo', 'member'] as const)('faza %s renderuje aplikację', (phase) => {
-    renderAt(phase)
+  it('faza demo renderuje aplikację', () => {
+    renderAt('demo')
     expect(screen.getByText('APP')).toBeInTheDocument()
+  })
+
+  it('member + ready renderuje aplikację i nie wczytuje ponownie', () => {
+    renderMember()
+    expect(screen.getByText('APP')).toBeInTheDocument()
+    expect(startOnline).not.toHaveBeenCalled()
+  })
+
+  it('member bez wczytanych danych wywołuje startOnline i nie pokazuje aplikacji', () => {
+    renderMember({ mode: 'demo', workspaceId: null, dataStatus: 'idle' })
+    expect(startOnline).toHaveBeenCalledWith('u1', 'w1')
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Wczytywanie magazynu…')
+  })
+
+  it('member + loading pokazuje Wczytywanie magazynu…', () => {
+    renderMember({ dataStatus: 'loading' })
+    expect(screen.getByRole('status')).toHaveTextContent('Wczytywanie magazynu…')
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+  })
+
+  it('member + error pokazuje komunikat, Spróbuj ponownie → reloadWorkspace, Wyloguj → signOut', async () => {
+    const user = userEvent.setup()
+    renderMember({ dataStatus: 'error' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się wczytać magazynu.')
+    expect(screen.getByRole('alert')).toHaveFocus()
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+    expect(reloadWorkspace).toHaveBeenCalledTimes(1)
+    expect(refreshMembership).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Wyloguj' }))
+    expect(signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('zmiana konta: stare dane nie są widoczne, startOnline dostaje nowe wartości', () => {
+    renderMember()
+    expect(screen.getByText('APP')).toBeInTheDocument()
+    act(() => {
+      useAuthStore.setState({ session: sessionOf('u2'), membership: membershipOf('w2') })
+    })
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+    expect(startOnline).toHaveBeenCalledWith('u2', 'w2')
+  })
+
+  it('ten sam workspace, inny użytkownik: też wczytuje od nowa', () => {
+    renderMember({}, { session: sessionOf('u2') })
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+    expect(startOnline).toHaveBeenCalledWith('u2', 'w1')
   })
 
   it('wywołuje init() raz przy montowaniu', () => {

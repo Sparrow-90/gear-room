@@ -5,6 +5,7 @@ import { uuid } from '../lib/uuid';
 import type { ActivityEvent } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
+import { actorName } from './actorName';
 import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
@@ -182,7 +183,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                 <li key={e.id}>
                   <span>{formatTime(e.occurredAt)}</span>
                   <span>{ACTION_LABEL[e.action]}</span>
-                  <span>{data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId}</span>
+                  <span>{actorName(data, e.actorId)}</span>
                 </li>
               ))}
             </ul>
