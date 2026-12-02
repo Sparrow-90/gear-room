@@ -18,7 +18,7 @@ describe('without crypto.randomUUID (insecure context)', () => {
     expect(screen.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
   });
 
-  it('runs a store action', () => {
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+  it('runs a store action', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
   });
 });

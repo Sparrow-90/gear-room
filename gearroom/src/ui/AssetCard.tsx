@@ -30,6 +30,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   // Fresh operationId per archive confirmation; null while the confirm is closed.
   const [archiveOp, setArchiveOp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [success, setSuccess] = useState<string | null>(notice ?? null);
   const [resolveOp, setResolveOp] = useState(uuid);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -59,14 +60,17 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
     setDialog(action);
   };
 
-  const run = (message: string, action: () => boolean) => {
+  const run = async (message: string, action: () => Promise<boolean>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setSuccess(null);
     setBusy(true);
     try {
-      if (action()) {
+      if (await action()) {
         setSuccess(message);
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -110,9 +114,10 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                   className="btn btn--primary"
                   disabled={busy}
                   onClick={() => {
+                    if (busyRef.current) return;
                     store().clearError();
                     setSuccess(null);
-                    run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
+                    void run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
                     setResolveOp(uuid());
                   }}
                 >
@@ -209,7 +214,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         onConfirm={() => {
           const op = archiveOp;
           setArchiveOp(null);
-          if (op) run('Wycofano z użytku.', () => store().archiveAsset(assetId, op));
+          if (op) void run('Wycofano z użytku.', () => store().archiveAsset(assetId, op));
         }}
         onCancel={() => setArchiveOp(null)}
       />

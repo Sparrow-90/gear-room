@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Fixture, FixtureType } from '../domain/types';
 import { uuid } from '../lib/uuid';
-import { errorMessage, useGearStore } from '../store/useGearStore';
+import { errorMessage, layoutIssueMessage, useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useMediaQuery } from './useMediaQuery';
 import { useDraftIssues } from './useDraftIssues';
@@ -15,6 +15,8 @@ const TYPES: FixtureType[] = ['shelf', 'cabinet', 'table', 'case'];
 export function BuildToolbar() {
   const build = useGearStore((s) => s.build);
   const lastError = useGearStore((s) => s.lastError);
+  const serverIssues = useGearStore((s) => s.layoutIssues);
+  const data = useGearStore((s) => s.data);
   const issues = useDraftIssues();
   // The draft a failed add was tried on: „Brak wolnego miejsca” holds only until the draft changes.
   const [noRoomDraft, setNoRoomDraft] = useState<Fixture[] | null>(null);
@@ -23,6 +25,8 @@ export function BuildToolbar() {
   const [attempts, setAttempts] = useState(0);
   const [savedDraft, setSavedDraft] = useState<unknown>(null);
   const store = useGearStore.getState;
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   if (!build) return null;
 
@@ -30,10 +34,18 @@ export function BuildToolbar() {
     const before = build.draft;
     setNoRoomDraft(store().addDraftFixture(type) ? null : before);
   };
-  const save = () => {
+  const save = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
     setAttempts((n) => n + 1);
     setSavedDraft(build.draft);
-    store().saveBuild(uuid());
+    try {
+      await store().saveBuild(uuid());
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -51,7 +63,12 @@ export function BuildToolbar() {
       )}
       <p className="build-toolbar__msg" role="status">{noRoomDraft === build.draft ? 'Brak wolnego miejsca w pokoju' : ''}</p>
       {attempts > 0 && lastError && savedDraft === build.draft && (
-        <p key={attempts} className="build-toolbar__msg build-toolbar__msg--error" role="alert">{errorMessage[lastError]}</p>
+        <p key={attempts} className="build-toolbar__msg build-toolbar__msg--error" role="alert">
+          {errorMessage[lastError]}
+          {lastError === 'INVALID_LAYOUT' && serverIssues?.map((issue, i) => (
+            <span key={i} className="build-toolbar__issue"> {layoutIssueMessage(issue, data, build.draft)}</span>
+          ))}
+        </p>
       )}
       <div className="build-toolbar__group build-toolbar__end">
         <button type="button" className="btn" onClick={() => store().exitBuild()}>Anuluj</button>
@@ -59,8 +76,8 @@ export function BuildToolbar() {
           <button
             type="button"
             className="btn btn--primary"
-            disabled={!build.dirty || issues.length > 0}
-            onClick={save}
+            disabled={busy || !build.dirty || issues.length > 0}
+            onClick={() => void save()}
           >
             Zapisz układ
           </button>

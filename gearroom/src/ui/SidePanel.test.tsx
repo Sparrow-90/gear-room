@@ -14,7 +14,7 @@ describe('SidePanelContent slot view', () => {
   it('opens the card of the asset assigned to a slot', async () => {
     const user = userEvent.setup();
     const asset = useGearStore.getState().data.assets.find((a) => a.id === 'GR-0001')!;
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     useGearStore.getState().select({ kind: 'slot', id: asset.homeSlotId! });
     render(<SidePanelContent />);
     await user.click(screen.getByRole('button', { name: 'Otwórz kartę' }));

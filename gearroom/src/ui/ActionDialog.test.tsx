@@ -101,7 +101,7 @@ describe('ActionDialog', () => {
 
   it('zwrot: Wymaga uwagi + opis → onDone(\'Zwrot zapisany.\')', async () => {
     useGearStore.getState().setCurrentUser('u-admin');
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     const onDone = vi.fn();
     const user = await open({ action: 'return', onDone });
     const dialog = screen.getByRole('dialog');
@@ -118,13 +118,13 @@ describe('ActionDialog', () => {
   });
 
   it('zwrot: członek nie widzi wyboru slotu', async () => {
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     await open({ action: 'return' });
     expect(within(screen.getByRole('dialog')).queryByRole('combobox')).not.toBeInTheDocument();
   });
 
   it('zwrot: błąd zostawia wpisany opis', async () => {
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     const onDone = vi.fn();
     const user = await open({ action: 'return', onDone });
     const dialog = screen.getByRole('dialog');
@@ -276,5 +276,58 @@ describe('ActionDialog', () => {
     // BottomSheet already ignores Escape from form fields, so also check a non-editable target.
     fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Anuluj' }), { key: 'Escape' });
     expect(sheetClose).not.toHaveBeenCalled();
+  });
+});
+
+/** A store action that stays pending until the test resolves it (an RPC in flight). */
+function pending() {
+  let resolve!: (ok: boolean) => void;
+  const promise = new Promise<boolean>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+describe('ActionDialog — akcja asynchroniczna (online)', () => {
+  it('w trakcie oczekiwania przyciski są nieaktywne, po sukcesie okno się zamyka', async () => {
+    const onDone = vi.fn();
+    const call = pending();
+    useGearStore.setState({ checkoutAsset: () => call.promise });
+    const user = await open({ action: 'checkout', onDone });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeDisabled();
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => call.resolve(true));
+    expect(onDone).toHaveBeenCalledWith('Pobrano.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('brak sieci: okno zostaje otwarte z komunikatem i wpisanym opisem, przycisk znów aktywny', async () => {
+    const onDone = vi.fn();
+    const call = pending();
+    const ops: (string | undefined)[] = [];
+    useGearStore.setState({
+      reportIssue: (_id, _d, op) => {
+        ops.push(op);
+        return call.promise;
+      },
+    });
+    const user = await open({ action: 'report', onDone });
+    await user.type(screen.getByLabelText('Opis'), 'Pęknięty bagnet');
+    await user.click(screen.getByRole('button', { name: 'Wyślij zgłoszenie' }));
+    expect(screen.getByRole('button', { name: 'Wyślij zgłoszenie' })).toBeDisabled();
+    await act(async () => {
+      useGearStore.setState({ lastError: 'NETWORK' });
+      call.resolve(false);
+    });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    expect(screen.getByLabelText('Opis')).toHaveValue('Pęknięty bagnet');
+    expect(screen.getByRole('button', { name: 'Wyślij zgłoszenie' })).toBeEnabled();
+    expect(onDone).not.toHaveBeenCalled();
+    // A retry reuses the same operationId, so a request that did reach the server is not applied twice.
+    useGearStore.setState({ reportIssue: (_id, _d, op) => { ops.push(op); return Promise.resolve(false); } });
+    await user.click(screen.getByRole('button', { name: 'Wyślij zgłoszenie' }));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
   });
 });

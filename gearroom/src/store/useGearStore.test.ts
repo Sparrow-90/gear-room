@@ -12,17 +12,17 @@ beforeEach(() => {
 });
 
 describe('useGearStore', () => {
-  it('checkoutAsset zwraca true i zmienia status', () => {
+  it('checkoutAsset zwraca true i zmienia status', async () => {
     const id = first().id;
-    expect(useGearStore.getState().checkoutAsset(id)).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id)).toBe(true);
     expect(useGearStore.getState().data.assets.find((a) => a.id === id)?.status).toBe('CHECKED_OUT');
     expect(useGearStore.getState().lastError).toBeNull();
   });
 
-  it('błąd reguły ustawia lastError', () => {
+  it('błąd reguły ustawia lastError', async () => {
     const id = first().id;
-    expect(useGearStore.getState().checkoutAsset(id)).toBe(true);
-    expect(useGearStore.getState().checkoutAsset(id)).toBe(false);
+    expect(await useGearStore.getState().checkoutAsset(id)).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id)).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_AVAILABLE');
   });
 
@@ -121,10 +121,10 @@ describe('useGearStore', () => {
     useGearStore.getState().focusAsset('GR-0002');
     expect(useGearStore.getState().lastError).toBeNull();
   });
-  it('returnAsset zwraca sprzęt i zamyka wypożyczenie', () => {
+  it('returnAsset zwraca sprzęt i zamyka wypożyczenie', async () => {
     const id = first().id;
-    expect(useGearStore.getState().checkoutAsset(id)).toBe(true);
-    expect(useGearStore.getState().returnAsset(id, { condition: 'OK' })).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id)).toBe(true);
+    expect(await useGearStore.getState().returnAsset(id, { condition: 'OK' })).toBe(true);
     const s = useGearStore.getState();
     expect(s.lastError).toBeNull();
     expect(s.data.assets.find((a) => a.id === id)?.status).toBe('AVAILABLE');
@@ -132,43 +132,43 @@ describe('useGearStore', () => {
     expect(s.data.events.at(-1)?.action).toBe('RETURN');
   });
 
-  it('returnAsset bez wypożyczenia ustawia lastError', () => {
-    expect(useGearStore.getState().returnAsset(first().id, { condition: 'OK' })).toBe(false);
+  it('returnAsset bez wypożyczenia ustawia lastError', async () => {
+    expect(await useGearStore.getState().returnAsset(first().id, { condition: 'OK' })).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NO_ACTIVE_LOAN');
   });
 
-  it('reportIssue otwiera zgłoszenie i oznacza sprzęt', () => {
+  it('reportIssue otwiera zgłoszenie i oznacza sprzęt', async () => {
     const id = first().id;
-    expect(useGearStore.getState().reportIssue(id, '  Pęknięty obiektyw ')).toBe(true);
+    expect(await useGearStore.getState().reportIssue(id, '  Pęknięty obiektyw ')).toBe(true);
     const s = useGearStore.getState();
     expect(s.lastError).toBeNull();
     expect(s.data.assets.find((a) => a.id === id)?.status).toBe('NEEDS_ATTENTION');
     expect(s.data.issues.filter((i) => i.assetId === id && i.status === 'OPEN').map((i) => i.description)).toEqual(['Pęknięty obiektyw']);
-    expect(useGearStore.getState().reportIssue(id, 'Drugie')).toBe(false);
+    expect(await useGearStore.getState().reportIssue(id, 'Drugie')).toBe(false);
     expect(useGearStore.getState().lastError).toBe('ISSUE_ALREADY_OPEN');
   });
 
-  it('resolveIssue: tylko admin zamyka zgłoszenie', () => {
+  it('resolveIssue: tylko admin zamyka zgłoszenie', async () => {
     const id = first().id;
     useGearStore.getState().reportIssue(id, 'Usterka');
     const issueId = useGearStore.getState().data.issues.find((i) => i.assetId === id)!.id;
-    expect(useGearStore.getState().resolveIssue(issueId)).toBe(false);
+    expect(await useGearStore.getState().resolveIssue(issueId)).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_ADMIN');
     useGearStore.getState().setCurrentUser('u-admin');
-    expect(useGearStore.getState().resolveIssue(issueId)).toBe(true);
+    expect(await useGearStore.getState().resolveIssue(issueId)).toBe(true);
     const s = useGearStore.getState();
     expect(s.lastError).toBeNull();
     expect(s.data.issues.find((i) => i.id === issueId)?.status).toBe('RESOLVED');
     expect(s.data.assets.find((a) => a.id === id)?.status).toBe('AVAILABLE');
   });
 
-  it('powtórzony operationId liczy się jako sukces bez drugiego wypożyczenia', () => {
+  it('powtórzony operationId liczy się jako sukces bez drugiego wypożyczenia', async () => {
     const id = first().id;
-    expect(useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
-    expect(useGearStore.getState().checkoutAsset(id, 'op-2')).toBe(false);
+    expect(await useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id, 'op-2')).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_AVAILABLE');
     const events = useGearStore.getState().data.events.length;
-    expect(useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
     const s = useGearStore.getState();
     expect(s.lastError).toBeNull();
     expect(s.data.loans.filter((l) => l.assetId === id)).toHaveLength(1);
@@ -278,20 +278,20 @@ describe('tryb budowy', () => {
     expect(st().data.fixtures).toEqual(before);
   });
 
-  it('saveBuild z problemami zwraca false i ustawia INVALID_LAYOUT', () => {
+  it('saveBuild z problemami zwraca false i ustawia INVALID_LAYOUT', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
     st().moveDraftFixture('F-B', -1, -2.75);
-    expect(st().saveBuild()).toBe(false);
+    expect(await st().saveBuild()).toBe(false);
     expect(st().lastError).toBe('INVALID_LAYOUT');
     expect(st().build).not.toBeNull();
     expect(st().data.layoutVersion).toBe(1);
   });
 
-  it('poprawny saveBuild zapisuje moduł i wychodzi z trybu budowy', () => {
+  it('poprawny saveBuild zapisuje moduł i wychodzi z trybu budowy', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     const s = st();
     expect(s.build).toBeNull();
     expect(s.lastError).toBeNull();
@@ -301,11 +301,11 @@ describe('tryb budowy', () => {
     expect(s.data.nextFixturePrefix).toBe('C');
   });
 
-  it('saveBuild przy konflikcie wersji zostawia draft', () => {
+  it('saveBuild przy konflikcie wersji zostawia draft', async () => {
     asAdminInBuild();
     st().addDraftFixture('case');
     useGearStore.setState((s) => ({ build: { ...s.build!, baseVersion: 0 } }));
-    expect(st().saveBuild()).toBe(false);
+    expect(await st().saveBuild()).toBe(false);
     expect(st().lastError).toBe('LAYOUT_CONFLICT');
     expect(st().build!.draft).toHaveLength(2);
   });
@@ -337,13 +337,13 @@ describe('tryb budowy — poprawki T5', () => {
     expect(st().lastError).toBeNull();
   });
 
-  it('udany saveBuild czyści lastError po wcześniejszym błędzie', () => {
+  it('udany saveBuild czyści lastError po wcześniejszym błędzie', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
     st().moveDraftFixture('F-B', -1, -2.75);
-    expect(st().saveBuild()).toBe(false);
+    expect(await st().saveBuild()).toBe(false);
     st().moveDraftFixture('F-B', 2, 0);
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     expect(st().lastError).toBeNull();
   });
 
@@ -387,44 +387,44 @@ describe('snapCenter', () => {
 describe('akcje katalogu', () => {
   const input = { name: 'Aputure 600d', category: 'light' as const, homeSlotId: 'A-3-1' };
 
-  it('createAsset dodaje sprzęt jako admin', () => {
+  it('createAsset dodaje sprzęt jako admin', async () => {
     st().setCurrentUser('u-admin');
-    expect(st().createAsset(input)).toBe(true);
+    expect(await st().createAsset(input)).toBe(true);
     expect(st().data.assets.at(-1)).toMatchObject({ assetCode: 'GR-0004', name: 'Aputure 600d', homeSlotId: 'A-3-1' });
     expect(st().lastError).toBeNull();
   });
 
-  it('createAsset ustawia lastError przy błędzie', () => {
-    expect(st().createAsset(input)).toBe(false);
+  it('createAsset ustawia lastError przy błędzie', async () => {
+    expect(await st().createAsset(input)).toBe(false);
     expect(st().lastError).toBe('NOT_ADMIN');
     st().setCurrentUser('u-admin');
-    expect(st().createAsset({ ...input, name: ' ' })).toBe(false);
+    expect(await st().createAsset({ ...input, name: ' ' })).toBe(false);
     expect(st().lastError).toBe('EMPTY_NAME');
-    expect(st().createAsset({ ...input, homeSlotId: 'A-2-1' })).toBe(false);
+    expect(await st().createAsset({ ...input, homeSlotId: 'A-2-1' })).toBe(false);
     expect(st().lastError).toBe('SLOT_OCCUPIED');
   });
 
-  it('updateAsset zmienia sprzęt i ustawia lastError przy błędzie', () => {
-    expect(st().updateAsset('GR-0001', { name: 'X' })).toBe(false);
+  it('updateAsset zmienia sprzęt i ustawia lastError przy błędzie', async () => {
+    expect(await st().updateAsset('GR-0001', { name: 'X' })).toBe(false);
     expect(st().lastError).toBe('NOT_ADMIN');
     st().setCurrentUser('u-admin');
-    expect(st().updateAsset('GR-0001', { homeSlotId: 'A-2-2' })).toBe(false);
+    expect(await st().updateAsset('GR-0001', { homeSlotId: 'A-2-2' })).toBe(false);
     expect(st().lastError).toBe('SLOT_OCCUPIED');
-    expect(st().updateAsset('nope', { name: 'X' })).toBe(false);
+    expect(await st().updateAsset('nope', { name: 'X' })).toBe(false);
     expect(st().lastError).toBe('UNKNOWN_ASSET');
-    expect(st().updateAsset('GR-0001', { name: 'Sony FX3 #2' })).toBe(true);
+    expect(await st().updateAsset('GR-0001', { name: 'Sony FX3 #2' })).toBe(true);
     expect(st().lastError).toBeNull();
     expect(st().data.assets[0].name).toBe('Sony FX3 #2');
   });
 
-  it('archiveAsset wycofuje sprzęt i ustawia lastError przy błędzie', () => {
-    expect(st().archiveAsset('GR-0002')).toBe(false);
+  it('archiveAsset wycofuje sprzęt i ustawia lastError przy błędzie', async () => {
+    expect(await st().archiveAsset('GR-0002')).toBe(false);
     expect(st().lastError).toBe('NOT_ADMIN');
     st().setCurrentUser('u-admin');
     st().checkoutAsset('GR-0001');
-    expect(st().archiveAsset('GR-0001')).toBe(false);
+    expect(await st().archiveAsset('GR-0001')).toBe(false);
     expect(st().lastError).toBe('ACTIVE_LOAN');
-    expect(st().archiveAsset('GR-0002')).toBe(true);
+    expect(await st().archiveAsset('GR-0002')).toBe(true);
     expect(st().data.assets[1].status).toBe('ARCHIVED');
   });
 });
@@ -537,36 +537,36 @@ describe('wczytywanie zapisu — walidacja elementów', () => {
 });
 
 describe('saveBuild a wybór', () => {
-  it('czyści wybór usuniętego modułu', () => {
+  it('czyści wybór usuniętego modułu', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     st().select({ kind: 'fixture', id: 'F-B' });
     st().enterBuild();
     st().removeDraftFixture('F-B');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     expect(st().selection).toBeNull();
   });
 
-  it('czyści wybór slotu usuniętego modułu', () => {
+  it('czyści wybór slotu usuniętego modułu', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     st().select({ kind: 'slot', id: 'B-1-1' });
     st().enterBuild();
     st().removeDraftFixture('F-B');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     expect(st().selection).toBeNull();
   });
 
-  it('zostawia wybór, który przetrwał zapis', () => {
+  it('zostawia wybór, który przetrwał zapis', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     st().select({ kind: 'slot', id: 'A-1-1' });
     st().enterBuild();
     st().removeDraftFixture('F-B');
-    expect(st().saveBuild()).toBe(true);
+    expect(await st().saveBuild()).toBe(true);
     expect(st().selection).toEqual({ kind: 'slot', id: 'A-1-1' });
   });
 });

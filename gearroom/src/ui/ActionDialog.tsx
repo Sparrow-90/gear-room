@@ -62,13 +62,14 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
   const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
 
-  const run = (message: string, call: () => boolean) => {
+  // The same opId is reused on retry (e.g. after NETWORK), so a request that did reach the server is not repeated.
+  const run = async (message: string, call: () => Promise<boolean>) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setAttempts((n) => n + 1);
     try {
-      if (call()) onDone(message);
+      if (await call()) onDone(message);
     } finally {
       busyRef.current = false;
       setBusy(false);
