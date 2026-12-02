@@ -30,7 +30,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ text: string } | null>(null)
   const [sentTo, setSentTo] = useState<{ email: string; kind: 'register' | 'reset' } | null>(null)
   const signIn = useAuthStore((s) => s.signIn)
   const signUp = useAuthStore((s) => s.signUp)
@@ -59,7 +59,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
     e.preventDefault()
     if (busy) return
     if ((mode === 'register' || mode === 'newPassword') && password.length < MIN_PASSWORD) {
-      setError(SHORT_PASSWORD)
+      setError({ text: SHORT_PASSWORD })
       return
     }
     setError(null)
@@ -75,7 +75,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
         if (mode === 'register' || mode === 'reset') setSentTo({ email: address, kind: mode })
         // login / newPassword: the auth store changes phase and the gate swaps this screen out.
       } else {
-        setError(result.message)
+        setError({ text: result.message })
       }
     } finally {
       setBusy(false)
@@ -134,7 +134,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
               />
             </label>
           )}
-          {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error}</p>}
+          {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error.text}</p>}
           <button type="submit" className="btn btn--primary" disabled={busy}>{SUBMIT[mode]}</button>
           <div className="auth-card__links">
             {mode === 'login' && (

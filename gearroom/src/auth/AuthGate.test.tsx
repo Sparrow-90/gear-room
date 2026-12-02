@@ -47,9 +47,10 @@ describe('AuthGate', () => {
     expect(screen.getByRole('heading', { name: 'NOWE HASŁO' })).toBeInTheDocument()
   })
 
-  it('onboarding pokazuje placeholder', () => {
+  it('onboarding pokazuje ekran dołączania i tworzenia organizacji', () => {
     renderAt('onboarding')
     expect(screen.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'UTWÓRZ ORGANIZACJĘ' })).toBeInTheDocument()
   })
 
   it('error pokazuje komunikat, ponowienie i wylogowanie', async () => {

@@ -1,5 +1,5 @@
 const GENERIC = 'Coś poszło nie tak. Spróbuj ponownie.'
-const NETWORK = 'Brak połączenia z serwerem. Spróbuj ponownie.'
+export const NETWORK_MESSAGE = 'Brak połączenia z serwerem. Spróbuj ponownie.'
 const RATE_LIMIT = 'Za dużo prób. Spróbuj za chwilę.'
 
 const AUTH_MESSAGES: Record<string, string> = {
@@ -31,7 +31,7 @@ export function authErrorMessage(err: unknown): string {
   if (typeof err !== 'object' || err === null) return GENERIC
   const e = err as { code?: unknown; name?: unknown; message?: unknown }
   if (typeof e.code === 'string' && Object.hasOwn(AUTH_MESSAGES, e.code)) return AUTH_MESSAGES[e.code]
-  if (isNetworkError(e)) return NETWORK
+  if (isNetworkError(e)) return NETWORK_MESSAGE
   return GENERIC
 }
 

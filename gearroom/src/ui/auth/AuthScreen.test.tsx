@@ -89,6 +89,20 @@ describe('AuthScreen', () => {
     expect(signUp).not.toHaveBeenCalled()
   })
 
+  it('powtórne zbyt krótkie hasło ponownie ustawia fokus na alercie', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen initialMode="register" />)
+    await user.type(screen.getByLabelText('Imię'), 'Ala')
+    await user.type(screen.getByLabelText('E-mail'), 'ala@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), '1234567')
+    await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
+    expect(screen.getByRole('alert')).toHaveFocus()
+    await user.click(screen.getByLabelText('Imię'))
+    expect(screen.getByRole('alert')).not.toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
+    expect(screen.getByRole('alert')).toHaveFocus()
+  })
+
   it('reset hasła wysyła link i pokazuje SPRAWDŹ SKRZYNKĘ', async () => {
     const user = userEvent.setup()
     render(<AuthScreen initialMode="reset" />)

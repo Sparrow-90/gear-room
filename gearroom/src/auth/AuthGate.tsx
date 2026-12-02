@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { AuthBrand, AuthScreen } from '../ui/auth/AuthScreen'
+import { OnboardingScreen } from '../ui/auth/OnboardingScreen'
 import '../ui/auth/AuthScreen.css'
 import { useAuthStore } from './useAuthStore'
 
@@ -35,18 +36,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     case 'recovery':
       return <AuthScreen initialMode="newPassword" />
     case 'onboarding':
-      // Placeholder until the onboarding screen (next task).
-      return (
-        <div className="auth-screen">
-          <AuthBrand />
-          <div className="auth-card">
-            <h1 className="auth-card__title">DOŁĄCZ DO ORGANIZACJI</h1>
-            <div className="auth-card__body">
-              <button type="button" className="btn" onClick={() => void signOut()}>Wyloguj</button>
-            </div>
-          </div>
-        </div>
-      )
+      return <OnboardingScreen />
     case 'error':
       return (
         <div className="auth-screen">
