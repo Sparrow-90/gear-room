@@ -91,6 +91,12 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Etykiety 3D (drei `Html`):** renderowane dopiero po `onCreated` Canvasa (`src/scene/labelsReady.ts`). Etykieta zamontowana w pierwszym commicie Canvasa zmieniała kontener po `events.connect`, traciła treść (brak „Wymaga uwagi” po wczytaniu) i przy odmontowaniu rzucała `removeChild` — także w buildzie produkcyjnym. To nie było ostrzeżenie StrictMode.
 - **E2E:** `npm run e2e:data` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 7 scenariuszy w osobnych kontekstach: widok Studia A, pobranie przez Piotrka widoczne u Mateusza, przestarzały widok Alberta, izolacja Studia B (Ania), szafa i „Lampa E2E” (`GR-0004`), zwrot z „Wymaga uwagi”, zmiana konta w jednej karcie bez mignięcia danych. Każdy błąd konsoli lub strony przerywa przebieg (bez białej listy). Skrypt zostawia dane testowe; `npx supabase db reset` przywraca seed.
 
+## Etap 3d — zakładka Zespół (gałąź `feat/stage3d-team`)
+- **Co działa:** zakładka `ZESPÓŁ` (tylko online) pokazuje członków z awatarami (inicjały), e-mailem, rolą i pobranym sprzętem (klik otwiera kartę sprzętu). Admin zmienia role, usuwa osoby z zespołu (też siebie, z potwierdzeniem), zaprasza e-mailem (`Zaproś`), cofa zaproszenia oraz tworzy, odnawia i unieważnia link do dołączenia. Członek widzi tylko listę i sprzęt (bez zaproszeń, linku i akcji); uprawnienia egzekwuje baza (RLS i RPC), UI je odzwierciedla.
+- **Reguły:** ostatni admin nie może zdegradować ani usunąć siebie (`Zespół musi mieć co najmniej jednego admina.`); osoba z pobranym sprzętem nie zostanie usunięta (`Najpierw zwróć sprzęt: …`); nowy link unieważnia poprzedni.
+- **Decyzja: bez wysyłki maili.** Zaproszenie to tekst do skopiowania (`Kopiuj`, a bez dostępu do schowka tekst zostaje zaznaczony do ręcznego skopiowania); osoba z zaproszonym adresem widzi je od razu po zalogowaniu na ekranie dołączania. Prawdziwa wysyłka (Resend i własna domena) później.
+- **E2E:** `npm run e2e:team` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase, Mailpit i świeżego seeda: najpierw `npx supabase db reset`). 6 scenariuszy: Albert widzi sprzęt Piotrka bez sekcji admina, zaproszenie i dołączenie nowego konta, nowy link unieważnia stary (Zosia), usunięcie zablokowane pobranym sprzętem i udane po zwrocie, ostatni admin nie degraduje siebie, mobile 375 bez poziomego przewijania. Bez białej listy błędów konsoli.
+
 ## Otwarte decyzje (3c/3d)
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
 - **`loans.return_slot_id`:** usunięcie modułu ustawia go na `null` w zakończonych wypożyczeniach. Alternatywa: usunąć ten FK i zachować historyczne id slotu (id slotów nigdy się nie powtarzają). Do wyboru, jeśli slot zwrotu będzie gdzieś wyświetlany.
@@ -111,7 +117,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
 
 ## Następny krok
-- **Etap 3d: zakładka Zespół** (lista członków, zaproszenia, role, usuwanie członków) na gotowych danych z bazy.
+- **Etap 3e: zdjęcie profilowe** (zastąpi awatar z inicjałów).
 - Kody QR i prototyp w Figma Make są odłożone na później.
 
 ## Dalsze etapy (wg PRD)
