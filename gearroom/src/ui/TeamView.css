@@ -1,0 +1,90 @@
+/* ZESPÓŁ list (online): summary, filter, people rows, pending invitations, admin buttons. Cards: team/TeamCards.css. */
+.team { container-type: inline-size; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 980px; font-size: 12px; }
+
+/* Summary: organisation, chips, segmented filter (wraps under the chips when narrow). */
+.team__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.team__org { margin: 0 6px 0 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
+.team__org:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team__chips { display: contents; list-style: none; }
+.team-chip { border: var(--line); padding: 3px 8px; background: var(--panel); white-space: nowrap; }
+.team-chip--out { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.team-seg { display: inline-flex; margin-left: auto; border: var(--line); }
+.team-seg button { font: inherit; color: var(--ink); background: var(--panel); border: 0; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.team-seg button + button { border-left: var(--line); }
+.team-seg button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
+.team-seg button:hover:not([aria-pressed='true']) { background: var(--bg); }
+.team-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; }
+
+/* Rows: avatar | who | gear | chevron; the whole row is one button. */
+.team__list { list-style: none; margin: 0; padding: 0; border-top: var(--line); }
+.team__item { border-bottom: var(--line); }
+.team-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 14px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 8px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.team-row:hover { background: var(--panel); }
+.team-row[aria-current='true'] { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
+.team-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.team-row__who { display: flex; flex-direction: column; min-width: 0; }
+.team-row__name-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.team-row__name { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.team-row__sub { color: var(--muted); overflow-wrap: anywhere; }
+.team-row__gear { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; min-width: 0; text-align: right; }
+.team-row__held { overflow-wrap: anywhere; }
+.team-row__chev { color: var(--muted); font-size: 16px; line-height: 1; }
+.team-tag { display: inline-block; border: var(--line); padding: 0 5px; font-size: 11px; font-weight: 700; background: var(--panel); white-space: nowrap; }
+.team-tag--out { background: var(--accent); color: var(--accent-ink); }
+
+/* Pending invitation: the row button spans the item; `Kopiuj tekst` sits over the space the row keeps free. */
+.team__item--pending { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; }
+.team__item--pending .team-row { grid-column: 1 / -1; grid-row: 1; color: var(--muted); }
+.team__item--pending .team-row__name { color: var(--ink); font-size: 13px; }
+.team-row__copy-space { width: 96px; }
+.team-row__copy {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 1;
+  font: inherit;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.team-row__copy:hover { background: var(--accent); color: var(--accent-ink); }
+.team-row__copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-row__note { grid-column: 1 / -1; grid-row: 2; padding: 0 8px 8px 52px; }
+.team-pending-avatar { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px; border: 1px dashed var(--ink); color: var(--muted); font-weight: 700; font-size: 13px; }
+
+.team__empty { margin: 0; padding: 12px 8px; color: var(--muted); border-top: var(--line); border-bottom: var(--line); }
+.team__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+/* The admin card open in the panel. */
+.team__actions .btn[aria-current='true'] { box-shadow: inset 0 -3px 0 var(--ink); }
+
+/* Narrow list (phone, or a tablet-width main next to the side panel): the count tag stays, the gear name goes. */
+@container (max-width: 520px) {
+  .team-row__held { display: none; }
+  .team-seg { margin-left: 0; }
+}
+
+/* Mobile (MOBILE_QUERY): 16 px margins; room for the collapsed sheet header under the last row. */
+@media (max-width: 760px) {
+  .team__actions .btn { flex: 1 1 auto; }
+  .app-shell[data-sheet-open='true'] .team { padding-bottom: 88px; }
+}

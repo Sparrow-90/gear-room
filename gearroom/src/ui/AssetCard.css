@@ -23,3 +23,4 @@
 .asset-card__category { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 .asset-card__manage { display: flex; flex-wrap: wrap; gap: 8px; }
 .asset-card__manage .btn { flex: 1; }
+.asset-card__actor { display: inline-flex; align-items: center; gap: 6px; }

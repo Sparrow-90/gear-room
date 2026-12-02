@@ -17,8 +17,8 @@ export interface EventRow {
   id: string; workspace_id: string; asset_id: string | null; actor_id: string; action: string
   occurred_at: string; operation_id: string; payload: Record<string, unknown> | null
 }
-/** `memberships` joined with `profiles(display_name)`. */
-export interface MemberRow { user_id: string; role: string; profiles: { display_name: string } | null }
+/** `memberships` joined with `profiles(display_name, email)`. */
+export interface MemberRow { user_id: string; role: string; profiles: { display_name: string; email?: string | null } | null }
 
 export interface WorkspaceRows {
   room: RoomRow
@@ -71,9 +71,11 @@ export function mapWorkspace(rows: WorkspaceRows): GearState {
       occurredAt: r.occurred_at, operationId: r.operation_id, payload: orUndef(r.payload),
     }))
     .sort((a, b) => byString(a.occurredAt, b.occurredAt) || byString(a.id, b.id))
-  const users: User[] = rows.members.map((m) => ({
-    id: m.user_id, name: m.profiles?.display_name ?? '', role: m.role as Role,
-  }))
+  const users: User[] = rows.members.map((m) => {
+    const u: User = { id: m.user_id, name: m.profiles?.display_name ?? '', role: m.role as Role }
+    if (m.profiles?.email) u.email = m.profiles.email
+    return u
+  })
   return {
     users, fixtures, slots, assets, loans, issues, events,
     layoutVersion: rows.room.layout_version, nextFixturePrefix: rows.room.next_fixture_prefix,

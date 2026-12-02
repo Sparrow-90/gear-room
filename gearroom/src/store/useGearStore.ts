@@ -17,19 +17,37 @@ import { createSeed } from '../domain/seed';
 import { uuid } from '../lib/uuid';
 import { callRpc, type RpcResult } from '../data/rpc';
 import { loadWorkspace } from '../data/loadWorkspace';
-import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
+import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
+import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
 
-export type View = 'explore' | 'list' | 'activity';
+/** `team` exists only online (the tab is hidden in demo). */
+export type View = 'explore' | 'list' | 'activity' | 'team';
 export type Selection =
   | { kind: 'asset'; id: string }
   | { kind: 'fixture'; id: string }
   | { kind: 'slot'; id: string }
+  // ZESPÓŁ (online): a person, a pending invitation, the invite form, the join link. Only while `view` is `team`.
+  | { kind: 'member'; id: string }
+  | { kind: 'invitation'; id: string }
+  | { kind: 'team-invite' }
+  | { kind: 'team-link' }
   | null;
 
+const TEAM_KINDS: ReadonlySet<string> = new Set(['member', 'invitation', 'team-invite', 'team-link']);
+/** A selection that belongs to the ZESPÓŁ tab (shown by its cards, cleared on leaving the tab). */
+export const isTeamSelection = (sel: Selection): boolean => !!sel && TEAM_KINDS.has(sel.kind);
+/** Team selections only an admin can have open. */
+const isAdminTeamSelection = (sel: Selection): boolean =>
+  sel?.kind === 'invitation' || sel?.kind === 'team-invite' || sel?.kind === 'team-link';
+
 /** Errors the store reports: rule errors (also returned by the RPCs) plus the online-only ones. */
-export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER';
+export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
 export type DataMode = 'demo' | 'online';
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+/** Admin-only team data (online): pending invitations and the active invite link. */
+export interface TeamState { invitations: PendingInvitation[]; link: ActiveInviteLink | null; status: DataStatus }
+const emptyTeam = (): TeamState => ({ invitations: [], link: null, status: 'idle' });
 
 /** Build-mode draft (not persisted). `baseVersion` is `data.layoutVersion` at entry; `dirty` once the draft changed. */
 export interface BuildState { draft: Fixture[]; selectedId: string | null; baseVersion: number; dirty: boolean }
@@ -48,6 +66,15 @@ export interface GearStore {
   dataStatus: DataStatus;
   /** Layout problems the server reported with `INVALID_LAYOUT` (online); null when none. */
   layoutIssues: LayoutIssue[] | null;
+  team: TeamState;
+  /** Reloads invitations and the invite link. No-op in demo and for non-admins (RLS would return nothing anyway). */
+  reloadTeam(): Promise<void>;
+  createInvitation(email: string, role: Role): Promise<boolean>;
+  revokeInvitation(invitationId: string): Promise<boolean>;
+  createInviteLink(): Promise<boolean>;
+  revokeInviteLink(): Promise<boolean>;
+  setMemberRole(userId: string, role: Role): Promise<boolean>;
+  removeMember(userId: string): Promise<boolean>;
   /** Switches to online mode for `userId` in `workspaceId`: clears everything first, then loads the workspace. */
   startOnline(userId: string, workspaceId: string): Promise<void>;
   /** Reloads the workspace (online only). False when not online, on a network error or when superseded. */
@@ -80,6 +107,25 @@ export interface GearStore {
   createAsset(input: NewAsset, operationId?: string): Promise<boolean>;
   updateAsset(assetId: string, patch: AssetPatch, operationId?: string): Promise<boolean>;
   archiveAsset(assetId: string, operationId?: string): Promise<boolean>;
+}
+
+export interface TeamMember { user: User; loans: { assetId: string; name: string; assetCode: string; since: string }[] }
+
+/** Members (admins first, then by name) with the gear each currently has checked out. */
+export function teamOf(s: Pick<GearStore, 'data'>): TeamMember[] {
+  const { users, loans, assets } = s.data;
+  return users
+    .map((user) => ({
+      user,
+      loans: loans
+        .filter((l) => l.borrowerId === user.id && !l.returnedAt)
+        .flatMap((l) => {
+          const a = assets.find((x) => x.id === l.assetId);
+          return a ? [{ assetId: a.id, name: a.name, assetCode: a.assetCode, since: l.checkedOutAt }] : [];
+        }),
+    }))
+    .sort((a, b) =>
+      Number(b.user.role === 'admin') - Number(a.user.role === 'admin') || a.user.name.localeCompare(b.user.name, 'pl'));
 }
 
 /** Layout problems of the current draft; empty outside build mode. */
@@ -169,6 +215,14 @@ export const errorMessage: Record<StoreError, string> = {
   SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
   INVALID_INPUT: 'Nieprawidłowe dane.',
   NOT_MEMBER: 'Nie należysz już do tej organizacji.',
+  LAST_ADMIN: 'Zespół musi mieć co najmniej jednego admina.',
+  // The UI appends the names of the gear still checked out.
+  HAS_LOANS: 'Najpierw zwróć sprzęt.',
+  ALREADY_INVITED: 'Ten adres ma już oczekujące zaproszenie.',
+  ALREADY_MEMBER: 'Ta osoba już należy do zespołu.',
+  INVITE_INVALID: 'Zaproszenie lub kod jest nieważny albo wygasł.',
+  // The target of a team action is no longer a member (removed meanwhile). Not NOT_MEMBER: that one means *you*.
+  MEMBER_GONE: 'Ta osoba nie należy już do zespołu.',
   NETWORK: 'Brak połączenia z serwerem. Spróbuj ponownie.',
 };
 
@@ -178,7 +232,7 @@ export const errorMessage: Record<StoreError, string> = {
  */
 const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>([
   'NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
-  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER',
+  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER', 'HAS_LOANS', 'NOT_ADMIN', 'INVITE_INVALID', 'MEMBER_GONE',
 ]);
 
 /** An RPC error code as a store error; an unknown code is reported as invalid input rather than an empty alert. */
@@ -195,7 +249,8 @@ function pruneSelection(s: Pick<GearStore, 'selection' | 'focus'>, data: GearSta
   const sel = s.selection;
   const gone = (sel?.kind === 'asset' && !data.assets.some((a) => a.id === sel.id))
     || (sel?.kind === 'fixture' && !data.fixtures.some((f) => f.id === sel.id))
-    || (sel?.kind === 'slot' && !data.slots.some((sl) => sl.id === sel.id));
+    || (sel?.kind === 'slot' && !data.slots.some((sl) => sl.id === sel.id))
+    || (sel?.kind === 'member' && !data.users.some((u) => u.id === sel.id));
   const focusGone = !!s.focus && !data.assets.some((a) => a.id === s.focus!.assetId);
   return { ...(gone ? { selection: null } : {}), ...(focusGone ? { focus: null } : {}) };
 }
@@ -271,6 +326,7 @@ export const useGearStore = create<GearStore>()(
       let generation = 0;
       // Only the latest reload may apply its result (an older one finishing later would show stale data).
       let reloadSeq = 0;
+      let teamSeq = 0;
 
       const applyLocal = (op: (ctx: OpContext, data: GearState) => RuleResult, operationId?: string): boolean => {
         const { data, currentUserId } = get();
@@ -338,6 +394,16 @@ export const useGearStore = create<GearStore>()(
         const { data, currentUserId } = get();
         return isAdmin(data, currentUserId);
       };
+      /** Team action (online, admin by RPC): success reloads the workspace (in `remote`) and the team data. */
+      const teamAction = async (name: string, args: Record<string, unknown>): Promise<boolean> => {
+        if (get().mode !== 'online') return false;
+        const gen = generation;
+        const res = await remote(name, args);
+        if (gen !== generation) return false;
+        // On a server-side refusal the team list may be stale too (e.g. an invitation accepted meanwhile).
+        if (res.ok || res.error !== 'NETWORK') await get().reloadTeam();
+        return res.ok;
+      };
 
       return {
         data: createSeed(),
@@ -351,8 +417,40 @@ export const useGearStore = create<GearStore>()(
         workspaceId: null,
         dataStatus: 'idle',
         layoutIssues: null,
+        team: emptyTeam(),
+        reloadTeam: async () => {
+          const { mode, workspaceId, team } = get();
+          if (mode !== 'online' || !workspaceId) return;
+          if (!isAdminUser()) {
+            // Demoted (or never an admin): drop what an admin session had loaded.
+            teamSeq++;
+            if (team.status !== 'idle' || team.invitations.length || team.link) set({ team: emptyTeam() });
+            if (isAdminTeamSelection(get().selection)) set({ selection: null });
+            return;
+          }
+          const gen = generation;
+          const seq = ++teamSeq;
+          if (team.status !== 'ready') set({ team: { ...team, status: 'loading' } });
+          const res = await loadTeamAdmin(workspaceId);
+          if (gen !== generation || seq !== teamSeq) return;
+          if (!res.ok) {
+            set((s) => ({ team: { ...s.team, status: s.team.status === 'ready' ? 'ready' : 'error' } }));
+            return;
+          }
+          // An invitation accepted or revoked meanwhile closes its card.
+          const sel = get().selection;
+          const gone = sel?.kind === 'invitation' && !res.invitations.some((i) => i.id === sel.id);
+          set({ team: { invitations: res.invitations, link: res.link, status: 'ready' }, ...(gone ? { selection: null } : {}) });
+        },
+        createInvitation: (email, role) => teamAction('create_invitation', { p_email: email, p_role: role }),
+        revokeInvitation: (id) => teamAction('revoke_invitation', { p_invitation_id: id }),
+        createInviteLink: () => teamAction('create_invite_link', {}),
+        revokeInviteLink: () => teamAction('revoke_invite_link', {}),
+        setMemberRole: (userId, role) => teamAction('set_member_role', { p_user_id: userId, p_role: role }),
+        removeMember: (userId) => teamAction('remove_member', { p_user_id: userId }),
         startOnline: async (userId, workspaceId) => {
           generation++;
+          teamSeq++;
           // One set: the mode flips together with the data swap, so persist never sees org data in demo mode.
           set({
             mode: 'online',
@@ -366,6 +464,7 @@ export const useGearStore = create<GearStore>()(
             build: null,
             lastError: null,
             layoutIssues: null,
+            team: emptyTeam(),
           });
           await get().reloadWorkspace();
         },
@@ -387,7 +486,9 @@ export const useGearStore = create<GearStore>()(
         },
         stopOnline: () => {
           generation++;
+          teamSeq++;
           set({
+            team: emptyTeam(),
             mode: 'demo',
             workspaceId: null,
             dataStatus: 'idle',
@@ -433,7 +534,15 @@ export const useGearStore = create<GearStore>()(
           ),
         // A rule error belongs to the card it happened on; drop it when the selection changes.
         select: (selection) => set({ selection, lastError: null }),
-        setView: (view) => set({ view }),
+        // ZESPÓŁ starts without a selection and its selection never outlives the tab (`Pokaż` selects an asset first,
+        // which survives the switch to EXPLORE).
+        setView: (view) =>
+          set((s) => {
+            if (view === s.view) return {};
+            const sel = s.selection;
+            const clear = view === 'team' ? sel != null && !isTeamSelection(sel) : isTeamSelection(sel);
+            return clear ? { view, selection: null, lastError: null } : { view };
+          }),
         // Build mode is admin-only: switching to a member drops the draft.
         setCurrentUser: (currentUserId) => {
           // Online the user comes from the session; the demo switch must not pose as another (seed) user.

@@ -59,6 +59,14 @@ describe('TopBar — tryb budowy', () => {
   });
 });
 
+describe('TopBar — demo', () => {
+  it('nie pokazuje avatara', () => {
+    stubMatchMedia(false);
+    const { container } = render(<TopBar />);
+    expect(container.querySelector('.avatar')).toBeNull();
+  });
+});
+
 describe('TopBar — tryb z kontem', () => {
   beforeEach(() => {
     stubMatchMedia(false);
@@ -77,6 +85,24 @@ describe('TopBar — tryb z kontem', () => {
     expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reset demo/i })).not.toBeInTheDocument();
+  });
+
+  it('pokazuje avatar z inicjałami obok imienia', () => {
+    const { container } = render(<TopBar />);
+    const avatar = container.querySelector('.topbar__account .avatar');
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+    expect(avatar).toHaveTextContent('AL');
+  });
+
+  it('online: imię i avatar z danych zespołu (to samo źródło co ZESPÓŁ i historia)', () => {
+    const data = useGearStore.getState().data;
+    useGearStore.setState({
+      mode: 'online', workspaceId: 'w1', currentUserId: 'p1',
+      data: { ...data, users: [{ id: 'p1', name: 'Alicja Nowak', role: 'admin' }] },
+    });
+    const { container } = render(<TopBar />);
+    expect(container.querySelector('.topbar__account-name')).toHaveTextContent('Alicja Nowak');
+    expect(container.querySelector('.topbar__account .avatar')).toHaveTextContent('AN');
   });
 
   it('Wyloguj z aktywnym trybem budowy usuwa draft i wraca do logowania', async () => {
@@ -104,5 +130,26 @@ describe('TopBar — tryb z kontem', () => {
     await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
     expect(confirmDiscard).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().phase).toBe('member');
+  });
+});
+
+describe('TopBar — zakładka ZESPÓŁ', () => {
+  const TEAM = { name: 'ZESPÓŁ' };
+
+  it('w demo jej nie ma', () => {
+    stubMatchMedia(false);
+    render(<TopBar />);
+    expect(screen.queryByRole('button', TEAM)).not.toBeInTheDocument();
+  });
+
+  it('w trybie online jest po AKTYWNOŚĆ i przełącza widok', async () => {
+    stubMatchMedia(false);
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1' });
+    const user = userEvent.setup();
+    render(<TopBar />);
+    const tabs = screen.getAllByRole('button').filter((b) => b.classList.contains('topbar__tab')).map((b) => b.textContent);
+    expect(tabs).toEqual(['EXPLORE', 'LISTA', 'AKTYWNOŚĆ', 'ZESPÓŁ']);
+    await user.click(screen.getByRole('button', TEAM));
+    expect(useGearStore.getState().view).toBe('team');
   });
 });

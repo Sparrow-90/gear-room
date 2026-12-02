@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { Avatar } from './Avatar';
 import { SearchBox } from './SearchBox';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -9,6 +10,7 @@ const TABS: { view: View; label: string }[] = [
   { view: 'explore', label: 'EXPLORE' },
   { view: 'list', label: 'LISTA' },
   { view: 'activity', label: 'AKTYWNOŚĆ' },
+  { view: 'team', label: 'ZESPÓŁ' },
 ];
 
 export interface TopBarProps {
@@ -31,7 +33,12 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const building = useGearStore((s) => s.build != null);
   const dirty = useGearStore((s) => s.build?.dirty ?? false);
   const signedIn = useAuthStore((s) => s.phase === 'member');
-  const displayName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
+  const online = useGearStore((s) => s.mode === 'online');
+  const profileId = useAuthStore((s) => s.profile?.id ?? '');
+  const profileName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
+  // Online, the same name as in ZESPÓŁ and the history (profiles.display_name); the auth profile until it is loaded.
+  const teamName = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.name : undefined));
+  const displayName = teamName ?? profileName;
   const signOut = useAuthStore((s) => s.signOut);
   const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
   const isMobile = useMediaQuery(MOBILE_QUERY);
@@ -77,7 +84,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         </svg>
       </button>
       <nav className="topbar__tabs" aria-label="Widoki">
-        {TABS.filter((t) => showExplore || t.view !== 'explore').map((t) => (
+        {TABS.filter((t) => (showExplore || t.view !== 'explore') && (online || t.view !== 'team')).map((t) => (
           <button
             key={t.view}
             type="button"
@@ -91,7 +98,10 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       </nav>
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       {signedIn ? (
-        <span className="topbar__cell topbar__user topbar__account">{displayName}</span>
+        <span className="topbar__cell topbar__user topbar__account">
+          <Avatar id={profileId} name={displayName} size={24} />
+          <span className="topbar__account-name">{displayName}</span>
+        </span>
       ) : (
         <label className="topbar__cell topbar__user">
           <span className="visually-hidden">Użytkownik</span>

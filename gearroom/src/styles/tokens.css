@@ -5,7 +5,15 @@
   --accent: #e8743b;
   --accent-ink: #0e0e0e;
   --danger: #c0392b; /* layout problems in build mode */
+  --danger-ink: #a12d22; /* danger as text: 5.7:1 on --panel, 4.9:1 on --bg */
   --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
+  /* Avatar fills (initials in --ink): contrast vs --ink 8.75 / 9.06 / 8.69 / 8.30 / 7.74 / 7.65 : 1 */
+  --avatar-1: #d9a384;
+  --avatar-2: #c2b178;
+  --avatar-3: #9fb58a;
+  --avatar-4: #86b3a8;
+  --avatar-5: #8fa6c4;
+  --avatar-6: #b49bb8;
   --line: 1px solid #000;
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

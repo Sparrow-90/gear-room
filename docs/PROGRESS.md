@@ -91,6 +91,20 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Etykiety 3D (drei `Html`):** renderowane dopiero po `onCreated` Canvasa (`src/scene/labelsReady.ts`). Etykieta zamontowana w pierwszym commicie Canvasa zmieniała kontener po `events.connect`, traciła treść (brak „Wymaga uwagi” po wczytaniu) i przy odmontowaniu rzucała `removeChild` — także w buildzie produkcyjnym. To nie było ostrzeżenie StrictMode.
 - **E2E:** `npm run e2e:data` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 7 scenariuszy w osobnych kontekstach: widok Studia A, pobranie przez Piotrka widoczne u Mateusza, przestarzały widok Alberta, izolacja Studia B (Ania), szafa i „Lampa E2E” (`GR-0004`), zwrot z „Wymaga uwagi”, zmiana konta w jednej karcie bez mignięcia danych. Każdy błąd konsoli lub strony przerywa przebieg (bez białej listy). Skrypt zostawia dane testowe; `npx supabase db reset` przywraca seed.
 
+## Etap 3d — zakładka Zespół (gałąź `feat/stage3d-team`)
+- **Co działa:** zakładka `ZESPÓŁ` (tylko online) pokazuje członków z awatarami (inicjały), e-mailem, rolą i pobranym sprzętem (klik otwiera kartę sprzętu). Admin zmienia role, usuwa osoby z zespołu (też siebie, z potwierdzeniem), zaprasza e-mailem (`Zaproś`), cofa zaproszenia oraz tworzy, odnawia i unieważnia link do dołączenia. Członek widzi tylko listę i sprzęt (bez zaproszeń, linku i akcji); uprawnienia egzekwuje baza (RLS i RPC), UI je odzwierciedla.
+- **Układ A (makieta zatwierdzona 2026-12-02):**
+  - Na górze podsumowanie: nazwa organizacji i chipy `{n} osób`, `{k} szt. poza magazynem` (pomarańczowy; przy zerze `Cały sprzęt w magazynie`), u admina `{m} zaproszenie czeka`. Do tego filtr `Wszyscy` | `Mają sprzęt · {n}`; przy zerze osób komunikat `Nikt nie ma teraz pobranego sprzętu.`
+  - Kolejność listy: osoby ze sprzętem (najstarsze pobranie pierwsze, tag `{n} szt.` i `{sprzęt} · od {dziś/wczoraj/d dni}`), potem reszta alfabetycznie z cichym `—`, na końcu (tylko admin) oczekujące zaproszenia z przerywanym avatarem i `Kopiuj tekst`.
+  - Klik w wiersz otwiera kartę w panelu bocznym (na telefonie w dolnym panelu, jak karta sprzętu): `PersonCard`, `InvitationCard`, a pod listą `+ Zaproś osobę` (`InviteFormCard`) i `Link do dołączenia` (`JoinLinkCard`). Nowe rodzaje `Selection` (`member`, `invitation`, `team-invite`, `team-link`) znikają przy wyjściu z zakładki (a wejście do niej zaczyna bez zaznaczenia), po zmianie konta, gdy osoba lub zaproszenie zniknie po przeładowaniu, i (karty admina) po degradacji.
+  - `PersonCard`: rola (select u admina), `MA TERAZ · n` z kaflami i `Pokaż` (EXPLORE), `HISTORIA POBRAŃ` wczytywana od razu (5 wpisów + `Pokaż wszystkie (n)`, maks. 20; przeładowanie po zmianie pobranego sprzętu), `Usuń z zespołu`. Karta czyta osobę ze store, więc odświeżenie danych aktualizuje ją bez zamykania. Komunikat `MEMBER_GONE` po zniknięciu osoby i fokus po zamknięciu karty idą przez `ui/team/teamNotice.ts` (nad listą, fokus na nagłówku organizacji).
+  - Fokus: na desktopie Enter na wierszu daje fokus na nagłówku karty; na telefonie dolny panel ustawia fokus na swoim tytule, a Escape wraca na wiersz.
+  - Historia pobrań (20 ostatnich, z wycofanym sprzętem, widoczna dla wszystkich członków) nie trafia do store ani do persist; odpowiedź po odmontowaniu, odświeżeniu albo zmianie osoby lub konta jest ignorowana. Błąd: `Nie udało się wczytać historii.` i `Spróbuj ponownie`.
+- **Reguły:** ostatni admin nie może zdegradować ani usunąć siebie (`Zespół musi mieć co najmniej jednego admina.`); osoba z pobranym sprzętem nie zostanie usunięta (`Najpierw zwróć sprzęt: …`); nowy link unieważnia poprzedni.
+- **`MEMBER_GONE`** (migracja `20261202000008`): zmiana roli albo usunięcie osoby, która w międzyczasie wypadła z zespołu, daje `Ta osoba nie należy już do zespołu.` i przeładowanie. `NOT_MEMBER` oznacza tylko, że to *ty* nie należysz już do organizacji (wtedy onboarding).
+- **Decyzja: bez wysyłki maili.** Zaproszenie to tekst do skopiowania (`Kopiuj`, a bez dostępu do schowka tekst zostaje zaznaczony do ręcznego skopiowania); osoba z zaproszonym adresem widzi je od razu po zalogowaniu na ekranie dołączania. Prawdziwa wysyłka (Resend i własna domena) później.
+- **E2E:** `npm run e2e:team` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase, Mailpit i świeżego seeda: najpierw `npx supabase db reset`). 6 scenariuszy (selektory pod układ A): Albert widzi sprzęt Piotrka w karcie bez akcji admina, zaproszenie i dołączenie nowego konta, nowy link unieważnia stary (Zosia), usunięcie zablokowane pobranym sprzętem i udane po zwrocie, ostatni admin nie degraduje siebie, 375 i 800 bez poziomego przewijania (także w panelu), na telefonie Escape zamyka dolny panel i wraca na wiersz. Bez białej listy błędów konsoli.
+
 ## Otwarte decyzje (3c/3d)
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
 - **`loans.return_slot_id`:** usunięcie modułu ustawia go na `null` w zakończonych wypożyczeniach. Alternatywa: usunąć ten FK i zachować historyczne id slotu (id slotów nigdy się nie powtarzają). Do wyboru, jeśli slot zwrotu będzie gdzieś wyświetlany.
@@ -111,7 +125,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
 
 ## Następny krok
-- **Etap 3d: zakładka Zespół** (lista członków, zaproszenia, role, usuwanie członków) na gotowych danych z bazy.
+- **Etap 3e: zdjęcie profilowe** (zastąpi awatar z inicjałów).
 - Kody QR i prototyp w Figma Make są odłożone na później.
 
 ## Dalsze etapy (wg PRD)

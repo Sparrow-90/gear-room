@@ -185,7 +185,7 @@ describe('useGearStore — tryb online', () => {
     expect(errorMessage.NETWORK).toBe('Brak połączenia z serwerem. Spróbuj ponownie.');
   });
 
-  it.each(['NOT_ADMIN', 'EMPTY_NAME', 'INVALID_INPUT', 'INVALID_LAYOUT'])('%s nie przeładowuje danych', async (code) => {
+  it.each(['EMPTY_NAME', 'INVALID_INPUT', 'INVALID_LAYOUT'])('%s nie przeładowuje danych', async (code) => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: code });
     expect(await useGearStore.getState().archiveAsset('GR-0001', 'op')).toBe(false);

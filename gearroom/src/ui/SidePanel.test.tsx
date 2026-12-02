@@ -122,3 +122,43 @@ describe('Katalog end-to-end: wycofanie z karty, lista', () => {
     expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('—');
   });
 });
+
+describe('SidePanelContent — zakładka ZESPÓŁ', () => {
+  const PIO = { id: 'u-pio', name: 'Piotrek Nowak', role: 'member' as const, email: 'piotrek@studio-a.test' };
+  const online = () => {
+    const d = useGearStore.getState().data;
+    useGearStore.setState({
+      mode: 'online', workspaceId: 'ws-1', view: 'team', currentUserId: 'u-admin',
+      data: { ...d, users: [...d.users, PIO] },
+      team: {
+        invitations: [{ id: 'i1', email: 'ola@x.pl', role: 'member', expiresAt: '2026-12-09T12:00:00.000Z' }],
+        link: null,
+        status: 'ready',
+      },
+    });
+  };
+
+  it('bez zaznaczenia: podpowiedź zespołu', () => {
+    online();
+    render(<SidePanelContent />);
+    expect(screen.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).toBeInTheDocument();
+  });
+
+  it('poza zespołem bez zaznaczenia: podpowiedź sprzętu', () => {
+    render(<SidePanelContent />);
+    expect(screen.getByText('Wybierz sprzęt z listy, wyszukiwarki lub sceny.')).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ kind: 'member', id: 'u-pio' }, 'Piotrek Nowak'],
+    [{ kind: 'invitation', id: 'i1' }, 'ola@x.pl'],
+    [{ kind: 'team-invite' }, 'Zaproś osobę'],
+    [{ kind: 'team-link' }, 'Link do dołączenia'],
+  ] as const)('zaznaczenie %o pokazuje kartę %s', (selection, heading) => {
+    online();
+    act(() => useGearStore.setState({ selection }));
+    render(<SidePanelContent />);
+    expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
+    expect(screen.queryByText('Wolne miejsce')).not.toBeInTheDocument();
+  });
+});

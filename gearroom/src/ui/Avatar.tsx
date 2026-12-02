@@ -1,0 +1,26 @@
+import { FORMER_MEMBER } from './actorName';
+import { avatarColorIndex, initials } from './avatarInitials';
+import './Avatar.css';
+
+export interface AvatarProps {
+  id: string;
+  name: string;
+  size: 24 | 32 | 48;
+}
+
+/**
+ * Decorative: the person's name is always rendered next to it. A former member (no longer in `data.users`) gets a
+ * neutral glyph on a muted background instead of initials of the placeholder label.
+ */
+export function Avatar({ id, name, size }: AvatarProps) {
+  const former = name === FORMER_MEMBER;
+  return (
+    <span
+      className={`avatar avatar--${size}`}
+      data-color={former ? 'none' : avatarColorIndex(id) + 1}
+      aria-hidden="true"
+    >
+      {former ? '?' : initials(name)}
+    </span>
+  );
+}

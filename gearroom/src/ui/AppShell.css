@@ -55,7 +55,7 @@
 
 .activity { padding: 16px; }
 .activity ul { list-style: none; margin: 12px 0 0; padding: 0; font-size: 12px; }
-.activity li { padding: 10px 0; border-bottom: var(--line); }
+.activity li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: var(--line); }
 .activity__empty { font-size: 12px; color: var(--muted); }
 
 /* Mobile: same query as MOBILE_QUERY in styles/breakpoints.ts. Details move to the BottomSheet. */
@@ -90,4 +90,5 @@
   .app-shell[data-sheet-open='true'] .list-view,
   .app-shell[data-sheet-open='true'] .activity { padding-bottom: 88px; }
 }
-.topbar__account { text-transform: none; letter-spacing: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar__account { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; }
+.topbar__account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

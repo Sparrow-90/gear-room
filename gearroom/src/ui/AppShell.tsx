@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useRefreshOnFocus } from '../data/useRefreshOnFocus';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
@@ -9,6 +9,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ListView } from './ListView';
 import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
+import { TeamView } from './TeamView';
 import { TopBar } from './TopBar';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useMediaQuery } from './useMediaQuery';
@@ -22,6 +23,13 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const online = useGearStore((s) => s.mode === 'online');
   useRefreshOnFocus(online);
+  const showTeam = view === 'team' && online;
+  const isAdmin = useGearStore((s) => s.data.users.find((u) => u.id === s.currentUserId)?.role === 'admin');
+  // Invitations and the link are loaded on entering the tab and when the role changes while it is open (a no-op for
+  // members; for a demoted admin it clears what was loaded).
+  useEffect(() => {
+    if (showTeam) void useGearStore.getState().reloadTeam();
+  }, [showTeam, isAdmin]);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
@@ -58,6 +66,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           )}
           {view === 'list' && <ListView />}
           {view === 'activity' && <ActivityLog />}
+          {showTeam && <TeamView />}
         </main>
         {/* One element tree for both layouts: crossing 760 px must not remount the card or its open dialog. */}
         {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
