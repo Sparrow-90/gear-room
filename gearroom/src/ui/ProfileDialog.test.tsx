@@ -113,16 +113,49 @@ describe('ProfileDialog', () => {
     await waitFor(() => expect(tile('Inicjały')).toHaveAttribute('aria-pressed', 'true'));
   });
 
-  it('szybkie klikanie: ostatni wybór wygrywa', async () => {
+  it('szybkie klikanie: jeden zapis naraz, ostatni wybór wygrywa', async () => {
     const user = await openProfile();
+    const base = rpc.getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let inFlight = 0;
+    let maxInFlight = 0;
+    rpc.mockImplementation(async (name, args) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      if (name === 'set_avatar' && args.p_key === 'op90') await gate;
+      const res = await base(name, args);
+      inFlight--;
+      return res;
+    });
     await user.click(tile('Operator'));
     await user.click(tile('Reżyser'));
     await user.click(tile('Montażystka'));
+    expect(rpc.mock.calls.filter(([n]) => n === 'set_avatar')).toHaveLength(1);
     expect(tile('Montażystka')).toHaveAttribute('aria-pressed', 'true');
+    release();
     await waitFor(() => expect(server.avatarKey).toBe('edit90'));
     await waitFor(() => expect(tile('Montażystka')).toHaveAttribute('aria-pressed', 'true'));
+    expect(maxInFlight).toBe(1);
+    expect(rpc.mock.calls.filter(([n]) => n === 'set_avatar').map(([, a]) => a)).toEqual([{ p_key: 'op90' }, { p_key: 'edit90' }]);
     expect(tile('Operator')).toHaveAttribute('aria-pressed', 'false');
-    expect(rpc.mock.calls.at(-1)).toEqual(['set_avatar', { p_key: 'edit90' }]);
+  });
+
+  it('nieudany zapis nie gubi nowszego wyboru z kolejki', async () => {
+    const user = await openProfile();
+    const base = rpc.getMockImplementation()!;
+    let fail!: () => void;
+    const gate = new Promise<void>((r) => { fail = r; });
+    rpc.mockImplementationOnce(async () => {
+      await gate;
+      return { ok: false, error: 'NETWORK' };
+    });
+    rpc.mockImplementation(base);
+    await user.click(tile('Operator'));
+    await user.click(tile('Reżyser'));
+    fail();
+    await waitFor(() => expect(server.avatarKey).toBe('dir90'));
+    await waitFor(() => expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true'));
   });
 
   it('błąd zapisu avatara cofa wybór i pokazuje komunikat', async () => {
@@ -140,9 +173,9 @@ describe('ProfileDialog', () => {
     expect(screen.getByRole('button', { name: 'Profil' })).toHaveFocus();
   });
 
-  it('w demo przycisk Profil jest nieaktywny', () => {
+  it('w demo nie ma przycisku Profil', () => {
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Profil' })).not.toBeInTheDocument();
   });
 });
 

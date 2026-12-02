@@ -112,10 +112,6 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
           <span className="topbar__account-name">{displayName}</span>
         </button>
       ) : (
-        <>
-        <button type="button" className="topbar__cell topbar__user topbar__account" aria-label="Profil" title="Profil jest dostępny po zalogowaniu" disabled>
-          Profil
-        </button>
         <label className="topbar__cell topbar__user">
           <span className="visually-hidden">Użytkownik</span>
           <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
@@ -124,7 +120,6 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             ))}
           </select>
         </label>
-        </>
       )}
       {isAdmin && view === 'explore' && !building && (
         isMobile

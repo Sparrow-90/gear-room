@@ -25,7 +25,8 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const [nameBusy, setNameBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(serverKey);
   const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [nameErr, setNameErr] = useState<string | null>(null);
+  const [avatarErr, setAvatarErr] = useState<string | null>(null);
 
   // Avatar saves are serialised: while one is in flight a new pick only moves `wanted`, and the loop sends the
   // latest one afterwards, so the last click wins and the tile never flips back.
@@ -37,20 +38,28 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
+  // An external change (another tab, a reload) shows up when nothing of ours is pending.
+  useEffect(() => {
+    if (flying.current || wanted.current !== sent.current) return;
+    wanted.current = sent.current = serverKey;
+    setSelected(serverKey);
+  }, [serverKey]);
 
   const pick = async (key: string | null) => {
     setSelected(key);
     wanted.current = key;
     setStatus(null);
-    setError(null);
+    setAvatarErr(null);
     if (flying.current) return;
     flying.current = true;
     let ok = true;
     try {
-      while (ok && wanted.current !== sent.current) {
+      while (wanted.current !== sent.current) {
         const target = wanted.current;
         ok = await store().setAvatar(target);
         if (ok) sent.current = target;
+        // A failed save does not drop a newer queued pick: the loop goes on to send it; only a failed final pick stops.
+        else if (wanted.current === target) break;
       }
     } finally {
       flying.current = false;
@@ -62,7 +71,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
       const back = isAvatarKey(current) ? current : null;
       wanted.current = sent.current = back;
       setSelected(back);
-      setError(errorMessage[store().lastError ?? 'NETWORK']);
+      setAvatarErr(errorMessage[store().lastError ?? 'NETWORK']);
     }
   };
 
@@ -71,12 +80,12 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     if (nameBusy) return;
     setNameBusy(true);
     setStatus(null);
-    setError(null);
+    setNameErr(null);
     const ok = await store().updateProfile(name);
     if (!alive.current) return;
     setNameBusy(false);
     if (ok) setStatus('Zapisano.');
-    else setError(nameError(store().lastError));
+    else setNameErr(nameError(store().lastError));
   };
 
   return (
@@ -117,7 +126,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
             </div>
           </fieldset>
           <p role="status" className="profile-dialog__status">{status}</p>
-          {error && <p key={error} role="alert" className="action-dialog__error">{error}</p>}
+          {(nameErr ?? avatarErr) && <p key={nameErr ?? avatarErr} role="alert" className="action-dialog__error">{nameErr ?? avatarErr}</p>}
           <div className="action-dialog__actions">
             <button type="button" className="btn" onClick={onClose}>Zamknij</button>
           </div>
