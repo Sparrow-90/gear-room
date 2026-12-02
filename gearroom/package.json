@@ -15,7 +15,8 @@
     "db:test": "supabase test db",
     "e2e:auth": "node e2e/auth.e2e.mjs",
     "e2e:data": "node e2e/data.e2e.mjs",
-    "e2e:team": "node e2e/team.e2e.mjs"
+    "e2e:team": "node e2e/team.e2e.mjs",
+    "e2e:profile": "node e2e/profile.e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
