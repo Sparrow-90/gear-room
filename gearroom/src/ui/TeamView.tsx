@@ -6,6 +6,7 @@ import { errorMessage, teamOf, useGearStore, type StoreError, type TeamMember } 
 import { Avatar } from './Avatar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { copyText } from './copyText';
+import { MemberGear } from './MemberGear';
 import './shared.css';
 import './TeamView.css';
 
@@ -13,8 +14,6 @@ const ROLE_LABEL: Record<Role, string> = { admin: 'admin', member: 'członek' };
 const MANUAL_COPY = 'Zaznaczono — skopiuj ręcznie (Ctrl/Cmd+C).';
 const REMOVE = 'Usuń z zespołu';
 
-/** `dd.mm` in the viewer's time zone. */
-const dayMonth = (iso: string) => new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
 /** `dd.mm.rrrr` in the viewer's time zone. */
 const fullDate = (iso: string) =>
   new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -154,12 +153,6 @@ function MemberRow({ member, isAdmin, busy, error, onRole, onRemove }: {
 }) {
   const { user, loans } = member;
   const nameId = useId();
-  const showAsset = (assetId: string) => {
-    const s = useGearStore.getState();
-    s.focusAsset(assetId);
-    s.setView('explore');
-  };
-
   return (
     <li className="team-member" aria-labelledby={nameId}>
       <div className="team-member__who">
@@ -184,19 +177,7 @@ function MemberRow({ member, isAdmin, busy, error, onRole, onRemove }: {
         )}
       </div>
       <div className="team-member__gear">
-        {loans.length ? (
-          <ul className="team-member__loans">
-            {loans.map((l) => (
-              <li key={l.assetId}>
-                <button type="button" className="team-member__loan" onClick={() => showAsset(l.assetId)}>
-                  {`${l.name} · ${l.assetCode} · od ${dayMonth(l.since)}`}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span className="team__muted">—</span>
-        )}
+        <MemberGear userId={user.id} loans={loans} />
       </div>
       {isAdmin && (
         <div className="team-member__actions">

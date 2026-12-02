@@ -148,7 +148,11 @@ await scenario('1 Piotrek checks out FX3, Albert (member) sees it in ZESPÓŁ wi
   if (await albert.getByRole('button', { name: 'Usuń z zespołu' }).count()) throw new Error('member sees removal buttons')
   if (await albert.locator('li.team-member select').count()) throw new Error('member sees role selects')
   await shots(albert, 'team-member')
-  await member(albert, 'Piotrek').getByRole('button', { name: /Sony FX3/ }).click()
+  await member(albert, 'Piotrek').getByText('Pobrany sprzęt (1)').waitFor()
+  // Loan history of a person with an open loan.
+  await member(albert, 'Piotrek').getByRole('button', { name: 'Historia pobrań' }).click()
+  await member(albert, 'Piotrek').getByText(/^Sony FX3 · GR-0001 · od \d{2}\.\d{2}\.\d{4} \(w użyciu\)$/).waitFor({ timeout: 10000 })
+  await member(albert, 'Piotrek').getByRole('button', { name: /Sony FX3 · GR-0001 · od \d{2}\.\d{2}$/ }).click()
   await card(albert, 'GR-0001').waitFor({ timeout: 10000 })
 })
 
@@ -227,8 +231,22 @@ await scenario('4 removal blocked by FX3 loan, allowed after return; Piotrek lan
   // After the return Piotrek's gear list is empty.
   await mateusz.reload()
   await goTeam(mateusz)
-  await member(mateusz, 'Piotrek').locator('.team-member__gear').filter({ hasText: '—' }).waitFor({ timeout: 10000 })
+  await member(mateusz, 'Piotrek').locator('.team-member__gear').filter({ hasText: 'Brak pobranego sprzętu' }).waitFor({ timeout: 10000 })
   if (await member(mateusz, 'Piotrek').locator('.team-member__loan').count()) throw new Error('returned gear still listed')
+
+  // Albert (member) sees the finished loan in Piotrek's history, no longer "(w użyciu)".
+  await albert.reload()
+  await goTeam(albert)
+  await member(albert, 'Piotrek').getByRole('button', { name: 'Historia pobrań' }).click()
+  const finished = /^Sony FX3 · GR-0001 · \d{2}\.\d{2}\.\d{4} → \d{2}\.\d{2}\.\d{4}$/
+  await member(albert, 'Piotrek').getByText(finished).waitFor({ timeout: 10000 })
+  if (await member(albert, 'Piotrek').getByText('(w użyciu)').count()) throw new Error('returned loan still "w użyciu"')
+  await assertNoHorizontalOverflow(albert, 'history 1440')
+  await shots(albert, 'team-history')
+  await albert.setViewportSize({ width: 375, height: 812 })
+  await albert.waitForTimeout(300)
+  await assertNoHorizontalOverflow(albert, 'history 375')
+  await albert.setViewportSize({ width: 1440, height: 900 })
 
   await member(mateusz, 'Piotrek').getByRole('button', { name: 'Usuń z zespołu' }).click()
   await dialog(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()

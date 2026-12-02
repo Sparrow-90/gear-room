@@ -32,6 +32,18 @@
 .team-member__role-text { font-weight: 700; }
 .team-member__role .team__select select { width: 100%; }
 .team-member__gear { min-width: 0; }
+.member-gear { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.member-gear__caption { margin: 0; font-weight: 700; }
+.member-gear__toggle { font: inherit; color: var(--ink); background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.member-gear__toggle::before { content: '▸ '; text-decoration: none; display: inline-block; }
+.member-gear__toggle[aria-expanded='true']::before { content: '▾ '; }
+.member-gear__toggle:hover { background: var(--accent); color: var(--accent-ink); }
+.member-gear__toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.member-gear__history { align-self: stretch; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.member-gear__history:empty { display: none; }
+.member-gear__history p { margin: 0; }
+.member-gear__entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.member-gear__error { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .team-member__loans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .team-member__loan { font: inherit; color: var(--ink); background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; white-space: normal; overflow-wrap: anywhere; }
 .team-member__loan:hover { background: var(--accent); color: var(--accent-ink); }

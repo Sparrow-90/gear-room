@@ -68,7 +68,9 @@ describe('TeamView — członek', () => {
     expect(within(pio).getByText(PIO.email!)).toBeInTheDocument();
     expect(within(pio).getByText('członek')).toBeInTheDocument();
     expect(within(pio).getByRole('button', { name: 'Sony FX3 · GR-0001 · od 01.12' })).toBeInTheDocument();
-    expect(within(memberRow(MAT.name)).getByText('—')).toBeInTheDocument();
+    expect(within(pio).getByText('Pobrany sprzęt (1)')).toBeInTheDocument();
+    expect(within(memberRow(MAT.name)).getByText('Brak pobranego sprzętu')).toBeInTheDocument();
+    expect(within(pio).getByRole('button', { name: 'Historia pobrań' })).toHaveAttribute('aria-expanded', 'false');
     expect(within(memberRow(MAT.name)).getByText('admin')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'ZAPROSZENIA' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'LINK DO DOŁĄCZENIA' })).not.toBeInTheDocument();
