@@ -5,10 +5,16 @@ const h = vi.hoisted(() => {
   const state = { tables: {} as Record<string, { data: unknown; error: unknown }>, calls: [] as unknown[][] }
   const from = vi.fn((table: string) => {
     const b: Record<string, unknown> = {}
-    const result = () => state.tables[table] ?? { data: [], error: null }
+    let range: [number, number] | null = null
+    const result = () => {
+      const r = state.tables[table] ?? { data: [], error: null }
+      return range && Array.isArray(r.data) ? { ...r, data: r.data.slice(range[0], range[1] + 1) } : r
+    }
     b.select = vi.fn(() => b)
     b.eq = vi.fn((...a: unknown[]) => { state.calls.push([table, 'eq', ...a]); return b })
     b.order = vi.fn((...a: unknown[]) => { state.calls.push([table, 'order', ...a]); return b })
+    b.is = vi.fn((...a: unknown[]) => { state.calls.push([table, 'is', ...a]); return b })
+    b.range = vi.fn((from: number, to: number) => { state.calls.push([table, 'range', from, to]); range = [from, to]; return b })
     b.limit = vi.fn((...a: unknown[]) => { state.calls.push([table, 'limit', ...a]); return b })
     b.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(result()).then(res, rej)
     return b
@@ -52,11 +58,26 @@ describe('loadWorkspace', () => {
     expect(r.state.events.map((e) => e.id)).toEqual(['e1', 'e2'])
     expect(r.state.layoutVersion).toBe(1)
   })
-  it('filters by workspace_id and limits events to the latest 500', async () => {
+  it('filters every table by workspace_id and limits events to the latest 500', async () => {
     await loadWorkspace(W)
-    expect(h.state.calls).toContainEqual(['assets', 'eq', 'workspace_id', W])
+    for (const t of ['rooms', 'fixtures', 'slots', 'assets', 'loans', 'issues', 'activity_events', 'memberships'])
+      expect(h.state.calls).toContainEqual([t, 'eq', 'workspace_id', W])
     expect(h.state.calls).toContainEqual(['activity_events', 'order', 'occurred_at', { ascending: false }])
+    expect(h.state.calls).toContainEqual(['activity_events', 'order', 'id', { ascending: false }])
     expect(h.state.calls).toContainEqual(['activity_events', 'limit', 500])
+  })
+  it('loads only active loans and open issues', async () => {
+    await loadWorkspace(W)
+    expect(h.state.calls).toContainEqual(['loans', 'is', 'returned_at', null])
+    expect(h.state.calls).toContainEqual(['issues', 'eq', 'status', 'OPEN'])
+  })
+  it('pages fixtures, slots, assets and members past 1000 rows', async () => {
+    h.state.tables.assets = ok(Array.from({ length: 2300 }, (_, i) => ({ ...asset(1), id: `a${i}`, asset_code: `GR-${String(i).padStart(5, '0')}` })))
+    const r = await loadWorkspace(W)
+    expect(r.ok && r.state.assets.length).toBe(2300)
+    expect(h.state.calls).toContainEqual(['assets', 'range', 2000, 2999])
+    expect(h.state.calls).toContainEqual(['assets', 'order', 'id', { ascending: true }])
+    for (const t of ['fixtures', 'slots', 'memberships']) expect(h.state.calls).toContainEqual([t, 'range', 0, 999])
   })
   it('returns NETWORK when one query errors', async () => {
     h.state.tables.loans = { data: null, error: { message: 'boom' } }

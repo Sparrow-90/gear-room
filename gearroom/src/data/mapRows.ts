@@ -70,7 +70,7 @@ export function mapWorkspace(rows: WorkspaceRows): GearState {
       id: r.id, assetId: orUndef(r.asset_id), actorId: r.actor_id, action: r.action as ActivityEvent['action'],
       occurredAt: r.occurred_at, operationId: r.operation_id, payload: orUndef(r.payload),
     }))
-    .sort((a, b) => byString(a.occurredAt, b.occurredAt))
+    .sort((a, b) => byString(a.occurredAt, b.occurredAt) || byString(a.id, b.id))
   const users: User[] = rows.members.map((m) => ({
     id: m.user_id, name: m.profiles?.display_name ?? '', role: m.role as Role,
   }))
