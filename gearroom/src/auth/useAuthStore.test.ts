@@ -227,6 +227,30 @@ describe('actions', () => {
     expect(h.client.auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(location.origin)
   })
 
+  it('signed-out startup keeps a stored join token and signUp carries it', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'abc', savedAt: Date.now() }))
+    h.state.session = null
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState().phase).toBe('signedOut')
+    expect(localStorage.getItem('gearroom-join-token')).not.toBeNull()
+    h.client.auth.signUp.mockResolvedValue({ data: {}, error: null })
+    await useAuthStore.getState().signUp('a@b.pl', 'password1', 'Ala')
+    expect(h.client.auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(`${location.origin}/?join=abc`)
+  })
+
+  it('SIGNED_OUT event with a previous session clears the token, without one keeps it', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'abc', savedAt: Date.now() }))
+    h.state.session = null
+    await useAuthStore.getState().init()
+    h.state.authCb?.('SIGNED_OUT', null)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(localStorage.getItem('gearroom-join-token')).not.toBeNull()
+    useAuthStore.setState({ session: session as never })
+    h.state.authCb?.('SIGNED_OUT', null)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
+  })
+
   it('signOut clears the stored join token', async () => {
     localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'x', savedAt: Date.now() }))
     await useAuthStore.getState().signOut()

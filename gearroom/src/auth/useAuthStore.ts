@@ -66,7 +66,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     if (!supabase) return
     const seq = ++loadSeq
     if (!session) {
-      clearLocal()
+      // Initial no-session startup must keep a freshly captured ?join= token; only a lost session wipes it.
+      clearLocal(get().session !== null)
       return
     }
     const prev = get().session
@@ -105,9 +106,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   }
 
   /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
-  function clearLocal(): void {
+  function clearLocal(wipeJoinToken: boolean): void {
     loadSeq++
-    clearJoinToken() // an invitation must not leak to the next account on a shared device
+    // An invitation must not leak to the next account on a shared device.
+    if (wipeJoinToken) clearJoinToken()
     useGearStore.getState().exitBuild()
     set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
   }
@@ -154,7 +156,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         } else if (event === 'TOKEN_REFRESHED') {
           if (session) set({ session })
         } else if (event === 'SIGNED_OUT') {
-          setTimeout(() => clearLocal(), 0)
+          setTimeout(() => clearLocal(get().session !== null), 0)
         }
       })
       unsubscribeAuth = () => sub.subscription.unsubscribe()
@@ -222,7 +224,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     async signOut() {
       const result = await run(() => supabase!.auth.signOut({ scope: 'local' }))
       // Always clear local state, also if the server call failed.
-      clearLocal()
+      clearLocal(true)
       return result
     },
 
