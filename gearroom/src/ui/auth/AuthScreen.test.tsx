@@ -109,4 +109,40 @@ describe('AuthScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Ustaw hasło' }))
     expect(updatePassword).toHaveBeenCalledWith('shortlonger1')
   })
+
+  it('fokusuje pierwsze pole po otwarciu i po zmianie trybu', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen />)
+    expect(screen.getByLabelText('E-mail')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }))
+    expect(screen.getByLabelText('Imię')).toHaveFocus()
+  })
+
+  it('newPassword fokusuje pole hasła', () => {
+    render(<AuthScreen initialMode="newPassword" />)
+    expect(screen.getByLabelText('Hasło')).toHaveFocus()
+  })
+
+  it('po błędzie fokusuje komunikat', async () => {
+    signIn.mockResolvedValue({ ok: false, message: 'Nieprawidłowy e-mail lub hasło.' })
+    const user = userEvent.setup()
+    render(<AuthScreen />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(await screen.findByRole('alert')).toHaveFocus()
+  })
+
+  it('ekran SPRAWDŹ SKRZYNKĘ fokusuje nagłówek', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen initialMode="reset" />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.click(screen.getByRole('button', { name: 'Wyślij link' }))
+    expect(await screen.findByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' })).toHaveFocus()
+  })
+
+  it('pokazuje znak firmowy', () => {
+    render(<AuthScreen />)
+    expect(screen.getByText('gearroom')).toBeInTheDocument()
+  })
 })

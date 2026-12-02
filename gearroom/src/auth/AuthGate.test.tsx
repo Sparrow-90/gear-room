@@ -56,6 +56,7 @@ describe('AuthGate', () => {
     const user = userEvent.setup()
     renderAt('error', { error: 'Brak połączenia z serwerem. Spróbuj ponownie.' })
     expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.')
+    expect(screen.getByRole('alert')).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
     expect(refreshMembership).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Wyloguj' }))

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuthStore, type ActionResult } from '../../auth/useAuthStore'
 import '../shared.css'
 import './AuthScreen.css'
@@ -20,6 +20,10 @@ const SUBMIT: Record<AuthMode, string> = {
 const SHORT_PASSWORD = 'Hasło musi mieć co najmniej 8 znaków.'
 const MIN_PASSWORD = 8
 
+export function AuthBrand() {
+  return <div className="auth-brand">gearroom<span className="auth-brand__dot">.</span></div>
+}
+
 export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [name, setName] = useState('')
@@ -28,7 +32,22 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<{ email: string; kind: 'register' | 'reset' } | null>(null)
-  const { signIn, signUp, requestPasswordReset, updatePassword } = useAuthStore()
+  const signIn = useAuthStore((s) => s.signIn)
+  const signUp = useAuthStore((s) => s.signUp)
+  const requestPasswordReset = useAuthStore((s) => s.requestPasswordReset)
+  const updatePassword = useAuthStore((s) => s.updatePassword)
+  const formRef = useRef<HTMLFormElement>(null)
+  const sentHeading = useRef<HTMLHeadingElement>(null)
+  const errorRef = useRef<HTMLParagraphElement>(null)
+
+  // A newly opened screen or mode starts at its first field (or, once the mail is sent, at the heading).
+  useEffect(() => {
+    if (sentTo) sentHeading.current?.focus()
+    else formRef.current?.querySelector('input')?.focus()
+  }, [mode, sentTo])
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
 
   const goto = (next: AuthMode) => {
     setMode(next)
@@ -66,8 +85,9 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
   if (sentTo) {
     return (
       <div className="auth-screen">
+        <AuthBrand />
         <div className="auth-card">
-          <h1 className="auth-card__title">SPRAWDŹ SKRZYNKĘ</h1>
+          <h1 className="auth-card__title" ref={sentHeading} tabIndex={-1}>SPRAWDŹ SKRZYNKĘ</h1>
           <div className="auth-card__body">
             <p>Wysłaliśmy wiadomość na adres <strong>{sentTo.email}</strong>.</p>
             <p>
@@ -86,7 +106,8 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
 
   return (
     <div className="auth-screen">
-      <form className="auth-card" onSubmit={submit} noValidate={false}>
+      <AuthBrand />
+      <form className="auth-card" ref={formRef} onSubmit={submit}>
         <h1 className="auth-card__title">{TITLES[mode]}</h1>
         <div className="auth-card__body">
           {mode === 'register' && (
@@ -113,7 +134,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
               />
             </label>
           )}
-          {error && <p className="auth-card__error" role="alert">{error}</p>}
+          {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error}</p>}
           <button type="submit" className="btn btn--primary" disabled={busy}>{SUBMIT[mode]}</button>
           <div className="auth-card__links">
             {mode === 'login' && (
