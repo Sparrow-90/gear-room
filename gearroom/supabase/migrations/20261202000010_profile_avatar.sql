@@ -16,7 +16,7 @@ end $$;
 
 create function public.update_profile(p_display_name text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_name text := btrim(coalesce(p_display_name, ''));
+declare v_name text := regexp_replace(coalesce(p_display_name, ''), '^\s+|\s+$', '', 'g');
 begin
   if v_name = '' then return jsonb_build_object('ok', false, 'error', 'EMPTY_NAME'); end if;
   if char_length(v_name) > 60 then return jsonb_build_object('ok', false, 'error', 'INVALID_INPUT'); end if;
