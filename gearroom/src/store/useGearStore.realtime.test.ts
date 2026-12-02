@@ -64,7 +64,8 @@ function deferred<T>() {
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
 const channel = () => h.all.at(-1)!;
-const emit = (table = 'assets', ch = channel()) => ch.bindings.find((b) => b.table === table)!.cb({});
+/** A signal (the table argument only labels the change the test simulates: every change arrives as a signal). */
+const emit = (_change = 'assets', ch = channel()) => ch.bindings[0].cb({});
 const status = (s: string, ch = channel()) => ch.status!(s);
 
 /** Online and subscribed (the first SUBSCRIBED reload already flushed); mocks cleared. */

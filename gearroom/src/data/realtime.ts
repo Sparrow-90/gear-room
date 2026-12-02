@@ -1,17 +1,18 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../auth/supabaseClient'
 
-/** Tables with `workspace_id`: subscribed with a `workspace_id=eq.{id}` filter (DELETE events included). */
-export const WORKSPACE_TABLES = [
-  'assets', 'loans', 'issues', 'fixtures', 'slots', 'rooms', 'activity_events', 'memberships', 'invitations', 'invite_links',
-] as const
-/** No `workspace_id`: subscribed without a filter; RLS limits INSERT/UPDATE to rows the user can see. */
-export const GLOBAL_TABLES = ['profiles', 'workspaces'] as const
+/**
+ * The only published table (migration 20261202000012): one row per workspace, bumped by triggers on every change to
+ * the workspace's data. Its rows carry no data and RLS hides other workspaces' rows, so no event (DELETEs included,
+ * which Realtime does not check against RLS) can carry another organisation's data. The client never deletes signals.
+ */
+export const SIGNAL_TABLE = 'realtime_signals'
+const SIGNAL_EVENTS = ['INSERT', 'UPDATE'] as const
 
 export type ChannelStatus = 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED'
 
 export interface WorkspaceHandlers {
-  /** Something changed in `table`. Only a signal: the payload is never read (a DELETE carries just the key). */
+  /** Something changed in the workspace (`table` is the signal table). Only a signal: the payload is never read. */
   onChange(table: string): void
   onStatus(status: ChannelStatus): void
 }
@@ -38,14 +39,9 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
     await Promise.all(stale.map((c) => db.removeChannel(c)))
     if (closed) return
     let ch = db.channel(topic)
-    for (const table of WORKSPACE_TABLES) {
-      ch = ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `workspace_id=eq.${workspaceId}` }, () => {
-        if (!closed) handlers.onChange(table)
-      })
-    }
-    for (const table of GLOBAL_TABLES) {
-      ch = ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-        if (!closed) handlers.onChange(table)
+    for (const event of SIGNAL_EVENTS) {
+      ch = ch.on('postgres_changes', { event, schema: 'public', table: SIGNAL_TABLE, filter: `workspace_id=eq.${workspaceId}` }, () => {
+        if (!closed) handlers.onChange(SIGNAL_TABLE)
       })
     }
     channel = ch.subscribe((status) => {

@@ -41,20 +41,16 @@ beforeEach(() => {
 })
 
 describe('subscribeWorkspace', () => {
-  it('tworzy jeden kanał workspace:{id}: 10 tabel z filtrem workspace_id i profiles/workspaces bez filtra, zdarzenia *', async () => {
+  it('tworzy jeden kanał workspace:{id} z jedną subskrypcją realtime_signals (INSERT i UPDATE, filtr workspace_id)', async () => {
     subscribeWorkspace(WS, { onChange: vi.fn(), onStatus: vi.fn() })
     await flush()
     expect(h.client.channel).toHaveBeenCalledTimes(1)
     expect(h.client.channel).toHaveBeenCalledWith(`workspace:${WS}`)
     const ch = h.open[0]
-    expect(ch.bindings).toHaveLength(12)
-    expect(ch.bindings.every((b) => b.type === 'postgres_changes' && b.filter.event === '*' && b.filter.schema === 'public')).toBe(true)
-    const filtered = ch.bindings.filter((b) => b.filter.filter)
-    expect(filtered.map((b) => b.filter.table).sort()).toEqual([
-      'activity_events', 'assets', 'fixtures', 'invitations', 'invite_links', 'issues', 'loans', 'memberships', 'rooms', 'slots',
+    expect(ch.bindings.map((b) => [b.type, b.filter])).toEqual([
+      ['postgres_changes', { event: 'INSERT', schema: 'public', table: 'realtime_signals', filter: `workspace_id=eq.${WS}` }],
+      ['postgres_changes', { event: 'UPDATE', schema: 'public', table: 'realtime_signals', filter: `workspace_id=eq.${WS}` }],
     ])
-    expect(filtered.every((b) => b.filter.filter === `workspace_id=eq.${WS}`)).toBe(true)
-    expect(ch.bindings.filter((b) => !b.filter.filter).map((b) => b.filter.table).sort()).toEqual(['profiles', 'workspaces'])
   })
 
   it('zdarzenie przekazuje tylko nazwę tabeli (zawartość wiersza nie jest czytana)', async () => {
@@ -62,8 +58,8 @@ describe('subscribeWorkspace', () => {
     subscribeWorkspace(WS, { onChange, onStatus: vi.fn() })
     await flush()
     const payload = new Proxy({}, { get: () => { throw new Error('payload read') } })
-    h.open[0].bindings.find((b) => b.filter.table === 'slots')!.cb(payload)
-    expect(onChange).toHaveBeenCalledWith('slots')
+    h.open[0].bindings[1].cb(payload)
+    expect(onChange).toHaveBeenCalledWith('realtime_signals')
   })
 
   it('przekazuje statusy kanału', async () => {
