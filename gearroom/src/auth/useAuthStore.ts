@@ -1,0 +1,239 @@
+import type { Session } from '@supabase/supabase-js'
+import { create } from 'zustand'
+import { useGearStore } from '../store/useGearStore'
+import { authErrorMessage } from './errors'
+import { clearJoinToken, readJoinToken } from './joinToken'
+import { isDemoMode, supabase } from './supabaseClient'
+
+export type AuthPhase = 'demo' | 'loading' | 'signedOut' | 'recovery' | 'onboarding' | 'member' | 'error'
+
+export interface Membership {
+  workspaceId: string
+  workspaceName: string
+  role: 'admin' | 'member'
+}
+
+export interface Profile {
+  id: string
+  email: string
+  displayName: string
+}
+
+export type ActionResult = { ok: true } | { ok: false; message: string }
+
+interface AuthState {
+  phase: AuthPhase
+  session: Session | null
+  profile: Profile | null
+  membership: Membership | null
+  error: string | null
+  init(): Promise<void>
+  refreshMembership(): Promise<void>
+  signIn(email: string, password: string): Promise<ActionResult>
+  signUp(email: string, password: string, name: string): Promise<ActionResult>
+  requestPasswordReset(email: string): Promise<ActionResult>
+  updatePassword(password: string): Promise<ActionResult>
+  signOut(): Promise<ActionResult>
+  /** Test-only helper: unsubscribes and returns to the initial state. */
+  reset(): void
+}
+
+// Demo mode never loads anything, so it must not flash the loading screen.
+const initialState = () => ({
+  phase: (isDemoMode() ? 'demo' : 'loading') as AuthPhase,
+  session: null,
+  profile: null,
+  membership: null,
+  error: null,
+})
+
+const OK: ActionResult = { ok: true }
+const fail = (err: unknown): ActionResult => ({ ok: false, message: authErrorMessage(err) })
+
+function profileOf(session: Session): Profile {
+  const { id, email = '', user_metadata } = session.user
+  const name = typeof user_metadata?.name === 'string' ? user_metadata.name : ''
+  return { id, email, displayName: name || email.split('@')[0] }
+}
+
+let subscribed = false
+let unsubscribeAuth: (() => void) | null = null
+let loadSeq = 0
+
+export const useAuthStore = create<AuthState>()((set, get) => {
+  /** Reads the membership for the given session and settles `phase`. */
+  async function settle(session: Session | null): Promise<void> {
+    if (!supabase) return
+    const seq = ++loadSeq
+    if (!session) {
+      // Initial no-session startup must keep a freshly captured ?join= token; only a lost session wipes it.
+      clearLocal(get().session !== null)
+      return
+    }
+    const prev = get().session
+    if (prev && prev.user.id !== session.user.id) {
+      // Another user took over (e.g. sign-in in another tab): drop everything of the previous one.
+      useGearStore.getState().exitBuild()
+      set({ session, profile: profileOf(session), membership: null, error: null, phase: 'loading' })
+    } else {
+      set({ session, profile: profileOf(session) })
+    }
+    const { data, error } = await supabase
+      .from('memberships')
+      .select('role, workspace_id, workspaces(name)')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+    if (seq !== loadSeq || get().phase === 'recovery') return
+    if (error) {
+      set({ phase: 'error', membership: null, error: authErrorMessage(error) })
+      return
+    }
+    if (!data) {
+      set({ phase: 'onboarding', membership: null, error: null })
+      return
+    }
+    const row = data as unknown as {
+      role: 'admin' | 'member'
+      workspace_id: string
+      workspaces: { name: string } | { name: string }[] | null
+    }
+    const ws = Array.isArray(row.workspaces) ? row.workspaces[0] : row.workspaces
+    set({
+      phase: 'member',
+      error: null,
+      membership: { workspaceId: row.workspace_id, workspaceName: ws?.name ?? '', role: row.role },
+    })
+  }
+
+  /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
+  function clearLocal(wipeJoinToken: boolean): void {
+    loadSeq++
+    // An invitation must not leak to the next account on a shared device.
+    if (wipeJoinToken) clearJoinToken()
+    useGearStore.getState().exitBuild()
+    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
+  }
+
+  function settleSafe(session: Session | null): void {
+    settle(session).catch((e) => set({ phase: 'error', error: authErrorMessage(e) }))
+  }
+
+  async function run(fn: () => Promise<{ error: unknown }>): Promise<ActionResult> {
+    if (!supabase) return fail(null)
+    try {
+      const { error } = await fn()
+      return error ? fail(error) : OK
+    } catch (e) {
+      return fail(e)
+    }
+  }
+
+  return {
+    ...initialState(),
+
+    async init() {
+      if (isDemoMode() || !supabase) {
+        set({ phase: 'demo' })
+        return
+      }
+      if (subscribed) return
+      subscribed = true
+      set({ phase: 'loading' })
+      const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+        // Never await supabase calls inside this callback (auth lock): defer.
+        if (event === 'PASSWORD_RECOVERY') {
+          loadSeq++
+          set({ phase: 'recovery', session, profile: session ? profileOf(session) : null })
+        } else if (event === 'SIGNED_IN') {
+          const { phase, session: current } = get()
+          if (phase === 'recovery') return
+          // Refocus / token recovery re-emits SIGNED_IN for the same user: nothing to reload.
+          if (current && session && current.user.id === session.user.id && (phase === 'member' || phase === 'onboarding')) {
+            set({ session })
+            return
+          }
+          setTimeout(() => settleSafe(session), 0)
+        } else if (event === 'TOKEN_REFRESHED') {
+          if (session) set({ session })
+        } else if (event === 'SIGNED_OUT') {
+          setTimeout(() => clearLocal(get().session !== null), 0)
+        }
+      })
+      unsubscribeAuth = () => sub.subscription.unsubscribe()
+      try {
+        const { data, error } = await supabase.auth.getSession()
+        if (error) throw error
+        if (get().phase === 'recovery') return
+        await settle(data.session)
+      } catch (e) {
+        set({ phase: 'error', error: authErrorMessage(e) })
+      }
+    },
+
+    async refreshMembership() {
+      if (get().phase === 'recovery') return
+      set({ phase: 'loading', error: null })
+      try {
+        let session = get().session
+        if (!session && supabase) {
+          const { data, error } = await supabase.auth.getSession()
+          if (error) throw error
+          session = data.session
+        }
+        await settle(session)
+      } catch (e) {
+        set({ phase: 'error', error: authErrorMessage(e) })
+      }
+    },
+
+    signIn: (email, password) =>
+      run(() => supabase!.auth.signInWithPassword({ email, password })),
+
+    signUp: (email, password, name) => {
+      // The confirmation link may open in another tab: carry the invitation token along.
+      const token = readJoinToken()
+      const emailRedirectTo = token
+        ? `${window.location.origin}/?join=${encodeURIComponent(token)}`
+        : window.location.origin
+      return run(() =>
+        supabase!.auth.signUp({
+          email,
+          password,
+          options: { data: { name }, emailRedirectTo },
+        }),
+      )
+    },
+
+    requestPasswordReset: (email) =>
+      run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })),
+
+    async updatePassword(password) {
+      const result = await run(() => supabase!.auth.updateUser({ password }))
+      if (result.ok) {
+        const session = get().session
+        set({ phase: 'loading' })
+        try {
+          await settle(session)
+        } catch (e) {
+          set({ phase: 'error', error: authErrorMessage(e) })
+        }
+      }
+      return result
+    },
+
+    async signOut() {
+      const result = await run(() => supabase!.auth.signOut({ scope: 'local' }))
+      // Always clear local state, also if the server call failed.
+      clearLocal(true)
+      return result
+    },
+
+    reset() {
+      loadSeq++
+      unsubscribeAuth?.()
+      unsubscribeAuth = null
+      subscribed = false
+      set({ ...initialState() })
+    },
+  }
+})

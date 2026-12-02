@@ -90,3 +90,4 @@
   .app-shell[data-sheet-open='true'] .list-view,
   .app-shell[data-sheet-open='true'] .activity { padding-bottom: 88px; }
 }
+.topbar__account { text-transform: none; letter-spacing: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

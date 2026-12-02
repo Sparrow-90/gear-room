@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
 import { TopBar } from './TopBar';
 
@@ -55,5 +56,53 @@ describe('TopBar — tryb budowy', () => {
     render(<TopBar />);
     expect(screen.queryByRole('button', BUILD)).not.toBeInTheDocument();
     expect(screen.getByText(MOBILE_NOTE)).toBeInTheDocument();
+  });
+});
+
+describe('TopBar — tryb z kontem', () => {
+  beforeEach(() => {
+    stubMatchMedia(false);
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+  });
+  afterEach(() => useAuthStore.getState().reset());
+
+  it('pokazuje imię i Wyloguj zamiast selecta i RESET DEMO', () => {
+    render(<TopBar />);
+    expect(screen.getByText('Ala')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /reset demo/i })).not.toBeInTheDocument();
+  });
+
+  it('Wyloguj z aktywnym trybem budowy usuwa draft i wraca do logowania', async () => {
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    expect(useGearStore.getState().build).not.toBeNull();
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(useGearStore.getState().build).toBeNull();
+    expect(useAuthStore.getState().phase).toBe('signedOut');
+  });
+
+  it('Wyloguj z niezapisanym draftem pyta o odrzucenie zmian', async () => {
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, dirty: true } }));
+    const confirmDiscard = vi.fn();
+    const user = userEvent.setup();
+    render(<TopBar confirmDiscard={confirmDiscard} />);
+    await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().phase).toBe('member');
   });
 });

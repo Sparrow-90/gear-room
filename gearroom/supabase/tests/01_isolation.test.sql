@@ -69,21 +69,25 @@ select is((select count(*)::int from slots), 3, 'Bartek: 3 slots');
 select tests.logout();
 
 -- invitations / invite_links visible only to the admin of the workspace
+-- Robust to pre-existing data (e.g. after the E2E): drop any active link so ours can be inserted,
+-- and scope the counts to the rows this test creates.
+update public.invite_links set revoked_at = now()
+  where workspace_id = '11111111-1111-1111-1111-111111111111' and revoked_at is null;
 insert into public.invitations (workspace_id, email, role, invited_by)
   values ('11111111-1111-1111-1111-111111111111', 'x@x.test', 'member', tests.uid('mateusz@studio-a.test'));
 insert into public.invite_links (workspace_id, token, created_by)
   values ('11111111-1111-1111-1111-111111111111', 'tok-1', tests.uid('mateusz@studio-a.test'));
 select tests.login_as('mateusz@studio-a.test');
-select is((select count(*)::int from invitations), 1, 'admin A sees invitation');
-select is((select count(*)::int from invite_links), 1, 'admin A sees invite link');
+select is((select count(*)::int from invitations where email = 'x@x.test'), 1, 'admin A sees invitation');
+select is((select count(*)::int from invite_links where token = 'tok-1'), 1, 'admin A sees invite link');
 select tests.logout();
 select tests.login_as('piotrek@studio-a.test');
-select is((select count(*)::int from invitations), 0, 'member A does not see invitations');
-select is((select count(*)::int from invite_links), 0, 'member A does not see invite links');
+select is((select count(*)::int from invitations where email = 'x@x.test'), 0, 'member A does not see invitations');
+select is((select count(*)::int from invite_links where token = 'tok-1'), 0, 'member A does not see invite links');
 select tests.logout();
 select tests.login_as('ania@studio-b.test');
-select is((select count(*)::int from invitations), 0, 'admin B does not see A invitations');
-select is((select count(*)::int from invite_links), 0, 'admin B does not see A invite links');
+select is((select count(*)::int from invitations where email = 'x@x.test'), 0, 'admin B does not see A invitations');
+select is((select count(*)::int from invite_links where token = 'tok-1'), 0, 'admin B does not see A invite links');
 select tests.logout();
 
 -- Zosia: no organisation

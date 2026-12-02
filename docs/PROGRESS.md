@@ -70,6 +70,17 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - `create_invite_link` blokuje workspace, więc dwóch adminów naraz nie dostanie błędu bazy. Starszy link zostaje unieważniony.
 - 517 testów pgTAP (`npm run db:test`, 7 plików). `npm test`: 331 testów bez zmian.
 
+## Etap 3b — konta i onboarding (gałąź `feat/stage3b-auth`)
+- **Uruchomienie z kontem:** `cd gearroom && npm run db:start`, potem `cp .env.example .env.local` (wartości dla lokalnego stacku), `npm run dev`. Logowanie, rejestracja, reset hasła, onboarding (zaproszenie, kod/link, nowa organizacja) i `Wyloguj` w górnym pasku.
+- **Tryb demo:** bez `.env.local` (brak `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`) aplikacja działa jak wcześniej, bez żadnych żądań do Supabase.
+- **Maile:** lokalny Mailpit, `http://127.0.0.1:54324` (potwierdzenie konta, reset hasła).
+- **Konta testowe** (hasło `gearroom-dev`): `mateusz@studio-a.test` (admin Studia A), `ola@studio-b.test` (admin Studia B) i pozostałe z seedu.
+- **E2E:** `npm run e2e:auth` (z `gearroom/`, uruchamiany ręcznie, wymaga działającego `npm run dev`, Supabase i Mailpit). `playwright-core` jest zależnością deweloperską (przeglądarkę Chromium instaluje `npx playwright-core install chromium`, jeśli jej brak). Inną kopię `playwright-core` można wskazać zmienną `PLAYWRIGHT_CORE`, a zrzuty trafiają do `SHOTS_DIR`. Scenariusz resetu zmienia i przywraca hasło Oli.
+- **Pasek przejściowy:** po zalogowaniu pokój nadal pokazuje dane lokalne (demo), a pasek `Tryb przejściowy…` zniknie w 3c, gdy dane pokoju przejdą na bazę.
+- **Link zaproszenia (naprawione):** token `?join=` przeżywa rejestrację, potwierdzenie e-maila w innej karcie lub na innym urządzeniu i logowanie: jest w `localStorage` (TTL 24 h) i dodatkowo w `emailRedirectTo` (`?join=`). Start bez sesji nie kasuje świeżo zapisanego tokenu. `additional_redirect_urls` zawiera `http://localhost:5173/**` i `http://127.0.0.1:5173/**`; produkcja ma listować dokładne adresy, bez wildcardów.
+- **Ślady po E2E:** skrypt zostawia użytkowników `e2e-*@nowa.test`, organizacje „Studio E2E”, dodatkowych członków Studia A i unieważnione linki. Przed `npm run db:test` (lub po prostu na czysto) uruchom `npx supabase db reset`, który przywraca seed. Test `01_isolation` jest odporny na aktywny link, ale seed zostaje czysty tylko po resecie.
+- `npm test`: 417 testów (było 331 po 3a).
+
 ## Otwarte decyzje (3c/3d)
 - **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
@@ -78,6 +89,12 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Blokada w katalogu:** `create_asset` i `update_asset` blokują workspace `FOR UPDATE`. Wystarczy `FOR NO KEY UPDATE` (mniej czekania przy zaproszeniach i dołączaniu). Bez wpływu na poprawność.
 
 ## Otwarte drobiazgi
+- Etap 3b (z przeglądu końcowego, niezrobione):
+  - E2E nie dowodzi ścieżki `?join=` między urządzeniami (druga karta dzieli `localStorage`): sprawdzić `redirect_to` w mailu albo otworzyć link w nowym `browser.newContext()`.
+  - `mailLink` może wziąć stary mail resetu Oli: filtrować po `Created` lub czyścić skrzynkę przed scenariuszem.
+  - Test odświeżenia próbkuje co 20 ms i może pominąć bardzo krótkie mignięcie ekranu logowania.
+  - Token `?join=` zostaje do 24 h na wspólnym urządzeniu: rozważyć `clearJoinToken()` przy zmianie użytkownika w `settle`.
+  - 3c: prawa do trybu budowy w `TopBar` powinny wynikać z `membership.role`, nie z demo-użytkownika.
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).
 - Tryb budowy:
