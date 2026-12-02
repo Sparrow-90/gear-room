@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(44);
+select plan(49);
 
 -- The signal triggers are deferred to commit; fire them per statement so this (rolled back) test sees their effect.
 set constraints all immediate;
@@ -14,6 +14,21 @@ select is(
   (select array_agg(tablename::text order by tablename) from pg_publication_tables
     where pubname = 'supabase_realtime' and schemaname = 'public'),
   array['realtime_signals'], 'supabase_realtime publishes only realtime_signals');
+
+-- only inserts and updates are published: no DELETE event (e.g. a workspace-delete cascade) ever leaves the database
+select is(
+  (select array[pubinsert, pubupdate, pubdelete, pubtruncate] from pg_publication where pubname = 'supabase_realtime'),
+  array[true, true, false, false], 'supabase_realtime publishes insert and update only (no delete, no truncate)');
+
+-- the signal trigger function runs as its owner with an empty search_path, and clients cannot call it
+select is((select prosecdef from pg_proc where oid = 'public.realtime_signal()'::regprocedure), true,
+  'realtime_signal() is security definer');
+select is((select proconfig from pg_proc where oid = 'public.realtime_signal()'::regprocedure), array['search_path=""'],
+  'realtime_signal() pins search_path to empty');
+select is(has_function_privilege('authenticated', 'public.realtime_signal()', 'execute'), false,
+  'authenticated cannot execute realtime_signal()');
+select is(has_function_privilege('anon', 'public.realtime_signal()', 'execute'), false,
+  'anon cannot execute realtime_signal()');
 
 -- the former per-table setup is gone: replica identity back to default
 select is((select relreplident::text from pg_class where oid = ('public.' || t)::regclass),
