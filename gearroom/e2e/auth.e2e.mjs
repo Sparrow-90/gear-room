@@ -16,7 +16,6 @@ const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
 const SHOTS = process.env.SHOTS_DIR ?? join(tmpdir(), 'gearroom-e2e')
 const PASSWORD = 'gearroom-dev'
 const NEW_PASSWORD = 'gearroom-new-1'
-const BANNER = 'Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.'
 
 let chromium
 try {
@@ -67,7 +66,7 @@ async function fillLogin(page, email, password) {
 async function expectApp(page, name) {
   await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
   await page.getByText(name, { exact: false }).first().waitFor({ timeout: 5000 })
-  await page.getByText(BANNER).waitFor({ timeout: 5000 })
+  await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 }) // room data loaded
 }
 
 async function mailLink(to, subjectPart) {
@@ -119,7 +118,7 @@ await scenario('1 login and logout (Mateusz)', async () => {
   const t0 = Date.now()
   while (Date.now() - t0 < 4000) {
     if (await page.getByRole('heading', { name: 'LOGOWANIE' }).count()) { sawLogin = true; break }
-    if (await page.getByText(BANNER).count()) break
+    if (await page.getByRole('button', { name: 'LISTA' }).count()) break
     await page.waitForTimeout(20)
   }
   await expectApp(page, 'Mateusz')

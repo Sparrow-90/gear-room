@@ -81,6 +81,14 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Ślady po E2E:** skrypt zostawia użytkowników `e2e-*@nowa.test`, organizacje „Studio E2E”, dodatkowych członków Studia A i unieważnione linki. Przed `npm run db:test` (lub po prostu na czysto) uruchom `npx supabase db reset`, który przywraca seed. Test `01_isolation` jest odporny na aktywny link, ale seed zostaje czysty tylko po resecie.
 - `npm test`: 417 testów (było 331 po 3a).
 
+## Etap 3c — dane z bazy (gałąź `feat/stage3c-data`)
+- **Co działa:** po zalogowaniu pokój, regały, sprzęt, wypożyczenia, usterki i historia pochodzą z bazy (RLS: każdy widzi tylko swoją organizację). Akcje (Pobierz, Zwróć, Zgłoś usterkę, zamknięcie zgłoszenia, dodanie, edycja i wycofanie sprzętu, zapis układu) idą przez RPC, a po sukcesie stan jest wczytywany ponownie. Kody sprzętu (`GR-0004`…) nadaje serwer. Pasek przejściowy z 3b usunięty.
+- **Wyścigi:** gdy ktoś inny zdążył pobrać sprzęt, użytkownik ze starszym widokiem dostaje `Ten sprzęt nie jest teraz dostępny.`, a stan się odświeża. Konflikt układu zostawia draft i przeładowuje dane bazowe. Brak sieci zostawia okno akcji otwarte z wpisanym tekstem.
+- **Odświeżanie:** po każdej udanej akcji i przy powrocie do karty (`visibilitychange`, z wyjątkiem trybu budowy z niezapisanymi zmianami). Bez timerów; Realtime w etapie 4.
+- **Persist tylko w demo:** `gearroom-poc` (localStorage) działa wyłącznie bez `.env.local`. W trybie online dane organizacji nie są zapisywane lokalnie, a store jest czyszczony przy wylogowaniu i przed wczytaniem (druga osoba w tej samej karcie nie widzi danych poprzedniej).
+- **Nieznany autor zdarzenia:** etykieta `Były członek zespołu` (zamknięcie otwartej decyzji „Usunięty członek”, bez zmian w bazie).
+- **E2E:** `npm run e2e:data` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 7 scenariuszy w osobnych kontekstach: widok Studia A, pobranie przez Piotrka widoczne u Mateusza, przestarzały widok Alberta, izolacja Studia B (Ania), szafa i „Lampa E2E” (`GR-0004`), zwrot z „Wymaga uwagi”, zmiana konta w jednej karcie bez mignięcia danych. Skrypt zostawia dane testowe; `npx supabase db reset` przywraca seed. Znane ostrzeżenia dev (StrictMode + drei `Html`) są listowane osobno i nie powodują błędu.
+
 ## Otwarte decyzje (3c/3d)
 - **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
@@ -103,7 +111,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Komunikat „Attempted to synchronously unmount a root” w konsoli to ostrzeżenie trybu deweloperskiego (StrictMode + drei `Html`), a nie błąd.
 
 ## Następny krok
-- **Etap 3: fundament danych (Supabase):** auth, workspace z zaproszeniami, migracje SQL, RLS, a reguły domenowe przeniesione na RPC.
+- **Etap 3d: zakładka Zespół** (lista członków, zaproszenia, role, usuwanie członków) na gotowych danych z bazy.
 - Kody QR i prototyp w Figma Make są odłożone na później.
 
 ## Dalsze etapy (wg PRD)
