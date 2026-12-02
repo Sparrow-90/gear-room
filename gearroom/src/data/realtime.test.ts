@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** Fake supabase client: channels record their `.on()` bindings and the `subscribe` status callback. */
 const h = vi.hoisted(() => {
@@ -25,12 +25,22 @@ const h = vi.hoisted(() => {
     channel: vi.fn((topic: string) => { const ch = make(topic); open.push(ch); return ch }),
     removeChannel: vi.fn(async (ch: FakeChannel) => { open.splice(open.indexOf(ch), 1); return 'ok' }),
     getChannels: vi.fn(() => [...open]),
+    realtime: { disconnect: vi.fn(async () => undefined) },
   }
   return { open, client }
 })
 vi.mock('../auth/supabaseClient', () => ({ supabase: h.client, isDemoMode: () => false }))
 
-import { subscribeWorkspace } from './realtime'
+import { subscribeWorkspace as subscribe } from './realtime'
+
+// Every subscription is stopped after its test: a live one would still react to the window's offline/online events.
+const stops: (() => void)[] = []
+const subscribeWorkspace: typeof subscribe = (...args) => {
+  const stop = subscribe(...args)
+  stops.push(stop)
+  return stop
+}
+afterEach(() => stops.splice(0).forEach((stop) => stop()))
 
 const WS = 'ws-1'
 const flush = () => new Promise((r) => setTimeout(r, 0))
@@ -38,6 +48,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 beforeEach(() => {
   h.open.length = 0
   vi.clearAllMocks()
+  window.__realtimeEvents = 0
 })
 
 describe('subscribeWorkspace', () => {
@@ -111,5 +122,152 @@ describe('subscribeWorkspace', () => {
     await flush()
     expect(h.client.channel).toHaveBeenCalledTimes(2)
     expect(h.open[0]).not.toBe(old)
+  })
+})
+
+describe('subscribeWorkspace — ponowne łączenie', () => {
+  let online = true
+  beforeEach(() => {
+    vi.useFakeTimers()
+    online = true
+    vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+  const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
+  const latest = () => h.client.channel.mock.results.at(-1)!.value as (typeof h.open)[number]
+
+  it.each(['CLOSED', 'CHANNEL_ERROR', 'TIMED_OUT'])('%s z serwera: zgłasza status, usuwa kanał i po 1 s subskrybuje od nowa', async (s) => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    const first = latest()
+    first.status!('SUBSCRIBED')
+    first.status!(s)
+    expect(onStatus.mock.calls).toEqual([['SUBSCRIBED'], [s]])
+    expect(h.client.removeChannel).toHaveBeenCalledWith(first)
+    await tick(999)
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+    await tick(1)
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+    const second = latest()
+    expect(second).not.toBe(first)
+    // The removed channel is silent (incl. the CLOSED that its own removal produces).
+    first.status!('CLOSED')
+    first.bindings[0].cb({})
+    expect(onStatus).toHaveBeenCalledTimes(2)
+    second.status!('SUBSCRIBED')
+    expect(onStatus).toHaveBeenLastCalledWith('SUBSCRIBED')
+  })
+
+  it('kolejne nieudane próby czekają 1 s, 2 s, 5 s, 10 s, 10 s; SUBSCRIBED zeruje odliczanie', async () => {
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus: vi.fn() })
+    await tick()
+    const waits: number[] = []
+    for (let i = 0; i < 5; i++) {
+      const n = h.client.channel.mock.calls.length
+      latest().status!('TIMED_OUT')
+      let waited = 0
+      while (h.client.channel.mock.calls.length === n) {
+        await tick(500)
+        waited += 500
+      }
+      waits.push(waited)
+    }
+    expect(waits).toEqual([1000, 2000, 5000, 10000, 10000])
+    latest().status!('SUBSCRIBED')
+    const n = h.client.channel.mock.calls.length
+    latest().status!('CLOSED')
+    await tick(1000)
+    expect(h.client.channel).toHaveBeenCalledTimes(n + 1)
+  })
+
+  it('unsubscribe w trakcie odliczania: nowy kanał nie powstaje', async () => {
+    const onStatus = vi.fn()
+    const stop = subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    latest().status!('CLOSED')
+    stop()
+    await tick(30000)
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+    expect(onStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('nieudane przygotowanie kanału (wyjątek) zgłasza CHANNEL_ERROR i ponawia', async () => {
+    h.client.getChannels.mockImplementationOnce(() => { throw new Error('boom') })
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    expect(onStatus).toHaveBeenCalledWith('CHANNEL_ERROR')
+    expect(h.client.channel).not.toHaveBeenCalled()
+    await tick(1000)
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+  })
+
+  it('przeglądarka offline: od razu CLOSED, kanał i gniazdo zamknięte, brak prób do powrotu sieci; online → od razu nowy kanał', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    const first = latest()
+    first.status!('SUBSCRIBED')
+    online = false
+    window.dispatchEvent(new Event('offline'))
+    expect(onStatus).toHaveBeenLastCalledWith('CLOSED')
+    expect(h.client.removeChannel).toHaveBeenCalledWith(first)
+    await tick()
+    expect(h.client.realtime.disconnect).toHaveBeenCalled()
+    await tick(60000)
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+    online = true
+    window.dispatchEvent(new Event('online'))
+    await tick()
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+    latest().status!('SUBSCRIBED')
+    expect(onStatus).toHaveBeenLastCalledWith('SUBSCRIBED')
+  })
+
+  it('start bez sieci: CLOSED i czekanie na online; ponowienie, które wypada offline, też czeka', async () => {
+    online = false
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick(30000)
+    expect(onStatus.mock.calls).toEqual([['CLOSED']])
+    expect(h.client.channel).not.toHaveBeenCalled()
+    online = true
+    window.dispatchEvent(new Event('online'))
+    await tick()
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+    // A retry whose timer fires while offline waits for `online` as well.
+    latest().status!('CHANNEL_ERROR')
+    online = false
+    await tick(30000)
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+    online = true
+    window.dispatchEvent(new Event('online'))
+    await tick()
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+  })
+
+  it('po unsubscribe zdarzenia offline/online nic nie robią', async () => {
+    const onStatus = vi.fn()
+    const stop = subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    stop()
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+    await tick(10000)
+    expect(onStatus).not.toHaveBeenCalled()
+    expect(h.client.channel).toHaveBeenCalledTimes(1)
+  })
+
+  it('DEV: window.__realtimeEvents liczy odebrane sygnały', async () => {
+    const stop = subscribeWorkspace(WS, { onChange: vi.fn(), onStatus: vi.fn() })
+    await tick()
+    latest().bindings[0].cb({})
+    latest().bindings[1].cb({})
+    expect(window.__realtimeEvents).toBe(2)
+    stop()
   })
 })

@@ -50,6 +50,8 @@ export type LiveStatus = 'off' | 'connecting' | 'live' | 'offline';
 
 /** Debounce of the reload after Realtime events: a burst (e.g. a layout save writing many slots) reloads once. */
 export const LIVE_RELOAD_DELAY = 300;
+/** A burst that never pauses (events keep coming) still reloads at most this long after its first event. */
+export const LIVE_RELOAD_MAX_WAIT = 2000;
 
 /** Admin-only team data (online): pending invitations and the active invite link. */
 export interface TeamState { invitations: PendingInvitation[]; link: ActiveInviteLink | null; status: DataStatus }
@@ -343,12 +345,16 @@ export const useGearStore = create<GearStore>()(
       // Realtime (online): the channel of the current session and the pending debounced reload.
       let unsubscribe: (() => void) | null = null;
       let liveTimer: ReturnType<typeof setTimeout> | null = null;
+      // Started by the first event of a burst: caps the debounce (LIVE_RELOAD_MAX_WAIT).
+      let liveMaxTimer: ReturnType<typeof setTimeout> | null = null;
       // While our own save_layout runs, its reload must not read as someone else's layout change.
       let savingLayout = false;
 
       const cancelLiveReload = () => {
         if (liveTimer !== null) clearTimeout(liveTimer);
+        if (liveMaxTimer !== null) clearTimeout(liveMaxTimer);
         liveTimer = null;
+        liveMaxTimer = null;
       };
       /** Closes the channel and drops a pending reload (stopOnline, account switch). */
       const stopLive = () => {
@@ -368,15 +374,20 @@ export const useGearStore = create<GearStore>()(
       const startLive = (workspaceId: string) => {
         if (unsubscribe) return;
         const gen = generation;
+        // After a failed first load the status was `offline`: the channel is joining now.
+        set({ live: 'connecting' });
         unsubscribe = subscribeWorkspace(workspaceId, {
           onChange: () => {
             if (gen !== generation) return;
-            cancelLiveReload();
+            if (liveTimer !== null) clearTimeout(liveTimer);
             liveTimer = setTimeout(() => void liveReload(gen), LIVE_RELOAD_DELAY);
+            liveMaxTimer ??= setTimeout(() => void liveReload(gen), LIVE_RELOAD_MAX_WAIT);
           },
           onStatus: (status: ChannelStatus) => {
             if (gen !== generation) return;
             if (status !== 'SUBSCRIBED') {
+              // No reload while the channel is down: the rejoin reloads whatever was missed.
+              cancelLiveReload();
               set({ live: 'offline' });
               return;
             }
@@ -546,7 +557,8 @@ export const useGearStore = create<GearStore>()(
           const res = await loadWorkspace(workspaceId);
           if (gen !== generation || seq !== reloadSeq) return false;
           if (!res.ok) {
-            if (get().dataStatus !== 'ready') set({ dataStatus: 'error' });
+            // A failed first load (or retry of it): no channel yet, so the connection status is `offline`, not `connecting`.
+            if (get().dataStatus !== 'ready') set({ dataStatus: 'error', ...(unsubscribe ? {} : { live: 'offline' as const }) });
             return false;
           }
           set((s) => ({

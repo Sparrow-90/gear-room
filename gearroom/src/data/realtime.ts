@@ -11,6 +11,16 @@ const SIGNAL_EVENTS = ['INSERT', 'UPDATE'] as const
 
 export type ChannelStatus = 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED'
 
+/** Waits before resubscribing after the channel failed: 1 s, 2 s, 5 s, then every 10 s (reset by SUBSCRIBED). */
+export const RESUBSCRIBE_DELAYS = [1000, 2000, 5000, 10000] as const
+
+declare global {
+  interface Window {
+    /** DEV only: signals received by this tab (any channel). The E2E reads it to prove another org sends nothing. */
+    __realtimeEvents?: number
+  }
+}
+
 export interface WorkspaceHandlers {
   /** Something changed in the workspace (`table` is the signal table). Only a signal: the payload is never read. */
   onChange(table: string): void
@@ -20,9 +30,14 @@ export interface WorkspaceHandlers {
 /** Leaves still in flight, per topic: a new channel on the same topic must wait (supabase-js reuses a channel by topic). */
 const leaving = new Map<string, Promise<unknown>>()
 
+const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 /**
- * Opens the workspace channel `workspace:{workspaceId}`. Returns `unsubscribe` (idempotent): it removes the channel and
- * silences the handlers at once, so nothing from this subscription (events, the CLOSED after leaving) reaches them.
+ * Opens the workspace channel `workspace:{workspaceId}` and keeps it open: when it fails (CHANNEL_ERROR, TIMED_OUT,
+ * CLOSED by the server, or a failed setup) it is removed and a new one subscribes after a backoff. While the browser is
+ * offline nothing is attempted (no channel, no socket): going offline reports CLOSED at once, and coming back online
+ * resubscribes right away. Returns `unsubscribe` (idempotent): it removes the channel and silences the handlers at once,
+ * so nothing from this subscription (events, the CLOSED after leaving, a pending retry) reaches them.
  * No-op in demo mode.
  */
 export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandlers): () => void {
@@ -30,34 +45,123 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
   if (!db) return () => {}
   const topic = `workspace:${workspaceId}`
   let closed = false
+  // The channel whose statuses count; a removed one (incl. its own CLOSED after leaving) is ignored.
   let channel: RealtimeChannel | null = null
+  let attempt = 0
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let waitingOnline = false
 
-  const start = async () => {
-    await leaving.get(topic)
-    // A channel on this topic still registered (e.g. its leave was not tracked here): remove it first.
-    const stale = db.getChannels().filter((c) => c.topic === `realtime:${topic}`)
-    await Promise.all(stale.map((c) => db.removeChannel(c)))
-    if (closed) return
-    let ch = db.channel(topic)
-    for (const event of SIGNAL_EVENTS) {
-      ch = ch.on('postgres_changes', { event, schema: 'public', table: SIGNAL_TABLE, filter: `workspace_id=eq.${workspaceId}` }, () => {
-        if (!closed) handlers.onChange(SIGNAL_TABLE)
-      })
-    }
-    channel = ch.subscribe((status) => {
-      if (!closed) handlers.onStatus(status as ChannelStatus)
-    })
+  const countSignal = () => {
+    if (import.meta.env.DEV && typeof window !== 'undefined') window.__realtimeEvents = (window.__realtimeEvents ?? 0) + 1
   }
-  void start()
 
-  return () => {
-    if (closed) return
-    closed = true
-    if (!channel) return
-    const done = db.removeChannel(channel).catch(() => undefined)
+  /** Removes the current channel (if any); a later open() on this topic waits for the leave. */
+  const removeCurrent = () => {
+    const ch = channel
+    channel = null
+    if (!ch) return
+    const done = db.removeChannel(ch).catch(() => undefined)
     leaving.set(topic, done)
     void done.finally(() => {
       if (leaving.get(topic) === done) leaving.delete(topic)
     })
+  }
+
+  const clearRetry = () => {
+    if (retryTimer !== null) clearTimeout(retryTimer)
+    retryTimer = null
+    waitingOnline = false
+  }
+
+  /** Reports the failure, drops the channel and schedules the next subscribe (or waits for the browser to go online). */
+  const fail = (status: Exclude<ChannelStatus, 'SUBSCRIBED'>) => {
+    if (closed) return
+    removeCurrent()
+    handlers.onStatus(status)
+    if (retryTimer !== null || waitingOnline) return
+    if (browserOffline()) {
+      waitingOnline = true
+      return
+    }
+    const delay = RESUBSCRIBE_DELAYS[Math.min(attempt, RESUBSCRIBE_DELAYS.length - 1)]
+    attempt++
+    retryTimer = setTimeout(() => {
+      retryTimer = null
+      if (browserOffline()) waitingOnline = true
+      else void open()
+    }, delay)
+  }
+
+  let opening = false
+  const open = async () => {
+    if (opening) return
+    opening = true
+    try {
+      await leaving.get(topic)
+      // A channel on this topic still registered (e.g. its leave was not tracked here): remove it first.
+      const stale = db.getChannels().filter((c) => c.topic === `realtime:${topic}`)
+      await Promise.all(stale.map((c) => db.removeChannel(c)))
+      if (closed || channel || retryTimer !== null || waitingOnline) return
+      if (browserOffline()) {
+        fail('CLOSED')
+        return
+      }
+      let ch = db.channel(topic)
+      for (const event of SIGNAL_EVENTS) {
+        ch = ch.on('postgres_changes', { event, schema: 'public', table: SIGNAL_TABLE, filter: `workspace_id=eq.${workspaceId}` }, () => {
+          countSignal()
+          if (!closed && channel === ch) handlers.onChange(SIGNAL_TABLE)
+        })
+      }
+      channel = ch
+      ch.subscribe((status) => {
+        if (closed || channel !== ch) return
+        if (status === 'SUBSCRIBED') {
+          attempt = 0
+          handlers.onStatus('SUBSCRIBED')
+        } else {
+          fail(status as Exclude<ChannelStatus, 'SUBSCRIBED'>)
+        }
+      })
+    } catch {
+      fail('CHANNEL_ERROR')
+    } finally {
+      opening = false
+    }
+  }
+
+  // Browser offline: the socket would only notice at the next heartbeat (~25–50 s) and then retry in a loop. Drop the
+  // channel and the socket now; resubscribe as soon as the browser is back online.
+  const onOffline = () => {
+    if (closed) return
+    clearRetry()
+    waitingOnline = true
+    fail('CLOSED')
+    void Promise.resolve()
+      .then(() => db.realtime.disconnect())
+      .catch(() => undefined)
+  }
+  const onOnline = () => {
+    if (closed || channel) return
+    clearRetry()
+    attempt = 0
+    void open()
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('offline', onOffline)
+    window.addEventListener('online', onOnline)
+  }
+
+  void open()
+
+  return () => {
+    if (closed) return
+    closed = true
+    clearRetry()
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('offline', onOffline)
+      window.removeEventListener('online', onOnline)
+    }
+    removeCurrent()
   }
 }

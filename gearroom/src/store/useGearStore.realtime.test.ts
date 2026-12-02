@@ -36,6 +36,7 @@ const h = vi.hoisted(() => {
       return 'ok';
     }),
     getChannels: vi.fn(() => [...open]),
+    realtime: { disconnect: vi.fn(async () => undefined) },
   };
   return { all, open, client };
 });
@@ -159,6 +160,61 @@ describe('useGearStore — Realtime', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it('ciągła seria zdarzeń (co 200 ms przez 5 s): przeładowanie najpóźniej 2 s po pierwszym zdarzeniu serii', async () => {
+    await goLive();
+    const t0 = Date.now();
+    const loadsAt: number[] = [];
+    load.mockImplementation(async () => {
+      loadsAt.push(Date.now() - t0);
+      return { ok: true, state: state() };
+    });
+    emit();
+    for (let t = 200; t < 5000; t += 200) {
+      await vi.advanceTimersByTimeAsync(200);
+      emit();
+    }
+    await vi.advanceTimersByTimeAsync(1000);
+    // Bursts start at 0, 2000 and 4000 ms: two max-wait reloads, then the trailing one 300 ms after the last event.
+    expect(loadsAt).toEqual([2000, 4000, 5100]);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('pojedyncze zdarzenie po serii: znów zwykłe 300 ms', async () => {
+    await goLive();
+    for (let i = 0; i < 12; i++) {
+      emit();
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    await vi.advanceTimersByTimeAsync(2000);
+    load.mockClear();
+    emit();
+    await vi.advanceTimersByTimeAsync(299);
+    expect(load).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('nieudane pierwsze wczytanie: live = offline; udane ponowienie: connecting, potem SUBSCRIBED → live', async () => {
+    load.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
+    await useGearStore.getState().startOnline(ADMIN, WS);
+    expect(useGearStore.getState().dataStatus).toBe('error');
+    expect(useGearStore.getState().live).toBe('offline');
+    load.mockResolvedValue({ ok: true, state: state() });
+    await useGearStore.getState().reloadWorkspace();
+    expect(useGearStore.getState().live).toBe('connecting');
+    await settle();
+    status('SUBSCRIBED');
+    expect(useGearStore.getState().live).toBe('live');
+  });
+
+  it('nieudane przeładowanie w tle nie zmienia statusu połączenia', async () => {
+    await goLive();
+    load.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
+    await useGearStore.getState().reloadWorkspace();
+    expect(useGearStore.getState().live).toBe('live');
+    expect(useGearStore.getState().dataStatus).toBe('ready');
+  });
+
   it('admin dostaje po zdarzeniu także reloadTeam (loadTeamAdmin); member nie', async () => {
     await goLive(ADMIN);
     emit('invitations');
@@ -179,10 +235,15 @@ describe('useGearStore — Realtime', () => {
   it('SUBSCRIBED → CHANNEL_ERROR → SUBSCRIBED: live, offline, live i natychmiastowe przeładowanie (Review Focus 3)', async () => {
     await goLive();
     expect(useGearStore.getState().live).toBe('live');
+    const failed = channel();
     status('CHANNEL_ERROR');
     expect(useGearStore.getState().live).toBe('offline');
     await settle();
     expect(load).not.toHaveBeenCalled();
+    // The failed channel is replaced after the backoff; its rejoin is the new channel's SUBSCRIBED.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(channel()).not.toBe(failed);
+    expect(useGearStore.getState().live).toBe('offline');
     status('SUBSCRIBED');
     expect(useGearStore.getState().live).toBe('live');
     await settle();
@@ -196,10 +257,13 @@ describe('useGearStore — Realtime', () => {
     expect(useGearStore.getState().live).toBe('offline');
   });
 
-  it('powrót połączenia anuluje oczekujące przeładowanie z debounce (jedno, nie dwa)', async () => {
+  it('utrata połączenia anuluje oczekujące przeładowanie z debounce; powrót przeładowuje raz (jedno, nie dwa)', async () => {
     await goLive();
     emit();
     status('CHANNEL_ERROR');
+    // Offline the pending reload is dropped (no request while the channel is down): the rejoin reloads instead.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(load).not.toHaveBeenCalled();
     status('SUBSCRIBED');
     await settle();
     expect(load).toHaveBeenCalledTimes(1);
