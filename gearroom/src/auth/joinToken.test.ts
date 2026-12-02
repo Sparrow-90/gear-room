@@ -3,7 +3,7 @@ import { captureJoinToken, clearJoinToken, parseJoinInput, readJoinToken } from 
 
 afterEach(() => {
   vi.restoreAllMocks()
-  sessionStorage.clear()
+  localStorage.clear()
   history.replaceState(null, '', '/')
 })
 
@@ -23,18 +23,32 @@ describe('joinToken', () => {
   })
 
   it('clearJoinToken usuwa token', () => {
-    sessionStorage.setItem('gearroom-join-token', 'abc')
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'abc', savedAt: Date.now() }))
     clearJoinToken()
     expect(readJoinToken()).toBeNull()
   })
 
-  it('niedostępny sessionStorage nie rzuca wyjątku', () => {
+  it('niedostępny localStorage nie rzuca wyjątku', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied') })
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('denied') })
     expect(readJoinToken()).toBeNull()
     expect(() => captureJoinToken(new URL('http://x/?join=abc'))).not.toThrow()
     expect(() => clearJoinToken()).not.toThrow()
+  })
+
+  it('token starszy niż 24 h wygasa i jest usuwany', () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'old', savedAt: Date.now() - 25 * 3600_000 }))
+    expect(readJoinToken()).toBeNull()
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
+  })
+
+  it('uszkodzona wartość daje null i jest usuwana', () => {
+    for (const bad of ['abc', '{"token":1}', 'null']) {
+      localStorage.setItem('gearroom-join-token', bad)
+      expect(readJoinToken()).toBeNull()
+      expect(localStorage.getItem('gearroom-join-token')).toBeNull()
+    }
   })
 
   it('parseJoinInput przyjmuje sam token albo cały link', () => {

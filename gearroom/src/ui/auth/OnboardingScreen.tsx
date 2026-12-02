@@ -15,7 +15,7 @@ interface Invitation {
 }
 
 type Section = 'invitations' | 'code' | 'create'
-interface Problem { section: Section; text: string }
+interface Problem { section: Section; text: string; focus: boolean }
 
 type RpcResult = { ok: true; data: Record<string, unknown> } | { ok: false; code: string | null; text: string }
 
@@ -51,7 +51,7 @@ export function OnboardingScreen() {
       const list = res.data.invitations
       setInvitations(Array.isArray(list) ? (list as Invitation[]) : [])
     } else {
-      setProblem({ section: 'invitations', text: res.text })
+      setProblem({ section: 'invitations', text: res.text, focus: false })
     }
   }, [])
 
@@ -63,7 +63,7 @@ export function OnboardingScreen() {
   }, [loadInvitations])
 
   useEffect(() => {
-    if (problem) errorRef.current?.focus()
+    if (problem?.focus) errorRef.current?.focus()
   }, [problem])
 
   /** Runs one action: busy while pending, success hands over to the auth store, errors stay in their section. */
@@ -82,8 +82,11 @@ export function OnboardingScreen() {
         onInvalid?.()
         if (section === 'invitations') await loadInvitations()
       }
-      setProblem({ section, text: res.text })
-      if (res.code === 'ALREADY_MEMBER') void refreshMembership()
+      setProblem({ section, text: res.text, focus: true })
+      if (res.code === 'ALREADY_MEMBER') {
+        clearJoinToken()
+        void refreshMembership()
+      }
     } finally {
       setBusy(false)
     }
@@ -96,7 +99,7 @@ export function OnboardingScreen() {
     e.preventDefault()
     const token = parseJoinInput(code)
     if (!token) {
-      setProblem({ section: 'code', text: rpcErrorMessage('INVITE_INVALID') })
+      setProblem({ section: 'code', text: rpcErrorMessage('INVITE_INVALID'), focus: true })
       return
     }
     void act('code', () => callRpc('join_with_code', { p_token: token }), clearJoinToken)
@@ -106,7 +109,7 @@ export function OnboardingScreen() {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) {
-      setProblem({ section: 'create', text: rpcErrorMessage('EMPTY_NAME') })
+      setProblem({ section: 'create', text: rpcErrorMessage('EMPTY_NAME'), focus: true })
       return
     }
     void act('create', () => callRpc('create_workspace', { p_name: trimmed }))

@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { useGearStore } from '../store/useGearStore'
 import { authErrorMessage } from './errors'
+import { clearJoinToken, readJoinToken } from './joinToken'
 import { isDemoMode, supabase } from './supabaseClient'
 
 export type AuthPhase = 'demo' | 'loading' | 'signedOut' | 'recovery' | 'onboarding' | 'member' | 'error'
@@ -106,6 +107,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
   function clearLocal(): void {
     loadSeq++
+    clearJoinToken() // an invitation must not leak to the next account on a shared device
     useGearStore.getState().exitBuild()
     set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
   }
@@ -185,14 +187,20 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     signIn: (email, password) =>
       run(() => supabase!.auth.signInWithPassword({ email, password })),
 
-    signUp: (email, password, name) =>
-      run(() =>
+    signUp: (email, password, name) => {
+      // The confirmation link may open in another tab: carry the invitation token along.
+      const token = readJoinToken()
+      const emailRedirectTo = token
+        ? `${window.location.origin}/?join=${encodeURIComponent(token)}`
+        : window.location.origin
+      return run(() =>
         supabase!.auth.signUp({
           email,
           password,
-          options: { data: { name }, emailRedirectTo: window.location.origin },
+          options: { data: { name }, emailRedirectTo },
         }),
-      ),
+      )
+    },
 
     requestPasswordReset: (email) =>
       run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })),

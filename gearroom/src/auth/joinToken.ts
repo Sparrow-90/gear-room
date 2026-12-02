@@ -1,4 +1,6 @@
 const KEY = 'gearroom-join-token'
+// localStorage (not per-tab) so the token survives the e-mail confirmation link opening in a new tab.
+const TTL_MS = 24 * 60 * 60 * 1000
 
 /** Stores the `?join=` token for later (it must survive sign-up, e-mail confirmation and sign-in) and strips it from the URL. */
 export function captureJoinToken(url: URL): void {
@@ -6,7 +8,7 @@ export function captureJoinToken(url: URL): void {
   if (token === null) return
   if (token) {
     try {
-      sessionStorage.setItem(KEY, token)
+      localStorage.setItem(KEY, JSON.stringify({ token, savedAt: Date.now() }))
     } catch {
       // Storage unavailable: the token is simply lost, the user can paste the link instead.
     }
@@ -21,7 +23,20 @@ export function captureJoinToken(url: URL): void {
 
 export function readJoinToken(): string | null {
   try {
-    return sessionStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY)
+    if (raw === null) return null
+    let value: unknown = null
+    try {
+      value = JSON.parse(raw)
+    } catch {
+      // Malformed: dropped below.
+    }
+    const v = value as { token?: unknown; savedAt?: unknown } | null
+    if (v && typeof v.token === 'string' && v.token && typeof v.savedAt === 'number' && Date.now() - v.savedAt < TTL_MS) {
+      return v.token
+    }
+    localStorage.removeItem(KEY)
+    return null
   } catch {
     return null
   }
@@ -29,7 +44,7 @@ export function readJoinToken(): string | null {
 
 export function clearJoinToken(): void {
   try {
-    sessionStorage.removeItem(KEY)
+    localStorage.removeItem(KEY)
   } catch {
     // Ignore.
   }

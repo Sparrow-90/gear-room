@@ -21,7 +21,7 @@ function mockRpc(handlers: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  sessionStorage.clear()
+  localStorage.clear()
   useAuthStore.setState({ phase: 'onboarding', refreshMembership, signOut })
   mockRpc()
 })
@@ -46,15 +46,15 @@ describe('OnboardingScreen', () => {
     await waitFor(() => expect(refreshMembership).toHaveBeenCalled())
   })
 
-  it('token z sessionStorage wypełnia pole i fokus jest na polu', async () => {
-    sessionStorage.setItem('gearroom-join-token', 'saved1')
+  it('token z localStorage wypełnia pole i fokus jest na polu', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'saved1', savedAt: Date.now() }))
     render(<OnboardingScreen />)
     expect(screen.getByLabelText('Kod zaproszenia')).toHaveValue('saved1')
     expect(screen.getByLabelText('Kod zaproszenia')).toHaveFocus()
   })
 
   it('INVITE_INVALID pokazuje alert, usuwa zapisany token i zostawia pole', async () => {
-    sessionStorage.setItem('gearroom-join-token', 'bad')
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'bad', savedAt: Date.now() }))
     mockRpc({ join_with_code: { ok: false, error: 'INVITE_INVALID' } })
     const user = userEvent.setup()
     render(<OnboardingScreen />)
@@ -62,12 +62,42 @@ describe('OnboardingScreen', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Zaproszenie lub kod jest nieważny albo wygasł.')
     expect(alert).toHaveFocus()
-    expect(sessionStorage.getItem('gearroom-join-token')).toBeNull()
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
     expect(screen.getByLabelText('Kod zaproszenia')).toHaveValue('bad')
     expect(refreshMembership).not.toHaveBeenCalled()
   })
 
+  it('udane dołączenie usuwa zapisany token', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'good', savedAt: Date.now() }))
+    const user = userEvent.setup()
+    render(<OnboardingScreen />)
+    await user.click(screen.getByRole('button', { name: 'Dołącz' }))
+    await waitFor(() => expect(refreshMembership).toHaveBeenCalled())
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
+  })
+
+  it('nieudane pobranie zaproszeń nie zabiera fokusu z pola kodu', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } })
+    render(<OnboardingScreen />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem.')
+    expect(screen.getByLabelText('Kod zaproszenia')).toHaveFocus()
+  })
+
+  it('INVITE_INVALID przy accept_invitation odświeża listę', async () => {
+    let calls = 0
+    rpc.mockImplementation(async (name: string) => {
+      if (name === 'pending_invitations') return { data: { ok: true, invitations: calls++ === 0 ? [INVITE] : [] }, error: null }
+      return { data: { ok: false, error: 'INVITE_INVALID' }, error: null }
+    })
+    const user = userEvent.setup()
+    render(<OnboardingScreen />)
+    await user.click(await screen.findByRole('button', { name: 'Dołącz do Studio A' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('nieważny')
+    await waitFor(() => expect(screen.queryByText('Studio A · member')).not.toBeInTheDocument())
+  })
+
   it('ALREADY_MEMBER pokazuje alert i odświeża członkostwo', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'x', savedAt: Date.now() }))
     mockRpc({ join_with_code: { ok: false, error: 'ALREADY_MEMBER' } })
     const user = userEvent.setup()
     render(<OnboardingScreen />)
@@ -75,6 +105,7 @@ describe('OnboardingScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Dołącz' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Należysz już do organizacji.')
     expect(refreshMembership).toHaveBeenCalled()
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
   })
 
   it('pusta nazwa jest blokowana w UI, a EMPTY_NAME z serwera daje alert', async () => {

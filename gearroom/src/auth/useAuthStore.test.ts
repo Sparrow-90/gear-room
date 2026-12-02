@@ -216,6 +216,23 @@ describe('actions', () => {
     })
   })
 
+  it('signUp puts the stored join token into emailRedirectTo', async () => {
+    h.client.auth.signUp.mockResolvedValue({ data: {}, error: null })
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'a b', savedAt: Date.now() }))
+    await useAuthStore.getState().signUp('a@b.pl', 'password1', 'Ala')
+    expect(h.client.auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(`${location.origin}/?join=a%20b`)
+    localStorage.clear()
+    h.client.auth.signUp.mockClear()
+    await useAuthStore.getState().signUp('a@b.pl', 'password1', 'Ala')
+    expect(h.client.auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(location.origin)
+  })
+
+  it('signOut clears the stored join token', async () => {
+    localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'x', savedAt: Date.now() }))
+    await useAuthStore.getState().signOut()
+    expect(localStorage.getItem('gearroom-join-token')).toBeNull()
+  })
+
   it('requestPasswordReset and updatePassword map errors', async () => {
     h.client.auth.resetPasswordForEmail.mockResolvedValue({
       data: {},
