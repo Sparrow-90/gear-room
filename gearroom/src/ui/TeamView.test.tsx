@@ -60,13 +60,22 @@ describe('TeamView — podsumowanie i lista (członek)', () => {
   it('wiersz osoby ze sprzętem: licznik i najdłużej trzymany sprzęt; bez sprzętu: —', () => {
     render(<TeamView />);
     const pio = personRow(PIO.name);
-    expect(within(pio).getByText('członek')).toBeInTheDocument();
+    // The subline is the e-mail (the role shows as the admin tag only).
+    expect(within(pio).getByText(PIO.email!)).toBeInTheDocument();
+    expect(within(pio).queryByText('członek')).not.toBeInTheDocument();
     expect(within(pio).getByText('1 szt.')).toHaveClass('team-tag--out');
     expect(within(pio).getByText('Sony FX3 · od 2 dni')).toBeInTheDocument();
     const mat = personRow(MAT.name);
     expect(within(mat).getByText('—')).toBeInTheDocument();
-    // Admin: a tag next to the name and the role under it.
-    expect(within(mat).getAllByText('admin')).toHaveLength(2);
+    // Admin: a tag next to the name; the e-mail under it.
+    expect(within(mat).getAllByText('admin')).toHaveLength(1);
+    expect(within(mat).getByText(MAT.email!)).toBeInTheDocument();
+  });
+
+  it('osoba bez e-maila: pod imieniem rola', () => {
+    online(PIO.id, [MAT, { ...PIO, email: undefined }]);
+    render(<TeamView />);
+    expect(within(personRow(PIO.name)).getByText('członek')).toBeInTheDocument();
   });
 
   it('członek: bez wierszy zaproszeń, przycisków admina, selecta i usuwania', () => {

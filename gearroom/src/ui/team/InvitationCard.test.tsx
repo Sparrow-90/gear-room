@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../auth/useAuthStore';
@@ -11,6 +11,7 @@ const TEXT = `Zapraszam Cię do ${ORG} w Gear Room. Załóż konto lub zaloguj s
 
 beforeEach(() => {
   localStorage.clear();
+  useTeamNotice.setState({ notice: null });
   useGearStore.setState(useGearStore.getInitialState());
   online(MAT.id);
   useGearStore.setState({ team: { invitations: [INV], link: null, status: 'ready' }, selection: { kind: 'invitation', id: INV.id } });
@@ -62,6 +63,20 @@ describe('InvitationCard', () => {
     await user.click(screen.getByRole('button', { name: 'Cofnij zaproszenie' }));
     expect(revokeInvitation).toHaveBeenCalledWith(INV.id);
     expect(useTeamNotice.getState().focusNonce).toBe(before + 1);
+  });
+
+  it('INVITE_INVALID, gdy zaproszenia już nie ma: komunikat nad listą (karta się zamknęła)', async () => {
+    useGearStore.setState({
+      revokeInvitation: action('INVITE_INVALID', () =>
+        useGearStore.setState({ team: { invitations: [], link: null, status: 'ready' }, selection: null })),
+    });
+    const before = useTeamNotice.getState().focusNonce;
+    const user = userEvent.setup();
+    render(<InvitationCard invitationId={INV.id} />);
+    await user.click(screen.getByRole('button', { name: 'Cofnij zaproszenie' }));
+    await waitFor(() => expect(useTeamNotice.getState().notice).toBe('Zaproszenie lub kod jest nieważny albo wygasł.'));
+    expect(useTeamNotice.getState().focusNonce).toBe(before + 1);
+    expect(useGearStore.getState().lastError).toBeNull();
   });
 
   it('błąd cofania: komunikat w karcie', async () => {

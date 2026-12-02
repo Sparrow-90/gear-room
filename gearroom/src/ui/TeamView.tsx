@@ -150,7 +150,7 @@ function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected:
             <span className="team-row__name">{user.name}</span>
             {user.role === 'admin' && <span className="team-tag">admin</span>}
           </span>
-          <span className="team-row__sub">{ROLE_LABEL[user.role]}</span>
+          <span className="team-row__sub">{user.email || ROLE_LABEL[user.role]}</span>
         </span>
         <span className="team-row__gear">
           {first ? (
@@ -177,6 +177,8 @@ function InvitationRow({ invitation, org, selected, onOpen }: {
 }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
+    // Cleared first, so a second copy is announced again.
+    setCopied(false);
     const r = await copyText(invitationText(org, invitation.email));
     if (r === 'copied') setCopied(true);
     else onOpen();

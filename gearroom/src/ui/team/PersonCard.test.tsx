@@ -309,6 +309,8 @@ describe('PersonCard — historia pobrań', () => {
     unmount();
     await act(async () => a.resolve(okRes([done])));
     expect(errors).not.toHaveBeenCalled();
+    expect(h.load).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(DONE_TEXT)).not.toBeInTheDocument();
   });
 
   it('po zmianie konta odpowiedź poprzedniego konta jest ignorowana', async () => {

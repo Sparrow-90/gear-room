@@ -24,13 +24,21 @@ function Card({ invitation }: { invitation: PendingInvitation }) {
   const [error, setError] = useState<string | null>(null);
 
   const revoke = async () => {
+    if (busy) return;
     setError(null);
     setBusy(true);
     const ok = await useGearStore.getState().revokeInvitation(invitation.id);
     setBusy(false);
     // Revoked: the reload closed this card; keep focus in the list.
-    if (ok) useTeamNotice.getState().focusList();
-    else setError(textOf(takeError()));
+    if (ok) {
+      useTeamNotice.getState().focusList();
+      return;
+    }
+    const text = textOf(takeError());
+    // Gone meanwhile (accepted or revoked elsewhere: INVITE_INVALID): the reload closed this card, so the message
+    // goes above the list.
+    if (useGearStore.getState().team.invitations.some((i) => i.id === invitation.id)) setError(text);
+    else useTeamNotice.getState().show(text);
   };
 
   return (
@@ -52,7 +60,8 @@ function Card({ invitation }: { invitation: PendingInvitation }) {
       <h3 className="team-card__label">TEKST ZAPROSZENIA</h3>
       <Copyable text={invitationText(org, invitation.email)} label="Tekst zaproszenia" multiline />
       {error && <p role="alert" className="team__error">{error}</p>}
-      <button type="button" className="team-card__danger" disabled={busy} onClick={() => void revoke()}>
+      {/* aria-disabled, not disabled: disabling the focused button would drop focus to <body>. */}
+      <button type="button" className="team-card__danger" aria-disabled={busy || undefined} onClick={() => void revoke()}>
         Cofnij zaproszenie
       </button>
     </section>

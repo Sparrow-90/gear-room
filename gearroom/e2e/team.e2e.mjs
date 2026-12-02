@@ -208,7 +208,8 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
   await mateusz.reload()
   await goTeam(mateusz)
   await person(mateusz, 'Nowa Osoba').waitFor({ timeout: 10000 })
-  if (await people(mateusz).getByText(NEW_EMAIL).count()) throw new Error('accepted invitation still pending')
+  // Her e-mail now shows as the subline of her member row; no invitation row may be left.
+  if (await people(mateusz).locator('.team__item--pending').filter({ hasText: NEW_EMAIL }).count()) throw new Error('accepted invitation still pending')
 })
 
 await scenario('3 new join link invalidates the old one (Zosia without organisation)', async () => {

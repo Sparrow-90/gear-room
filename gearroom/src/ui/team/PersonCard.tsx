@@ -140,7 +140,13 @@ function Card({ member }: { member: TeamMember }) {
       {isAdmin && (
         <>
           {error?.at === 'remove' && <p role="alert" className="team__error">{error.text}</p>}
-          <button type="button" className="team-card__danger" disabled={busy} onClick={() => setConfirming(true)}>
+          {/* aria-disabled, not disabled: ConfirmDialog returns focus here; disabling it would drop focus to <body>. */}
+          <button
+            type="button"
+            className="team-card__danger"
+            aria-disabled={busy || undefined}
+            onClick={() => { if (!busy) setConfirming(true); }}
+          >
             {REMOVE}
           </button>
         </>
