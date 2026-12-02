@@ -3,6 +3,7 @@ import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { Avatar } from './Avatar';
+import { ProfileDialog } from './ProfileDialog';
 import { SearchBox } from './SearchBox';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -62,6 +63,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   // Mobile only: the search cell is collapsed behind an icon (the toggle is hidden on desktop by CSS).
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   // Focus after the cell has become visible; a display:none input cannot take focus.
   useEffect(() => {
@@ -99,11 +101,21 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       </nav>
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       {signedIn ? (
-        <span className="topbar__cell topbar__user topbar__account">
+        <button
+          type="button"
+          className="topbar__cell topbar__user topbar__account"
+          aria-label="Profil"
+          disabled={!online}
+          onClick={() => setProfileOpen(true)}
+        >
           <Avatar id={profileId} name={displayName} size={24} avatarKey={avatarKey} />
           <span className="topbar__account-name">{displayName}</span>
-        </span>
+        </button>
       ) : (
+        <>
+        <button type="button" className="topbar__cell topbar__user topbar__account" aria-label="Profil" title="Profil jest dostępny po zalogowaniu" disabled>
+          Profil
+        </button>
         <label className="topbar__cell topbar__user">
           <span className="visually-hidden">Użytkownik</span>
           <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
@@ -112,6 +124,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             ))}
           </select>
         </label>
+        </>
       )}
       {isAdmin && view === 'explore' && !building && (
         isMobile
@@ -127,6 +140,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       ) : (
         <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, resetDemo)}>Reset demo</button>
       )}
+      {profileOpen && online && <ProfileDialog onClose={() => setProfileOpen(false)} />}
     </header>
   );
 }
