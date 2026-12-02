@@ -65,6 +65,25 @@ let albertId
 await rpc(mApi, 'set_member_role', { p_user_id: albertId, p_role: 'admin' })
 const albertApi = await api('albert@studio-a.test')
 
+// A modified client as Ania (Node): subscriptions on the signal table without a filter and with Studio A's filter.
+// RLS (not the app's own filter) must keep Studio A's signals from her.
+const foreignEvents = []
+{
+  const { data: wsA } = await mApi.c.from('memberships').select('workspace_id').eq('user_id', mApi.uid).single()
+  const subscribeAs = (client, name, filter) => new Promise((resolve, reject) => {
+    const ch = client.c.channel(`e2e-hostile-${name}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'realtime_signals', ...(filter ? { filter } : {}) }, (p) => foreignEvents.push(`${name}: ${p.eventType}`))
+      .on('system', {}, (m) => {
+        if (m?.extension !== 'postgres_changes') return
+        if (m.status === 'ok') resolve(ch)
+        else reject(new Error(`${name}: ${m.message}`))
+      })
+    ch.subscribe()
+  })
+  await subscribeAs(aniaApi, 'unfiltered', null)
+  await subscribeAs(await api('ania@studio-b.test'), 'studio-a-filter', `workspace_id=eq.${wsA.workspace_id}`)
+}
+
 const consoleErrors = []
 const failures = []
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -163,12 +182,14 @@ try {
   for (const p of [mateusz, piotrek, ania]) baseNav.set(p, navigations.get(p))
   aniaBase = await events(ania)
   if (aniaBase !== 0) throw new Error(`Ania received ${aniaBase} signals before any change`)
-  // The first Realtime run after a database reset may report SUBSCRIBED before it delivers: wait for one signal.
+  // „Na żywo” now means the server confirmed the postgres_changes subscription, so the first signal should arrive on
+  // the first attempt. The loop stays as a guard and reports how many attempts it took.
   const before = await events(mateusz)
   for (let i = 0; ; i++) {
     await touchProfile(mApi)
     try {
       await within(3000, 'warm-up', async () => (await events(mateusz)) > before)
+      console.log(`Warm-up: first signal after ${i + 1} attempt(s)`)
       break
     } catch (e) {
       if (i >= 9) throw e
@@ -214,6 +235,8 @@ await scenario('2 Mateusz on ZESPÓŁ sees Piotrek\'s „1 szt.” go and come b
 await scenario('3 Ania (Studio B) received no signal during 1–2; her own workspace\'s change does reach her', async () => {
   const n = await events(ania)
   if (n !== aniaBase) throw new Error(`Ania received ${n - aniaBase} signal(s) from Studio A`)
+  // The modified client (no filter / Studio A's filter) got nothing either, although Studio A changed many times.
+  if (foreignEvents.length) throw new Error(`Ania's modified client received: ${foreignEvents.join(', ')}`)
   // Her subscription works (so the 0 above means something): a Studio B change arrives.
   for (let i = 0; ; i++) {
     await touchProfile(aniaApi)
@@ -224,6 +247,9 @@ await scenario('3 Ania (Studio B) received no signal during 1–2; her own works
       if (i >= 4) throw e
     }
   }
+  // The modified client's unfiltered subscription works too: it gets her own workspace's signal.
+  await within(3000, 'modified client: own signal', async () => foreignEvents.some((e) => e.startsWith('unfiltered')))
+  if (foreignEvents.some((e) => e.startsWith('studio-a-filter'))) throw new Error('the Studio A filter delivered a signal')
   assertNoReload(ania, 'Ania')
 })
 
@@ -307,3 +333,5 @@ if (failures.length || consoleErrors.length) {
   process.exit(1)
 }
 console.log('\nAll scenarios OK')
+// The Node Realtime clients keep sockets open.
+process.exit(0)

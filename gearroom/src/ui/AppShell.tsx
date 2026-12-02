@@ -51,7 +51,8 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
     <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
-      {offline && <p className="app-shell__offline" role="status">Brak połączenia — dane mogą być nieaktualne.</p>}
+      {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
+      {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
       {building && view === 'explore' && <BuildToolbar />}
       <div className="app-shell__body">
         <main className="app-shell__main">

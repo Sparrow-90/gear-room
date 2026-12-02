@@ -11,8 +11,15 @@ const SIGNAL_EVENTS = ['INSERT', 'UPDATE'] as const
 
 export type ChannelStatus = 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED'
 
-/** Waits before resubscribing after the channel failed: 1 s, 2 s, 5 s, then every 10 s (reset by SUBSCRIBED). */
+/** Waits before resubscribing after the channel failed: 1 s, 2 s, 5 s, then every 10 s. */
 export const RESUBSCRIBE_DELAYS = [1000, 2000, 5000, 10000] as const
+/** After the join, the server must confirm the postgres_changes subscription within this time. */
+export const ACK_TIMEOUT = 10000
+/** The backoff starts over only after a confirmed channel stayed up this long (a flapping one keeps backing off). */
+export const STABLE_AFTER = 30000
+
+/** The server's result for the postgres_changes subscription (a `system` message after the join). */
+interface SystemMessage { extension?: string; status?: string }
 
 declare global {
   interface Window {
@@ -50,6 +57,15 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
   let attempt = 0
   let retryTimer: ReturnType<typeof setTimeout> | null = null
   let waitingOnline = false
+  // Per channel: SUBSCRIBED without the postgres_changes ack in time fails it; a confirmed one resets the backoff later.
+  let ackTimer: ReturnType<typeof setTimeout> | null = null
+  let stableTimer: ReturnType<typeof setTimeout> | null = null
+  const clearChannelTimers = () => {
+    if (ackTimer !== null) clearTimeout(ackTimer)
+    if (stableTimer !== null) clearTimeout(stableTimer)
+    ackTimer = null
+    stableTimer = null
+  }
 
   const countSignal = () => {
     if (import.meta.env.DEV && typeof window !== 'undefined') window.__realtimeEvents = (window.__realtimeEvents ?? 0) + 1
@@ -57,6 +73,7 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
 
   /** Removes the current channel (if any); a later open() on this topic waits for the leave. */
   const removeCurrent = () => {
+    clearChannelTimers()
     const ch = channel
     channel = null
     if (!ch) return
@@ -113,12 +130,31 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
           if (!closed && channel === ch) handlers.onChange(SIGNAL_TABLE)
         })
       }
+      // SUBSCRIBED only means the join was accepted; the postgres_changes subscription is confirmed (or rejected)
+      // separately by a `system` message. Only that ack makes the channel live.
+      let acked = false
+      ch = ch.on('system', {}, (msg: SystemMessage) => {
+        if (closed || channel !== ch || msg?.extension !== 'postgres_changes') return
+        if (msg.status !== 'ok') return fail('CHANNEL_ERROR')
+        acked = true
+        clearChannelTimers()
+        stableTimer = setTimeout(() => {
+          stableTimer = null
+          attempt = 0
+        }, STABLE_AFTER)
+        handlers.onStatus('SUBSCRIBED')
+      })
       channel = ch
       ch.subscribe((status) => {
         if (closed || channel !== ch) return
         if (status === 'SUBSCRIBED') {
-          attempt = 0
-          handlers.onStatus('SUBSCRIBED')
+          // The ack may in principle arrive first: then the channel is live already.
+          if (acked) return
+          if (ackTimer !== null) clearTimeout(ackTimer)
+          ackTimer = setTimeout(() => {
+            ackTimer = null
+            if (!closed && channel === ch) fail('TIMED_OUT')
+          }, ACK_TIMEOUT)
         } else {
           fail(status as Exclude<ChannelStatus, 'SUBSCRIBED'>)
         }
@@ -158,6 +194,7 @@ export function subscribeWorkspace(workspaceId: string, handlers: WorkspaceHandl
     if (closed) return
     closed = true
     clearRetry()
+    clearChannelTimers()
     if (typeof window !== 'undefined') {
       window.removeEventListener('offline', onOffline)
       window.removeEventListener('online', onOnline)

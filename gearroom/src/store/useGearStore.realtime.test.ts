@@ -67,7 +67,11 @@ const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(
 const channel = () => h.all.at(-1)!;
 /** A signal (the table argument only labels the change the test simulates: every change arrives as a signal). */
 const emit = (_change = 'assets', ch = channel()) => ch.bindings[0].cb({});
-const status = (s: string, ch = channel()) => ch.status!(s);
+/** A channel status; SUBSCRIBED includes the server's postgres_changes ack (the `system` message that makes it live). */
+const status = (s: string, ch = channel()) => {
+  ch.status!(s);
+  if (s === 'SUBSCRIBED') ch.bindings.filter((b) => b.table === undefined).forEach((b) => b.cb({ extension: 'postgres_changes', status: 'ok' }));
+};
 
 /** Online and subscribed (the first SUBSCRIBED reload already flushed); mocks cleared. */
 async function goLive(userId = ADMIN, ws = WS) {

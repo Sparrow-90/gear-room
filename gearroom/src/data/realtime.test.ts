@@ -43,6 +43,15 @@ const subscribeWorkspace: typeof subscribe = (...args) => {
 afterEach(() => stops.splice(0).forEach((stop) => stop()))
 
 const WS = 'ws-1'
+type Ch = (typeof h.open)[number]
+/** The server's postgres_changes result (realtime-js delivers it as a `system` message, separately from SUBSCRIBED). */
+const system = (ch: Ch, status: 'ok' | 'error', extension = 'postgres_changes') =>
+  ch.bindings.filter((b) => b.type === 'system').forEach((b) => b.cb({ extension, status, message: status, channel: ch.topic }))
+/** Join acknowledged and the postgres_changes subscription confirmed: the channel is really live. */
+const join = (ch: Ch) => {
+  ch.status!('SUBSCRIBED')
+  system(ch, 'ok')
+}
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
@@ -61,6 +70,7 @@ describe('subscribeWorkspace', () => {
     expect(ch.bindings.map((b) => [b.type, b.filter])).toEqual([
       ['postgres_changes', { event: 'INSERT', schema: 'public', table: 'realtime_signals', filter: `workspace_id=eq.${WS}` }],
       ['postgres_changes', { event: 'UPDATE', schema: 'public', table: 'realtime_signals', filter: `workspace_id=eq.${WS}` }],
+      ['system', {}],
     ])
   })
 
@@ -77,7 +87,7 @@ describe('subscribeWorkspace', () => {
     const onStatus = vi.fn()
     subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
     await flush()
-    h.open[0].status!('SUBSCRIBED')
+    join(h.open[0])
     h.open[0].status!('CHANNEL_ERROR', new Error('x'))
     expect(onStatus.mock.calls).toEqual([['SUBSCRIBED'], ['CHANNEL_ERROR']])
   })
@@ -144,7 +154,7 @@ describe('subscribeWorkspace — ponowne łączenie', () => {
     subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
     await tick()
     const first = latest()
-    first.status!('SUBSCRIBED')
+    join(first)
     first.status!(s)
     expect(onStatus.mock.calls).toEqual([['SUBSCRIBED'], [s]])
     expect(h.client.removeChannel).toHaveBeenCalledWith(first)
@@ -158,30 +168,109 @@ describe('subscribeWorkspace — ponowne łączenie', () => {
     first.status!('CLOSED')
     first.bindings[0].cb({})
     expect(onStatus).toHaveBeenCalledTimes(2)
-    second.status!('SUBSCRIBED')
+    join(second)
     expect(onStatus).toHaveBeenLastCalledWith('SUBSCRIBED')
   })
 
-  it('kolejne nieudane próby czekają 1 s, 2 s, 5 s, 10 s, 10 s; SUBSCRIBED zeruje odliczanie', async () => {
+  /** Fails the latest channel with `status` and returns how long (in 500 ms steps) until the next one is created. */
+  const failAndWait = async (status = 'TIMED_OUT') => {
+    const n = h.client.channel.mock.calls.length
+    latest().status!(status)
+    let waited = 0
+    while (h.client.channel.mock.calls.length === n) {
+      await tick(500)
+      waited += 500
+    }
+    return waited
+  }
+
+  it('kolejne nieudane próby czekają 1 s, 2 s, 5 s, 10 s, 10 s', async () => {
     subscribeWorkspace(WS, { onChange: vi.fn(), onStatus: vi.fn() })
     await tick()
     const waits: number[] = []
-    for (let i = 0; i < 5; i++) {
-      const n = h.client.channel.mock.calls.length
-      latest().status!('TIMED_OUT')
-      let waited = 0
-      while (h.client.channel.mock.calls.length === n) {
-        await tick(500)
-        waited += 500
-      }
-      waits.push(waited)
-    }
+    for (let i = 0; i < 5; i++) waits.push(await failAndWait())
     expect(waits).toEqual([1000, 2000, 5000, 10000, 10000])
+  })
+
+  it('kanał, który łączy się i zaraz pada, nie zeruje odliczania (brak pętli co 1 s); 30 s stabilnej pracy je zeruje', async () => {
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus: vi.fn() })
+    await tick()
+    const waits: number[] = []
+    for (let i = 0; i < 4; i++) {
+      join(latest())
+      await tick(1000)
+      waits.push(await failAndWait('CLOSED'))
+    }
+    expect(waits).toEqual([1000, 2000, 5000, 10000])
+    join(latest())
+    await tick(30000)
+    expect(await failAndWait('CLOSED')).toBe(1000)
+  })
+
+  it('SUBSCRIBED bez potwierdzenia postgres_changes nie jest jeszcze „live”; potwierdzenie ok → SUBSCRIBED', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
     latest().status!('SUBSCRIBED')
-    const n = h.client.channel.mock.calls.length
-    latest().status!('CLOSED')
+    expect(onStatus).not.toHaveBeenCalled()
+    // Another extension's system message is not the ack.
+    system(latest(), 'ok', 'presence')
+    expect(onStatus).not.toHaveBeenCalled()
+    system(latest(), 'ok')
+    expect(onStatus.mock.calls).toEqual([['SUBSCRIBED']])
+  })
+
+  it('błąd postgres_changes (system error) → CHANNEL_ERROR, kanał usunięty i ponowienie z odliczaniem', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    const first = latest()
+    first.status!('SUBSCRIBED')
+    system(first, 'error')
+    expect(onStatus.mock.calls).toEqual([['CHANNEL_ERROR']])
+    expect(h.client.removeChannel).toHaveBeenCalledWith(first)
     await tick(1000)
-    expect(h.client.channel).toHaveBeenCalledTimes(n + 1)
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+    // A permanent server-side error backs off instead of retrying every second.
+    latest().status!('SUBSCRIBED')
+    system(latest(), 'error')
+    await tick(1999)
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+    await tick(1)
+    expect(h.client.channel).toHaveBeenCalledTimes(3)
+  })
+
+  it('brak potwierdzenia postgres_changes w 10 s po SUBSCRIBED → TIMED_OUT i ponowienie', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    latest().status!('SUBSCRIBED')
+    await tick(9999)
+    expect(onStatus).not.toHaveBeenCalled()
+    await tick(1)
+    expect(onStatus.mock.calls).toEqual([['TIMED_OUT']])
+    await tick(1000)
+    expect(h.client.channel).toHaveBeenCalledTimes(2)
+  })
+
+  it('potwierdzenie przed SUBSCRIBED: live od razu, bez późniejszego TIMED_OUT', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    system(latest(), 'ok')
+    latest().status!('SUBSCRIBED')
+    await tick(20000)
+    expect(onStatus.mock.calls).toEqual([['SUBSCRIBED']])
+  })
+
+  it('potwierdzenie z usuniętego kanału jest ignorowane', async () => {
+    const onStatus = vi.fn()
+    subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
+    await tick()
+    const first = latest()
+    first.status!('CLOSED')
+    system(first, 'ok')
+    expect(onStatus.mock.calls).toEqual([['CLOSED']])
   })
 
   it('unsubscribe w trakcie odliczania: nowy kanał nie powstaje', async () => {
@@ -211,7 +300,7 @@ describe('subscribeWorkspace — ponowne łączenie', () => {
     subscribeWorkspace(WS, { onChange: vi.fn(), onStatus })
     await tick()
     const first = latest()
-    first.status!('SUBSCRIBED')
+    join(first)
     online = false
     window.dispatchEvent(new Event('offline'))
     expect(onStatus).toHaveBeenLastCalledWith('CLOSED')
@@ -224,7 +313,7 @@ describe('subscribeWorkspace — ponowne łączenie', () => {
     window.dispatchEvent(new Event('online'))
     await tick()
     expect(h.client.channel).toHaveBeenCalledTimes(2)
-    latest().status!('SUBSCRIBED')
+    join(latest())
     expect(onStatus).toHaveBeenLastCalledWith('SUBSCRIBED')
   })
 

@@ -88,10 +88,14 @@ describe('ActionDialog', () => {
 
   it('błąd zostawia okienko otwarte', async () => {
     const onDone = vi.fn();
-    const user = await open({ action: 'checkout', onDone });
-    act(() => {
-      useGearStore.getState().checkoutAsset('GR-0001');
+    // The server refuses (e.g. a race the client could not see yet).
+    useGearStore.setState({
+      checkoutAsset: async () => {
+        useGearStore.setState({ lastError: 'NOT_AVAILABLE' });
+        return false;
+      },
     });
+    const user = await open({ action: 'checkout', onDone });
     await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
@@ -130,8 +134,12 @@ describe('ActionDialog', () => {
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByLabelText('Wymaga uwagi'));
     await user.type(within(dialog).getByLabelText('Opis'), 'Luźny bagnet');
-    act(() => {
-      useGearStore.getState().returnAsset('GR-0001', { condition: 'OK' });
+    // The server refuses (a race the client could not see yet).
+    useGearStore.setState({
+      returnAsset: async () => {
+        useGearStore.setState({ lastError: 'NO_ACTIVE_LOAN' });
+        return false;
+      },
     });
     await user.click(within(dialog).getByRole('button', { name: 'Potwierdź zwrot' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent(errorMessage.NO_ACTIVE_LOAN);
@@ -341,5 +349,83 @@ describe('ActionDialog — były członek', () => {
     });
     render(<ActionDialog action="return" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
     expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były członek zespołu');
+  });
+});
+
+describe('ActionDialog — zmiana stanu na żywo', () => {
+  const NOTICE = 'Ktoś właśnie zmienił stan tego sprzętu.';
+  /** Someone else's change arriving through a reload: the store data is replaced while the dialog is open. */
+  const remote = (patch: (d: ReturnType<typeof useGearStore.getState>['data']) => Partial<ReturnType<typeof useGearStore.getState>['data']>) =>
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, ...patch(s.data) } })));
+  const setStatus = (status: 'CHECKED_OUT' | 'AVAILABLE') =>
+    remote((d) => ({ assets: d.assets.map((a) => (a.id === 'GR-0001' ? { ...a, status } : a)) }));
+
+  it('pobranie: ktoś pobrał sprzęt → komunikat (status) i nieaktywne potwierdzenie; Anuluj zostaje', async () => {
+    const onClose = vi.fn();
+    const user = await open({ action: 'checkout', onClose });
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    setStatus('CHECKED_OUT');
+    expect(screen.getByText(NOTICE)).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('pobranie: sprzęt znów dostępny → komunikat znika, potwierdzenie aktywne', async () => {
+    await open({ action: 'checkout' });
+    setStatus('CHECKED_OUT');
+    setStatus('AVAILABLE');
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeEnabled();
+  });
+
+  it('zwrot: wypożyczenie zamknięte przez kogoś innego → komunikat, nieaktywne potwierdzenie, wpisany opis zostaje', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    const user = await open({ action: 'return' });
+    await user.click(screen.getByLabelText('Wymaga uwagi'));
+    await user.type(screen.getByLabelText('Opis'), 'rysa');
+    remote((d) => ({
+      loans: d.loans.map((l) => ({ ...l, returnedAt: new Date().toISOString() })),
+      assets: d.assets.map((a) => (a.id === 'GR-0001' ? { ...a, status: 'AVAILABLE' as const } : a)),
+    }));
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Potwierdź zwrot' })).toBeDisabled();
+    expect(screen.getByLabelText('Opis')).toHaveValue('rysa');
+  });
+
+  it('usterka: ktoś zgłosił usterkę w międzyczasie → komunikat i nieaktywne wysłanie, tekst zostaje', async () => {
+    const user = await open({ action: 'report' });
+    await user.type(screen.getByLabelText('Opis'), 'nie działa');
+    remote((d) => ({
+      issues: [...d.issues, { id: 'i-x', assetId: 'GR-0001', reporterId: 'u-admin', description: 'x', status: 'OPEN' as const, createdAt: new Date().toISOString() }],
+    }));
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wyślij zgłoszenie' })).toBeDisabled();
+    expect(screen.getByLabelText('Opis')).toHaveValue('nie działa');
+  });
+
+  it('sprzęt zniknął → okno zostaje z komunikatem i przyciskiem Zamknij (nie znika po cichu)', async () => {
+    const onClose = vi.fn();
+    const user = await open({ action: 'checkout', onClose });
+    remote((d) => ({ assets: d.assets.filter((a) => a.id !== 'GR-0001') }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(NOTICE)).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading')).toHaveTextContent('Sony FX3');
+    expect(within(dialog).getByRole('button', { name: 'Potwierdź pobranie' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Zamknij' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('własna udana akcja nie pokazuje komunikatu (okno otwarte po sukcesie)', async () => {
+    const user = await open({ action: 'checkout', closeOnDone: false });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    expect(asset().status).toBe('CHECKED_OUT');
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+  });
+
+  it('akcja niedozwolona już przy otwarciu: bez komunikatu (to nie jest zmiana na żywo)', () => {
+    setStatus('CHECKED_OUT');
+    render(<ActionDialog action="checkout" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
   });
 });

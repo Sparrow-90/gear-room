@@ -235,8 +235,12 @@ describe('AppShell — pasek offline', () => {
     useGearStore.setState({ mode: 'online', workspaceId: 'w1', live: 'live' });
     render(<AppShell scene={null} />);
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    // The live region exists before its text appears (so the change is announced).
+    const region = document.querySelector('.app-shell__offline');
+    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toBeEmptyDOMElement();
     act(() => useGearStore.setState({ live: 'offline' }));
-    expect(screen.getByText(BANNER)).toHaveAttribute('role', 'status');
+    expect(screen.getByText(BANNER)).toBe(region);
     act(() => useGearStore.setState({ live: 'live' }));
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
   });
