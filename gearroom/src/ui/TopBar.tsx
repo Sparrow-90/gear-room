@@ -10,6 +10,7 @@ const TABS: { view: View; label: string }[] = [
   { view: 'explore', label: 'EXPLORE' },
   { view: 'list', label: 'LISTA' },
   { view: 'activity', label: 'AKTYWNOŚĆ' },
+  { view: 'team', label: 'ZESPÓŁ' },
 ];
 
 export interface TopBarProps {
@@ -32,6 +33,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const building = useGearStore((s) => s.build != null);
   const dirty = useGearStore((s) => s.build?.dirty ?? false);
   const signedIn = useAuthStore((s) => s.phase === 'member');
+  const online = useGearStore((s) => s.mode === 'online');
   const profileId = useAuthStore((s) => s.profile?.id ?? '');
   const displayName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
   const signOut = useAuthStore((s) => s.signOut);
@@ -79,7 +81,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         </svg>
       </button>
       <nav className="topbar__tabs" aria-label="Widoki">
-        {TABS.filter((t) => showExplore || t.view !== 'explore').map((t) => (
+        {TABS.filter((t) => (showExplore || t.view !== 'explore') && (online || t.view !== 'team')).map((t) => (
           <button
             key={t.view}
             type="button"

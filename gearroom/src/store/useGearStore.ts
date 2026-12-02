@@ -20,7 +20,8 @@ import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
 
-export type View = 'explore' | 'list' | 'activity';
+/** `team` exists only online (the tab is hidden in demo). */
+export type View = 'explore' | 'list' | 'activity' | 'team';
 export type Selection =
   | { kind: 'asset'; id: string }
   | { kind: 'fixture'; id: string }

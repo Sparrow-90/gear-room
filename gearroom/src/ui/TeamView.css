@@ -1,0 +1,72 @@
+/* ZESPÓŁ: members, invitations and the join link (online only). */
+.team { padding: 16px; display: flex; flex-direction: column; gap: 28px; max-width: 980px; font-size: 12px; }
+.team__section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.team__title { font-size: 18px; }
+.team__list { list-style: none; margin: 0; padding: 0; border-top: var(--line); }
+.team__muted { color: var(--muted); }
+.team__note { margin: 0; font-weight: 700; }
+.team__note:empty { display: none; }
+.team__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; background: var(--panel); }
+.team__field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.team__field input,
+.team__select select { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; min-width: 0; }
+.team__field input:focus-visible,
+.team__select select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team__select select:disabled { opacity: 0.5; }
+
+/* Member row: who | role | gear | actions; the error spans the full width. */
+.team-member {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) 110px minmax(160px, 2fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: var(--line);
+}
+.team-member__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-member__id { display: flex; flex-direction: column; min-width: 0; }
+.team-member__name { font-weight: 700; overflow-wrap: anywhere; }
+.team-member__email { color: var(--muted); overflow-wrap: anywhere; }
+.team-member__role-text { font-weight: 700; }
+.team-member__role .team__select select { width: 100%; }
+.team-member__gear { min-width: 0; }
+.team-member__loans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.team-member__loan { font: inherit; color: var(--ink); background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; white-space: normal; overflow-wrap: anywhere; }
+.team-member__loan:hover { background: var(--accent); color: var(--accent-ink); }
+.team-member__loan:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-member__error { grid-column: 1 / -1; }
+
+.team-invite { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.team-invite__email { flex: 1 1 260px; min-width: 0; }
+
+/* Copy box: read-only field (when shown), Kopiuj, feedback. */
+.team-copy { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.team-copy__field { flex: 1 1 320px; min-width: 0; width: 100%; font: inherit; color: var(--ink); background: var(--panel); border: var(--line); padding: 6px; resize: vertical; }
+.team-copy .team__note { flex: 1 1 100%; }
+
+.team-pending__row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-bottom: var(--line); }
+.team-pending__info { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+.team-pending__email { color: var(--ink); font-weight: 700; }
+.team-pending__actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.team-pending__actions .team-copy { flex: 1 1 auto; }
+
+.team-link { display: flex; flex-direction: column; gap: 8px; }
+.team-link__expiry { margin: 0; }
+.team-link__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-link__create { align-self: flex-start; }
+
+/* Mobile (MOBILE_QUERY): one column, full-width buttons, 16 px margins. */
+@media (max-width: 760px) {
+  .team { gap: 24px; }
+  .team-member { grid-template-columns: minmax(0, 1fr); }
+  .team .btn { width: 100%; }
+  .team-invite { flex-direction: column; align-items: stretch; }
+  .team-invite__email { flex: none; }
+  .team-pending__row, .team-pending__actions { flex-direction: column; align-items: stretch; }
+  .team-copy { flex-direction: column; align-items: stretch; }
+  .team-copy__field { flex: none; }
+  .app-shell[data-sheet-open='true'] .team { padding-bottom: 88px; }
+}
+.team-invite input, .team-invite select, .team-invite .btn { height: 34px; }
+/* The invitation text grows with its content (a narrow screen wraps it to more lines). */
+textarea.team-copy__field { field-sizing: content; min-height: 4lh; }

@@ -121,3 +121,24 @@ describe('TopBar — tryb z kontem', () => {
     expect(useAuthStore.getState().phase).toBe('member');
   });
 });
+
+describe('TopBar — zakładka ZESPÓŁ', () => {
+  const TEAM = { name: 'ZESPÓŁ' };
+
+  it('w demo jej nie ma', () => {
+    stubMatchMedia(false);
+    render(<TopBar />);
+    expect(screen.queryByRole('button', TEAM)).not.toBeInTheDocument();
+  });
+
+  it('w trybie online jest po AKTYWNOŚĆ i przełącza widok', async () => {
+    stubMatchMedia(false);
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1' });
+    const user = userEvent.setup();
+    render(<TopBar />);
+    const tabs = screen.getAllByRole('button').filter((b) => b.classList.contains('topbar__tab')).map((b) => b.textContent);
+    expect(tabs).toEqual(['EXPLORE', 'LISTA', 'AKTYWNOŚĆ', 'ZESPÓŁ']);
+    await user.click(screen.getByRole('button', TEAM));
+    expect(useGearStore.getState().view).toBe('team');
+  });
+});
