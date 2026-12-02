@@ -35,8 +35,8 @@
 .member-gear { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .member-gear__caption { margin: 0; font-weight: 700; }
 .member-gear__toggle { font: inherit; color: var(--ink); background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.member-gear__toggle::before { content: '▸ '; text-decoration: none; display: inline-block; }
-.member-gear__toggle[aria-expanded='true']::before { content: '▾ '; }
+.member-gear__toggle::before { content: '▸ ' / ''; text-decoration: none; display: inline-block; }
+.member-gear__toggle[aria-expanded='true']::before { content: '▾ ' / ''; }
 .member-gear__toggle:hover { background: var(--accent); color: var(--accent-ink); }
 .member-gear__toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .member-gear__history { align-self: stretch; min-width: 0; display: flex; flex-direction: column; gap: 6px; }

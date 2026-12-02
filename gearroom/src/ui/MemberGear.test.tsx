@@ -5,7 +5,10 @@ import type { LoanHistoryEntry } from '../data/loadMemberHistory';
 import { useGearStore } from '../store/useGearStore';
 
 const h = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock('../data/loadMemberHistory', () => ({ loadMemberHistory: h.load }));
+vi.mock('../data/loadMemberHistory', async (orig) => ({
+  ...(await orig<typeof import('../data/loadMemberHistory')>()),
+  loadMemberHistory: h.load,
+}));
 
 import { MemberGear } from './MemberGear';
 
@@ -90,16 +93,54 @@ describe('MemberGear', () => {
     expect(screen.queryByText('Nie udało się wczytać historii.')).not.toBeInTheDocument();
   });
 
-  it('ignores a response that arrives after unmount', async () => {
-    const d = deferred<ReturnType<typeof okRes>>();
-    h.load.mockReturnValueOnce(d.promise);
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('collapse + re-expand while loading: only the latest response shows, whatever the arrival order', async () => {
+    const a = deferred<ReturnType<typeof okRes>>();
+    const b = deferred<ReturnType<typeof okRes>>();
+    h.load.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
     const user = userEvent.setup();
-    const { unmount } = render(<MemberGear userId="u-1" loans={[]} />);
+    render(<MemberGear userId="u-1" loans={[]} />);
     await user.click(toggle());
-    unmount();
+    await user.click(toggle());
+    await user.click(toggle());
+    await act(async () => b.resolve(okRes([open])));
+    await act(async () => a.resolve(okRes([done])));
+    expect(screen.getByText('Lampa · GR-0002 · od 01.12.2026 (w użyciu)')).toBeInTheDocument();
+    expect(screen.queryByText('Sony FX3 · GR-0001 · 20.11.2026 → 25.11.2026')).not.toBeInTheDocument();
+  });
+
+  it('collapse while loading: a late response does not reopen or show anything', async () => {
+    const a = deferred<ReturnType<typeof okRes>>();
+    h.load.mockReturnValueOnce(a.promise);
+    const user = userEvent.setup();
+    render(<MemberGear userId="u-1" loans={[]} />);
+    await user.click(toggle());
+    await user.click(toggle());
+    await act(async () => a.resolve(okRes([done])));
+    expect(screen.queryByText('Sony FX3 · GR-0001 · 20.11.2026 → 25.11.2026')).not.toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the retry button (and its focus) while retrying', async () => {
+    const d = deferred<ReturnType<typeof okRes>>();
+    h.load.mockResolvedValueOnce({ ok: false, error: 'NETWORK' }).mockReturnValueOnce(d.promise);
+    const user = userEvent.setup();
+    render(<MemberGear userId="u-1" loans={[]} />);
+    await user.click(toggle());
+    const retry = await screen.findByRole('button', { name: 'Spróbuj ponownie' });
+    await user.click(retry);
+    expect(screen.getByRole('status')).toHaveTextContent('Wczytywanie…');
+    expect(screen.getByRole('button', { name: 'Spróbuj ponownie' })).toBe(retry);
+    expect(retry).toHaveFocus();
     await act(async () => d.resolve(okRes([done])));
-    expect(err).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).not.toBeInTheDocument();
+  });
+
+  it('shows a fallback for an entry whose asset is unknown', async () => {
+    h.load.mockResolvedValue(okRes([{ ...done, assetName: '', assetCode: '' }]));
+    const user = userEvent.setup();
+    render(<MemberGear userId="u-1" loans={[]} />);
+    await user.click(toggle());
+    expect(await screen.findByText('— · — · 20.11.2026 → 25.11.2026')).toBeInTheDocument();
   });
 
   it('ignores a response of the previous account after an account switch', async () => {

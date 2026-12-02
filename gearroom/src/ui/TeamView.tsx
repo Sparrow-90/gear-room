@@ -6,6 +6,7 @@ import { errorMessage, teamOf, useGearStore, type StoreError, type TeamMember } 
 import { Avatar } from './Avatar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { copyText } from './copyText';
+import { fullDate } from './formatTime';
 import { MemberGear } from './MemberGear';
 import './shared.css';
 import './TeamView.css';
@@ -14,9 +15,6 @@ const ROLE_LABEL: Record<Role, string> = { admin: 'admin', member: 'członek' };
 const MANUAL_COPY = 'Zaznaczono — skopiuj ręcznie (Ctrl/Cmd+C).';
 const REMOVE = 'Usuń z zespołu';
 
-/** `dd.mm.rrrr` in the viewer's time zone. */
-const fullDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const invitationText = (org: string, email: string) =>
   `Zapraszam Cię do ${org} w Gear Room. Załóż konto lub zaloguj się adresem ${email} na ${location.origin} — zaproszenie pojawi się od razu po zalogowaniu.`;

@@ -1,24 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { loadMemberHistory, type LoanHistoryEntry } from '../data/loadMemberHistory';
+import { HISTORY_LIMIT, loadMemberHistory, type LoanHistoryEntry } from '../data/loadMemberHistory';
 import { useGearStore, type TeamMember } from '../store/useGearStore';
+import { fullDate } from './formatTime';
 
 /** `dd.mm` in the viewer's time zone. */
 const dayMonth = (iso: string) => new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
-/** `dd.mm.rrrr` in the viewer's time zone. */
-const fullDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-const entryText = (e: LoanHistoryEntry) =>
-  e.returnedAt
-    ? `${e.assetName} · ${e.assetCode} · ${fullDate(e.checkedOutAt)} → ${fullDate(e.returnedAt)}`
-    : `${e.assetName} · ${e.assetCode} · od ${fullDate(e.checkedOutAt)} (w użyciu)`;
-
-/** Keep equal to the loader's limit. */
-const HISTORY_LIMIT = 20;
+const entryText = (e: LoanHistoryEntry) => {
+  const who = `${e.assetName || '—'} · ${e.assetCode || '—'}`;
+  return e.returnedAt
+    ? `${who} · ${fullDate(e.checkedOutAt)} → ${fullDate(e.returnedAt)}`
+    : `${who} · od ${fullDate(e.checkedOutAt)} (w użyciu)`;
+};
 
 type History =
   | { scope: string; status: 'loading' }
-  | { scope: string; status: 'error' }
+  | { scope: string; status: 'error'; retrying: boolean }
   | { scope: string; status: 'ready'; entries: LoanHistoryEntry[] };
 
 /**
@@ -37,15 +34,16 @@ export function MemberGear({ userId, loans }: { userId: string; loans: TeamMembe
   const token = useRef(0);
 
   // Any scope change and unmount invalidate in-flight requests.
-  useEffect(() => () => { token.current++; }, [scope]);
+  useEffect(() => () => { token.current++; setHistory(null); }, [scope]);
 
   const load = async () => {
     if (!workspaceId) return;
     const mine = ++token.current;
-    setHistory({ scope, status: 'loading' });
+    // A retry keeps the error block (and the focused button) in place; only a first load shows plain `loading`.
+    setHistory(active?.status === 'error' ? { scope, status: 'error', retrying: true } : { scope, status: 'loading' });
     const res = await loadMemberHistory(workspaceId, userId);
     if (mine !== token.current) return;
-    setHistory(res.ok ? { scope, status: 'ready', entries: res.entries } : { scope, status: 'error' });
+    setHistory(res.ok ? { scope, status: 'ready', entries: res.entries } : { scope, status: 'error', retrying: false });
   };
 
   const toggle = () => {
@@ -87,11 +85,21 @@ export function MemberGear({ userId, loans }: { userId: string; loans: TeamMembe
         Historia pobrań
       </button>
       <div id={panelId} className="member-gear__history">
-        {active?.status === 'loading' && <p role="status" className="team__muted">Wczytywanie…</p>}
+        {(active?.status === 'loading' || (active?.status === 'error' && active.retrying)) && (
+          <p role="status" className="team__muted">Wczytywanie…</p>
+        )}
         {active?.status === 'error' && (
           <div className="member-gear__error">
-            <p role="alert" className="team__error">Nie udało się wczytać historii.</p>
-            <button type="button" className="btn" onClick={() => void load()}>Spróbuj ponownie</button>
+            {!active.retrying && <p role="alert" className="team__error">Nie udało się wczytać historii.</p>}
+            {/* aria-disabled, not disabled: disabling the focused button would drop focus to <body>. */}
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={active.retrying || undefined}
+              onClick={() => { if (!active.retrying) void load(); }}
+            >
+              Spróbuj ponownie
+            </button>
           </div>
         )}
         {active?.status === 'ready' && (active.entries.length === 0 ? (

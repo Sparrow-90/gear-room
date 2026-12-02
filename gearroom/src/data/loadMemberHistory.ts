@@ -6,7 +6,7 @@ export type MemberHistoryResult =
   | { ok: true; entries: LoanHistoryEntry[] }
   | { ok: false; error: 'NETWORK' }
 
-const HISTORY_LIMIT = 20
+export const HISTORY_LIMIT = 20
 
 interface AssetEmbed { name: string; asset_code: string }
 interface LoanRow { id: string; checked_out_at: string; returned_at: string | null; assets: AssetEmbed | AssetEmbed[] | null }

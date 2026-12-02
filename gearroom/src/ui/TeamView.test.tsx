@@ -7,6 +7,12 @@ import type { GearState, User } from '../domain/types';
 import { useGearStore, type StoreError } from '../store/useGearStore';
 import { TeamView } from './TeamView';
 
+const hist = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock('../data/loadMemberHistory', async (orig) => ({
+  ...(await orig<typeof import('../data/loadMemberHistory')>()),
+  loadMemberHistory: hist.load,
+}));
+
 const ORG = 'Studio A';
 const SINCE = '2026-12-01T12:00:00.000Z';
 const MAT: User = { id: 'u-mat', name: 'Mateusz Wróbel', role: 'admin', email: 'mateusz@studio-a.test' };
@@ -76,6 +82,17 @@ describe('TeamView — członek', () => {
     expect(screen.queryByRole('heading', { name: 'LINK DO DOŁĄCZENIA' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Usuń z zespołu' })).not.toBeInTheDocument();
+  });
+
+  it('członek rozwija historię pobrań innej osoby', async () => {
+    hist.load.mockResolvedValue({
+      ok: true,
+      entries: [{ id: 'h1', assetName: 'Sony FX3', assetCode: 'GR-0001', checkedOutAt: SINCE }],
+    });
+    render(<TeamView />);
+    await userEvent.setup().click(within(memberRow(PIO.name)).getByRole('button', { name: 'Historia pobrań' }));
+    expect(hist.load).toHaveBeenCalledWith('ws-1', PIO.id);
+    expect(await within(memberRow(PIO.name)).findByText('Sony FX3 · GR-0001 · od 01.12.2026 (w użyciu)')).toBeInTheDocument();
   });
 
   it('klik w pobrany sprzęt pokazuje go w EXPLORE', async () => {
