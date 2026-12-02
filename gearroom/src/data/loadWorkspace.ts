@@ -37,7 +37,7 @@ export async function loadWorkspace(workspaceId: string): Promise<LoadResult> {
       paged('loans', 'id', '*', (q) => q.is('returned_at', null)),
       paged('issues', 'id', '*', (q) => q.eq('status', 'OPEN')),
       table('activity_events').order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(EVENT_LIMIT),
-      paged('memberships', 'user_id', 'user_id, role, profiles(display_name)'),
+      paged('memberships', 'user_id', 'user_id, role, profiles(display_name, email)'),
     ])
     const results = [room, fixtures, slots, assets, loans, issues, events, members]
     if (results.some((r) => r.error)) return { ok: false, error: 'NETWORK' }

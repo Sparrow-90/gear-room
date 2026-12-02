@@ -1,0 +1,184 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSeed } from '../domain/seed';
+import type { GearState } from '../domain/types';
+import { callRpc } from '../data/rpc';
+import { loadWorkspace } from '../data/loadWorkspace';
+import { loadTeamAdmin } from '../data/loadTeamAdmin';
+import { errorMessage, teamOf, useGearStore } from './useGearStore';
+
+vi.mock('../data/rpc', () => ({ callRpc: vi.fn() }));
+vi.mock('../data/loadWorkspace', () => ({ loadWorkspace: vi.fn() }));
+vi.mock('../data/loadTeamAdmin', () => ({ loadTeamAdmin: vi.fn() }));
+
+const rpc = vi.mocked(callRpc);
+const load = vi.mocked(loadWorkspace);
+const loadTeam = vi.mocked(loadTeamAdmin);
+
+const WS = 'ws-1';
+const SINCE = '2026-12-01T09:00:00.000Z';
+
+/** Seed: Ola (admin), Kuba (member) with GR-0001 checked out. */
+function state(): GearState {
+  const s = createSeed();
+  return { ...s, loans: [{ id: 'l1', assetId: 'GR-0001', borrowerId: 'u-member', checkedOutAt: SINCE }] };
+}
+
+const emptyTeam = { ok: true as const, invitations: [], link: null };
+
+async function goOnline(userId = 'u-admin') {
+  load.mockResolvedValueOnce({ ok: true, state: state() });
+  loadTeam.mockResolvedValue(emptyTeam);
+  await useGearStore.getState().startOnline(userId, WS);
+  await useGearStore.getState().reloadTeam();
+  load.mockReset();
+  load.mockResolvedValue({ ok: true, state: state() });
+  loadTeam.mockClear();
+  rpc.mockReset();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  rpc.mockReset();
+  load.mockReset();
+  loadTeam.mockReset();
+  useGearStore.setState(useGearStore.getInitialState());
+});
+
+describe('useGearStore — zespół', () => {
+  it('reloadTeam jako admin ładuje zaproszenia i link', async () => {
+    await goOnline();
+    loadTeam.mockResolvedValueOnce({
+      ok: true,
+      invitations: [{ id: 'i1', email: 'a@x.pl', role: 'member', expiresAt: 'x' }],
+      link: { token: 't', expiresAt: 'y' },
+    });
+    await useGearStore.getState().reloadTeam();
+    const t = useGearStore.getState().team;
+    expect(loadTeam).toHaveBeenCalledWith(WS);
+    expect(t.status).toBe('ready');
+    expect(t.invitations).toHaveLength(1);
+    expect(t.link?.token).toBe('t');
+  });
+
+  it('reloadTeam jako członek nie robi zapytań', async () => {
+    await goOnline('u-member');
+    await useGearStore.getState().reloadTeam();
+    expect(loadTeam).not.toHaveBeenCalled();
+    expect(useGearStore.getState().team.invitations).toEqual([]);
+  });
+
+  it('reloadTeam w demo nic nie robi', async () => {
+    await useGearStore.getState().reloadTeam();
+    expect(loadTeam).not.toHaveBeenCalled();
+  });
+
+  it('reloadTeam z błędem sieci daje status error', async () => {
+    await goOnline();
+    useGearStore.setState({ team: { invitations: [], link: null, status: 'idle' } });
+    loadTeam.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
+    await useGearStore.getState().reloadTeam();
+    expect(useGearStore.getState().team.status).toBe('error');
+  });
+
+  it('createInvitation woła create_invitation i przeładowuje oba stany', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    const ok = await useGearStore.getState().createInvitation('a@x.pl', 'member');
+    expect(ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('create_invitation', { p_email: 'a@x.pl', p_role: 'member' });
+    expect(load).toHaveBeenCalled();
+    expect(loadTeam).toHaveBeenCalledWith(WS);
+  });
+
+  it('ALREADY_INVITED ustawia lastError i daje false', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'ALREADY_INVITED' });
+    expect(await useGearStore.getState().createInvitation('a@x.pl', 'member')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('ALREADY_INVITED');
+    expect(errorMessage.ALREADY_INVITED).toBe('Ten adres ma już oczekujące zaproszenie.');
+  });
+
+  it('komunikaty błędów zespołu', () => {
+    expect(errorMessage.LAST_ADMIN).toBe('Zespół musi mieć co najmniej jednego admina.');
+    expect(errorMessage.ALREADY_MEMBER).toBe('Ta osoba już należy do zespołu.');
+    expect(errorMessage.INVALID_INPUT).toBe('Nieprawidłowe dane.');
+    expect(errorMessage.HAS_LOANS).toBeTruthy();
+  });
+
+  it('revokeInvitation woła revoke_invitation', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    expect(await useGearStore.getState().revokeInvitation('i1')).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('revoke_invitation', { p_invitation_id: 'i1' });
+  });
+
+  it('createInviteLink ustawia team.link po przeładowaniu, a nowy link zastępuje stary', async () => {
+    await goOnline();
+    loadTeam.mockResolvedValueOnce({ ok: true, invitations: [], link: { token: 'old', expiresAt: 'e' } });
+    await useGearStore.getState().reloadTeam();
+    expect(useGearStore.getState().team.link?.token).toBe('old');
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true, token: 'new' } });
+    loadTeam.mockResolvedValueOnce({ ok: true, invitations: [], link: { token: 'new', expiresAt: 'e' } });
+    expect(await useGearStore.getState().createInviteLink()).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('create_invite_link', {});
+    expect(useGearStore.getState().team.link?.token).toBe('new');
+  });
+
+  it('revokeInviteLink woła revoke_invite_link i czyści link', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    loadTeam.mockResolvedValueOnce(emptyTeam);
+    expect(await useGearStore.getState().revokeInviteLink()).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('revoke_invite_link', {});
+    expect(useGearStore.getState().team.link).toBeNull();
+  });
+
+  it('setMemberRole woła set_member_role(p_user_id, p_role)', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    expect(await useGearStore.getState().setMemberRole('u-member', 'admin')).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('set_member_role', { p_user_id: 'u-member', p_role: 'admin' });
+  });
+
+  it('LAST_ADMIN przy zmianie roli daje false i lastError', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'LAST_ADMIN' });
+    expect(await useGearStore.getState().setMemberRole('u-admin', 'member')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('LAST_ADMIN');
+  });
+
+  it('removeMember woła remove_member', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    expect(await useGearStore.getState().removeMember('u-member')).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('remove_member', { p_user_id: 'u-member' });
+  });
+
+  it('removeMember z HAS_LOANS daje false i kod w lastError', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'HAS_LOANS' });
+    expect(await useGearStore.getState().removeMember('u-member')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('HAS_LOANS');
+  });
+
+  it('akcje zespołu w demo zwracają false i nie wołają RPC', async () => {
+    expect(await useGearStore.getState().createInvitation('a@x.pl', 'member')).toBe(false);
+    expect(await useGearStore.getState().removeMember('u-member')).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('stopOnline czyści zespół', async () => {
+    await goOnline();
+    useGearStore.setState({ team: { invitations: [], link: { token: 't', expiresAt: 'e' }, status: 'ready' } });
+    useGearStore.getState().stopOnline();
+    expect(useGearStore.getState().team).toEqual({ invitations: [], link: null, status: 'idle' });
+  });
+
+  it('teamOf: admini pierwsi, potem imię; sprzęt z since = checkedOutAt', async () => {
+    await goOnline();
+    const rows = teamOf(useGearStore.getState());
+    expect(rows.map((r) => r.user.name)).toEqual(['Ola', 'Kuba']);
+    expect(rows[0].loans).toEqual([]);
+    expect(rows[1].loans).toEqual([{ assetId: 'GR-0001', name: 'Sony FX3', assetCode: 'GR-0001', since: SINCE }]);
+  });
+});

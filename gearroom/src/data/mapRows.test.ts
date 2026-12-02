@@ -55,6 +55,14 @@ describe('mapWorkspace', () => {
     ])
   })
 
+  it('maps the member email when the profile has one', () => {
+    const rows = seedRows()
+    rows.members[1].profiles = { display_name: 'Piotrek', email: 'piotrek@x.pl' }
+    expect(mapWorkspace(rows).users[1]).toEqual({
+      id: 'a0000000-0000-0000-0000-000000000002', name: 'Piotrek', role: 'member', email: 'piotrek@x.pl',
+    })
+  })
+
   it('sorts fixtures B before AA, assets by code, events ascending', () => {
     const rows = seedRows()
     rows.fixtures = [
