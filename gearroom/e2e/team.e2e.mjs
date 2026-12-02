@@ -89,11 +89,20 @@ async function loginApp(page, email) {
   await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 }
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
+const people = (page) => page.getByRole('list', { name: 'Osoby' })
 const goTeam = async (page) => {
   await page.getByRole('button', { name: 'ZESPÓŁ' }).click()
-  await page.getByRole('heading', { name: 'CZŁONKOWIE' }).waitFor({ timeout: 10000 })
+  await people(page).waitFor({ timeout: 10000 })
 }
-const member = (page, who) => page.locator('li.team-member').filter({ hasText: who })
+/** A person's row (the whole row is a button whose name starts with the person's name). */
+const person = (page, who) => people(page).getByRole('button', { name: new RegExp(`^${who}`) })
+/** The details panel: docked side column on desktop, bottom sheet on a phone. */
+const panel = (page) => page.locator('.side-panel, .bottom-sheet')
+async function openPerson(page, who) {
+  await person(page, who).waitFor({ timeout: 10000 })
+  await person(page, who).click()
+  await panel(page).getByRole('heading', { level: 2, name: who, exact: true }).first().waitFor({ timeout: 10000 })
+}
 const row = (page, text) => page.getByRole('row').filter({ hasText: text })
 const card = (page, code) => page.getByRole('region', { name: `Karta ${code}` })
 const dialog = (page) => page.getByRole('dialog')
@@ -142,30 +151,44 @@ await scenario('1 Piotrek checks out FX3, Albert (member) sees it in ZESPÓŁ wi
   albert = await newPage('albert')
   await loginApp(albert, 'albert@studio-a.test')
   await goTeam(albert)
-  await member(albert, 'Piotrek').getByRole('button', { name: /Sony FX3 · GR-0001/ }).waitFor({ timeout: 10000 })
-  if (await albert.getByRole('heading', { name: 'ZAPROSZENIA' }).count()) throw new Error('member sees ZAPROSZENIA')
-  if (await albert.getByRole('heading', { name: 'LINK DO DOŁĄCZENIA' }).count()) throw new Error('member sees LINK DO DOŁĄCZENIA')
-  if (await albert.getByRole('button', { name: 'Usuń z zespołu' }).count()) throw new Error('member sees removal buttons')
-  if (await albert.locator('li.team-member select').count()) throw new Error('member sees role selects')
+  await albert.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.').waitFor()
+  await albert.getByRole('list', { name: 'Podsumowanie' }).getByText('1 szt. poza magazynem').waitFor({ timeout: 10000 })
+  // Holders first: Piotrek's row is the first one, with the count tag and the longest-held gear.
+  await person(albert, 'Piotrek').waitFor({ timeout: 10000 })
+  const firstName = await people(albert).locator('.team-row__name').first().textContent()
+  if (firstName !== 'Piotrek') throw new Error(`first row is ${firstName}, not Piotrek`)
+  await person(albert, 'Piotrek').getByText('1 szt.').waitFor()
+  await person(albert, 'Piotrek').getByText('Sony FX3 · od dziś').waitFor()
+  if (await albert.getByRole('button', { name: '+ Zaproś osobę' }).count()) throw new Error('member sees + Zaproś osobę')
+  if (await albert.getByRole('button', { name: 'Link do dołączenia' }).count()) throw new Error('member sees Link do dołączenia')
+  if (await people(albert).getByText(/^zaproszenie · /).count()) throw new Error('member sees pending invitations')
+  await openPerson(albert, 'Piotrek')
+  if (await panel(albert).getByRole('button', { name: 'Usuń z zespołu' }).count()) throw new Error('member sees removal')
+  if (await panel(albert).getByRole('combobox').count()) throw new Error('member sees the role select')
+  await panel(albert).getByText('MA TERAZ · 1').waitFor()
+  // Loan history of a person with an open loan, loaded as soon as the card opens.
+  await panel(albert).getByText(/^Sony FX3 · GR-0001 · od \d{2}\.\d{2}\.\d{4} \(w użyciu\)$/).waitFor({ timeout: 10000 })
   await shots(albert, 'team-member')
-  await member(albert, 'Piotrek').getByText('Pobrany sprzęt (1)').waitFor()
-  // Loan history of a person with an open loan.
-  await member(albert, 'Piotrek').getByRole('button', { name: 'Historia pobrań' }).click()
-  await member(albert, 'Piotrek').getByText(/^Sony FX3 · GR-0001 · od \d{2}\.\d{2}\.\d{4} \(w użyciu\)$/).waitFor({ timeout: 10000 })
-  await member(albert, 'Piotrek').getByRole('button', { name: /Sony FX3 · GR-0001 · od \d{2}\.\d{2}$/ }).click()
+  await panel(albert).getByRole('button', { name: 'Pokaż Sony FX3' }).click()
   await card(albert, 'GR-0001').waitFor({ timeout: 10000 })
 })
 
-await scenario('2 Mateusz invites a new account, which joins from onboarding and appears in CZŁONKOWIE', async () => {
+await scenario('2 Mateusz invites a new account, which joins from onboarding and appears in the list', async () => {
   mateusz = await newPage('mateusz')
   await loginApp(mateusz, 'mateusz@studio-a.test')
   await goTeam(mateusz)
-  await mateusz.getByRole('heading', { name: 'ZAPROSZENIA' }).waitFor()
-  await mateusz.getByLabel('E-mail').fill(NEW_EMAIL)
-  await mateusz.getByRole('button', { name: 'Zaproś' }).click()
-  const text = await mateusz.getByLabel('Tekst zaproszenia').inputValue()
+  await mateusz.getByRole('button', { name: '+ Zaproś osobę' }).click()
+  await panel(mateusz).getByLabel('E-mail').fill(NEW_EMAIL)
+  await panel(mateusz).getByRole('button', { name: 'Zaproś' }).click()
+  // A sent invitation opens its card with the text to copy.
+  await panel(mateusz).getByRole('heading', { level: 2, name: NEW_EMAIL }).waitFor({ timeout: 10000 })
+  const text = await panel(mateusz).getByLabel('Tekst zaproszenia').inputValue()
   if (!text.includes(NEW_EMAIL) || !text.includes('Studio A') || !text.includes('Gear Room')) throw new Error(`unexpected invitation text: ${text}`)
-  await mateusz.getByRole('list', { name: 'Oczekujące zaproszenia' }).getByText(NEW_EMAIL).waitFor({ timeout: 10000 })
+  await people(mateusz).getByText(NEW_EMAIL).waitFor({ timeout: 10000 })
+  await mateusz.getByText('1 zaproszenie czeka').waitFor()
+  await openPerson(mateusz, 'Piotrek')
+  await panel(mateusz).getByLabel('Rola').waitFor()
+  await panel(mateusz).getByText(/\(w użyciu\)$/).waitFor({ timeout: 10000 })
   await shots(mateusz, 'team-admin')
 
   const ctxPage = await newPage('nowa')
@@ -184,18 +207,19 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
 
   await mateusz.reload()
   await goTeam(mateusz)
-  await member(mateusz, 'Nowa Osoba').waitFor({ timeout: 10000 })
-  if (await mateusz.getByRole('list', { name: 'Oczekujące zaproszenia' }).count()) throw new Error('accepted invitation still pending')
+  await person(mateusz, 'Nowa Osoba').waitFor({ timeout: 10000 })
+  if (await people(mateusz).getByText(NEW_EMAIL).count()) throw new Error('accepted invitation still pending')
 })
 
 await scenario('3 new join link invalidates the old one (Zosia without organisation)', async () => {
-  await mateusz.getByRole('button', { name: 'Utwórz link' }).click()
+  await mateusz.getByRole('button', { name: 'Link do dołączenia' }).click()
+  await panel(mateusz).getByRole('button', { name: 'Utwórz link' }).click()
   const field = mateusz.locator('input[aria-label="Link do dołączenia"]')
   await field.waitFor({ timeout: 10000 })
   oldLink = await field.inputValue()
   if (!/\/\?join=\S+$/.test(oldLink)) throw new Error(`unexpected link: ${oldLink}`)
   await mateusz.getByText(/Ważny do \d{2}\.\d{2}\.\d{4}/).waitFor()
-  await mateusz.getByRole('button', { name: 'Nowy link' }).click()
+  await panel(mateusz).getByRole('button', { name: 'Nowy link' }).click()
   await mateusz.waitForFunction((prev) => {
     const el = document.querySelector('input[aria-label="Link do dołączenia"]')
     return el && el.value !== prev
@@ -216,55 +240,75 @@ await scenario('3 new join link invalidates the old one (Zosia without organisat
 await scenario('4 removal blocked by FX3 loan, allowed after return; Piotrek lands on onboarding', async () => {
   await mateusz.reload()
   await goTeam(mateusz)
-  await member(mateusz, 'Zosia').waitFor({ timeout: 10000 })
-  await member(mateusz, 'Piotrek').getByRole('button', { name: 'Usuń z zespołu' }).click()
+  await person(mateusz, 'Zosia').waitFor({ timeout: 10000 })
+  await openPerson(mateusz, 'Piotrek')
+  await panel(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
   await dialog(mateusz).getByText('Usunąć Piotrek z zespołu?').waitFor()
   await dialog(mateusz).getByText('Ta osoba straci dostęp do magazynu Studio A.').waitFor()
   await dialog(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
-  await member(mateusz, 'Piotrek').getByRole('alert').filter({ hasText: 'Najpierw zwróć sprzęt: Sony FX3.' }).waitFor({ timeout: 10000 })
+  await panel(mateusz).getByRole('alert').filter({ hasText: 'Najpierw zwróć sprzęt: Sony FX3.' }).waitFor({ timeout: 10000 })
 
   await openAsset(piotrek, 'Sony FX3')
   await card(piotrek, 'GR-0001').getByRole('button', { name: 'Zwróć', exact: true }).click()
   await dialog(piotrek).getByRole('button', { name: 'Potwierdź zwrot' }).click()
   await dialog(piotrek).waitFor({ state: 'detached', timeout: 10000 })
 
-  // After the return Piotrek's gear list is empty.
+  // After the return Piotrek holds nothing: a quiet „—” in the row, „Nic nie ma przy sobie.” in the card.
   await mateusz.reload()
   await goTeam(mateusz)
-  await member(mateusz, 'Piotrek').locator('.team-member__gear').filter({ hasText: 'Brak pobranego sprzętu' }).waitFor({ timeout: 10000 })
-  if (await member(mateusz, 'Piotrek').locator('.team-member__loan').count()) throw new Error('returned gear still listed')
+  await person(mateusz, 'Piotrek').getByText('—', { exact: true }).waitFor({ timeout: 10000 })
+  if (await person(mateusz, 'Piotrek').getByText(/szt\./).count()) throw new Error('returned gear still counted')
+  await mateusz.getByText('Cały sprzęt w magazynie').waitFor()
+  await openPerson(mateusz, 'Piotrek')
+  await panel(mateusz).getByText('Nic nie ma przy sobie.').waitFor()
 
   // Albert (member) sees the finished loan in Piotrek's history, no longer "(w użyciu)".
   await albert.reload()
   await goTeam(albert)
-  await member(albert, 'Piotrek').getByRole('button', { name: 'Historia pobrań' }).click()
+  await openPerson(albert, 'Piotrek')
   const finished = /^Sony FX3 · GR-0001 · \d{2}\.\d{2}\.\d{4} → \d{2}\.\d{2}\.\d{4}$/
-  await member(albert, 'Piotrek').getByText(finished).waitFor({ timeout: 10000 })
-  if (await member(albert, 'Piotrek').getByText('(w użyciu)').count()) throw new Error('returned loan still "w użyciu"')
+  await panel(albert).getByText(finished).waitFor({ timeout: 10000 })
+  if (await panel(albert).getByText('(w użyciu)').count()) throw new Error('returned loan still "w użyciu"')
   await assertNoHorizontalOverflow(albert, 'history 1440')
+  await assertPanelFits(albert, 'history panel 1440')
   await shots(albert, 'team-history')
   await albert.setViewportSize({ width: 375, height: 812 })
   await albert.waitForTimeout(300)
   await assertNoHorizontalOverflow(albert, 'history 375')
+  await assertPanelFits(albert, 'history sheet 375')
   await albert.setViewportSize({ width: 1440, height: 900 })
 
-  await member(mateusz, 'Piotrek').getByRole('button', { name: 'Usuń z zespołu' }).click()
+  await panel(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
   await dialog(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
-  await member(mateusz, 'Piotrek').waitFor({ state: 'detached', timeout: 10000 })
+  await person(mateusz, 'Piotrek').waitFor({ state: 'detached', timeout: 10000 })
+  // The card closed with the person.
+  await mateusz.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.').waitFor({ timeout: 10000 })
 
   await piotrek.reload()
   await piotrek.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
 })
 
 await scenario('5 sole admin cannot demote themself', async () => {
-  const select = member(mateusz, 'mateusz@studio-a.test').getByLabel('Rola')
+  await openPerson(mateusz, 'Mateusz')
+  const select = panel(mateusz).getByLabel('Rola')
   await select.selectOption('member')
-  await mateusz.getByRole('alert').filter({ hasText: 'Zespół musi mieć co najmniej jednego admina.' }).waitFor({ timeout: 10000 })
+  await panel(mateusz).getByRole('alert').filter({ hasText: 'Zespół musi mieć co najmniej jednego admina.' }).waitFor({ timeout: 10000 })
   if ((await select.inputValue()) !== 'admin') throw new Error('select did not stay on admin')
   await mateusz.reload()
   await goTeam(mateusz)
-  if ((await member(mateusz, 'mateusz@studio-a.test').getByLabel('Rola').inputValue()) !== 'admin') throw new Error('role changed in the database')
+  await openPerson(mateusz, 'Mateusz')
+  if ((await panel(mateusz).getByLabel('Rola').inputValue()) !== 'admin') throw new Error('role changed in the database')
 })
+
+/** The open card fits its panel (side column or sheet body): no horizontal scroll inside it. */
+async function assertPanelFits(page, label) {
+  const m = await page.evaluate(() => {
+    const el = document.querySelector('.side-panel, .bottom-sheet__body')
+    return el ? { s: el.scrollWidth, c: el.clientWidth } : null
+  })
+  if (!m) throw new Error(`${label}: no panel`)
+  if (m.s > m.c) throw new Error(`${label}: horizontal overflow in the panel (${m.s} > ${m.c})`)
+}
 
 /**
  * Horizontal overflow inside the real scroller (.app-shell__main; .app-shell itself clips with overflow-x: hidden).
@@ -294,15 +338,34 @@ async function assertNoHorizontalOverflow(page, label) {
 await scenario('6 mobile 375x812 and tablet 800x1000 (next to the side panel): Team tab without horizontal scroll', async () => {
   await mateusz.setViewportSize({ width: 375, height: 812 })
   await mateusz.waitForTimeout(300)
-  const tab = mateusz.getByRole('button', { name: 'ZESPÓŁ' })
-  await tab.click()
-  await mateusz.getByRole('heading', { name: 'CZŁONKOWIE' }).waitFor()
+  await mateusz.getByRole('button', { name: 'ZESPÓŁ' }).click()
+  await people(mateusz).waitFor()
   await assertNoHorizontalOverflow(mateusz, '375')
+  // Close the card left open by scenario 5 (it became a sheet on resize), so the next one opens a fresh sheet.
+  if (await mateusz.locator('.bottom-sheet').count()) {
+    await mateusz.getByRole('button', { name: 'Zamknij panel' }).click()
+    await mateusz.locator('.bottom-sheet').waitFor({ state: 'detached' })
+  }
+  // A row opens the bottom sheet; Escape closes it and returns focus to the row.
+  await person(mateusz, 'Albert').focus()
+  await mateusz.keyboard.press('Enter')
+  const sheet = mateusz.locator('.bottom-sheet')
+  await sheet.getByText('albert@studio-a.test').waitFor({ timeout: 10000 })
+  await assertPanelFits(mateusz, 'sheet 375')
   await mateusz.screenshot({ path: `${SHOTS}/team-admin-mobile-final.png`, fullPage: true })
+  await mateusz.keyboard.press('Escape')
+  await sheet.waitFor({ state: 'detached', timeout: 10000 })
+  const focused = await mateusz.evaluate(() => {
+    const el = document.activeElement
+    return { row: el?.closest('.team-row')?.querySelector('.team-row__name')?.textContent ?? '', tag: el ? `${el.tagName}.${el.className}` : '-' }
+  })
+  if (!focused.row.startsWith('Albert')) throw new Error(`focus did not return to the row (on: ${focused.tag})`)
   await mateusz.setViewportSize({ width: 800, height: 1000 })
   await mateusz.waitForTimeout(300)
   await assertNoHorizontalOverflow(mateusz, '800')
-  await member(mateusz, 'mateusz@studio-a.test').getByRole('button', { name: 'Usuń z zespołu' }).waitFor()
+  await openPerson(mateusz, 'Mateusz')
+  await panel(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).waitFor()
+  await assertPanelFits(mateusz, 'panel 800')
   await mateusz.screenshot({ path: `${SHOTS}/team-admin-800.png`, fullPage: true })
   await mateusz.setViewportSize({ width: 1440, height: 900 })
 })

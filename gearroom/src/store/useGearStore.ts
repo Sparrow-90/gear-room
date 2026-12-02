@@ -26,7 +26,19 @@ export type Selection =
   | { kind: 'asset'; id: string }
   | { kind: 'fixture'; id: string }
   | { kind: 'slot'; id: string }
+  // ZESPÓŁ (online): a person, a pending invitation, the invite form, the join link. Only while `view` is `team`.
+  | { kind: 'member'; id: string }
+  | { kind: 'invitation'; id: string }
+  | { kind: 'team-invite' }
+  | { kind: 'team-link' }
   | null;
+
+const TEAM_KINDS: ReadonlySet<string> = new Set(['member', 'invitation', 'team-invite', 'team-link']);
+/** A selection that belongs to the ZESPÓŁ tab (shown by its cards, cleared on leaving the tab). */
+export const isTeamSelection = (sel: Selection): boolean => !!sel && TEAM_KINDS.has(sel.kind);
+/** Team selections only an admin can have open. */
+const isAdminTeamSelection = (sel: Selection): boolean =>
+  sel?.kind === 'invitation' || sel?.kind === 'team-invite' || sel?.kind === 'team-link';
 
 /** Errors the store reports: rule errors (also returned by the RPCs) plus the online-only ones. */
 export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
@@ -237,7 +249,8 @@ function pruneSelection(s: Pick<GearStore, 'selection' | 'focus'>, data: GearSta
   const sel = s.selection;
   const gone = (sel?.kind === 'asset' && !data.assets.some((a) => a.id === sel.id))
     || (sel?.kind === 'fixture' && !data.fixtures.some((f) => f.id === sel.id))
-    || (sel?.kind === 'slot' && !data.slots.some((sl) => sl.id === sel.id));
+    || (sel?.kind === 'slot' && !data.slots.some((sl) => sl.id === sel.id))
+    || (sel?.kind === 'member' && !data.users.some((u) => u.id === sel.id));
   const focusGone = !!s.focus && !data.assets.some((a) => a.id === s.focus!.assetId);
   return { ...(gone ? { selection: null } : {}), ...(focusGone ? { focus: null } : {}) };
 }
@@ -412,6 +425,7 @@ export const useGearStore = create<GearStore>()(
             // Demoted (or never an admin): drop what an admin session had loaded.
             teamSeq++;
             if (team.status !== 'idle' || team.invitations.length || team.link) set({ team: emptyTeam() });
+            if (isAdminTeamSelection(get().selection)) set({ selection: null });
             return;
           }
           const gen = generation;
@@ -423,7 +437,10 @@ export const useGearStore = create<GearStore>()(
             set((s) => ({ team: { ...s.team, status: s.team.status === 'ready' ? 'ready' : 'error' } }));
             return;
           }
-          set({ team: { invitations: res.invitations, link: res.link, status: 'ready' } });
+          // An invitation accepted or revoked meanwhile closes its card.
+          const sel = get().selection;
+          const gone = sel?.kind === 'invitation' && !res.invitations.some((i) => i.id === sel.id);
+          set({ team: { invitations: res.invitations, link: res.link, status: 'ready' }, ...(gone ? { selection: null } : {}) });
         },
         createInvitation: (email, role) => teamAction('create_invitation', { p_email: email, p_role: role }),
         revokeInvitation: (id) => teamAction('revoke_invitation', { p_invitation_id: id }),
@@ -517,7 +534,15 @@ export const useGearStore = create<GearStore>()(
           ),
         // A rule error belongs to the card it happened on; drop it when the selection changes.
         select: (selection) => set({ selection, lastError: null }),
-        setView: (view) => set({ view }),
+        // ZESPÓŁ starts without a selection and its selection never outlives the tab (`Pokaż` selects an asset first,
+        // which survives the switch to EXPLORE).
+        setView: (view) =>
+          set((s) => {
+            if (view === s.view) return {};
+            const sel = s.selection;
+            const clear = view === 'team' ? sel != null && !isTeamSelection(sel) : isTeamSelection(sel);
+            return clear ? { view, selection: null, lastError: null } : { view };
+          }),
         // Build mode is admin-only: switching to a member drops the draft.
         setCurrentUser: (currentUserId) => {
           // Online the user comes from the session; the demo switch must not pose as another (seed) user.

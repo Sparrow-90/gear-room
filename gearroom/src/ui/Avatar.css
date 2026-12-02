@@ -14,6 +14,7 @@
   background: var(--avatar-1);
   user-select: none;
 }
+.avatar--48 { width: 48px; height: 48px; font-size: 17px; }
 .avatar--32 { width: 32px; height: 32px; font-size: 13px; }
 .avatar--24 { width: 24px; height: 24px; font-size: 10px; }
 .avatar[data-color='1'] { background: var(--avatar-1); }

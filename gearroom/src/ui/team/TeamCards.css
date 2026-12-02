@@ -1,0 +1,69 @@
+/* ZESPÓŁ cards in the side panel / bottom sheet, plus the bits shared with the list (errors, notes, fields). */
+.team__muted { color: var(--muted); margin: 0; }
+.team__note { margin: 0; font-weight: 700; }
+/* The live region stays in the DOM (a display:none region may not announce); empty, it takes no space. */
+.team__note:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.team__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; background: var(--panel); overflow-wrap: anywhere; }
+.team__field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.team__field input,
+.team__field select,
+.team-card__field select { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; min-width: 0; }
+.team__field input:focus-visible,
+.team__field select:focus-visible,
+.team-card__field select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-card__field select[aria-disabled='true'] { opacity: 0.5; }
+
+.team-card { position: relative; display: grid; gap: 12px; align-content: start; min-width: 0; font-size: 12px; }
+.team-card__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-card__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.team-card__title { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
+.team-card__title--email { font-size: 16px; }
+.team-card__title:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-card__sub { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.team-card__field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.team-card__field select { padding: 3px 8px; justify-self: start; }
+.team-card__value { font-weight: 700; }
+.team-card__label { margin: 4px 0 0; padding-bottom: 4px; border-bottom: var(--line); font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+.team-card__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.team-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-card__start { justify-self: start; }
+.team-card__danger {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--danger);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.team-card__danger:disabled { opacity: 0.5; cursor: not-allowed; }
+.team-card__danger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-pending-avatar--48 { width: 48px; height: 48px; font-size: 17px; flex: none; }
+
+/* Gear tile: name / code and date, `Pokaż`; the orange edge marks gear out of the room. */
+.team-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 8px; border: var(--line); border-left: 4px solid var(--accent); background: var(--bg); }
+.team-item__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.team-item__name { font-size: 13px; }
+.team-item__btn { padding: 4px 8px; }
+
+.team-history { display: grid; gap: 6px; }
+.team-history__entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.team-history__entries li:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.team-history__error { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.team-link-btn { justify-self: start; padding: 0; font: inherit; font-weight: 700; color: var(--ink); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.team-link-btn:hover { background: var(--accent); color: var(--accent-ink); }
+.team-link-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Invite form: stacked in the panel. */
+.team-invite { display: grid; gap: 8px; }
+.team-invite .btn { justify-self: start; }
+
+/* Copy box: read-only field, Kopiuj, feedback. */
+.team-copy { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+.team-copy__field { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; resize: vertical; }
+.team-copy__btn { align-self: flex-start; }
+/* The invitation text grows with its content. */
+textarea.team-copy__field { field-sizing: content; min-height: 4lh; }

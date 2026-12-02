@@ -5,7 +5,7 @@ import './Avatar.css';
 export interface AvatarProps {
   id: string;
   name: string;
-  size: 24 | 32;
+  size: 24 | 32 | 48;
 }
 
 /**

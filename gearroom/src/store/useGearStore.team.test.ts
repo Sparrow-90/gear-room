@@ -245,4 +245,80 @@ describe('useGearStore — zespół', () => {
     expect(loadTeam).not.toHaveBeenCalled();
     expect(useGearStore.getState().team).toEqual({ invitations: [], link: null, status: 'idle' });
   });
+  describe('zaznaczenie zespołu', () => {
+    it('wyjście z widoku team czyści zaznaczenie osoby, zaproszenia, formularza i linku', () => {
+      for (const sel of [
+        { kind: 'member', id: 'u-member' },
+        { kind: 'invitation', id: 'i1' },
+        { kind: 'team-invite' },
+        { kind: 'team-link' },
+      ] as const) {
+        useGearStore.setState({ view: 'team', selection: sel });
+        useGearStore.getState().setView('list');
+        expect(useGearStore.getState().selection).toBeNull();
+      }
+    });
+
+    it('Pokaż: focusAsset, potem setView(explore) zostawia zaznaczony sprzęt', () => {
+      useGearStore.setState({ view: 'team', selection: { kind: 'member', id: 'u-member' } });
+      useGearStore.getState().focusAsset('GR-0001');
+      useGearStore.getState().setView('explore');
+      expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+    });
+
+    it('wejście do widoku team zaczyna bez zaznaczenia sprzętu', () => {
+      useGearStore.setState({ view: 'list', selection: { kind: 'asset', id: 'GR-0001' } });
+      useGearStore.getState().setView('team');
+      expect(useGearStore.getState().selection).toBeNull();
+    });
+
+    it('osoba, która zniknęła po przeładowaniu, przestaje być zaznaczona', async () => {
+      await goOnline();
+      useGearStore.setState({ view: 'team', selection: { kind: 'member', id: 'u-member' } });
+      const s = state();
+      load.mockResolvedValueOnce({ ok: true, state: { ...s, loans: [], users: s.users.filter((u) => u.id !== 'u-member') } });
+      await useGearStore.getState().reloadWorkspace();
+      expect(useGearStore.getState().selection).toBeNull();
+    });
+
+    it('osoba, która została, zostaje zaznaczona po przeładowaniu', async () => {
+      await goOnline();
+      useGearStore.setState({ view: 'team', selection: { kind: 'member', id: 'u-member' } });
+      await useGearStore.getState().reloadWorkspace();
+      expect(useGearStore.getState().selection).toEqual({ kind: 'member', id: 'u-member' });
+    });
+
+    it('zaproszenie, którego nie ma po przeładowaniu zespołu, przestaje być zaznaczone', async () => {
+      await goOnline();
+      useGearStore.setState({ view: 'team', selection: { kind: 'invitation', id: 'i1' } });
+      loadTeam.mockResolvedValueOnce({ ok: true, invitations: [{ id: 'i1', email: 'a@x.pl', role: 'member', expiresAt: 'x' }], link: null });
+      await useGearStore.getState().reloadTeam();
+      expect(useGearStore.getState().selection).toEqual({ kind: 'invitation', id: 'i1' });
+      loadTeam.mockResolvedValueOnce(emptyTeam);
+      await useGearStore.getState().reloadTeam();
+      expect(useGearStore.getState().selection).toBeNull();
+    });
+
+    it.each([
+      { kind: 'invitation', id: 'i1' },
+      { kind: 'team-invite' },
+      { kind: 'team-link' },
+    ] as const)('zdegradowany admin traci kartę admina ($kind)', async (sel) => {
+      await goOnline();
+      useGearStore.setState({ view: 'team', selection: sel });
+      const demoted = state();
+      useGearStore.setState({
+        data: { ...demoted, users: demoted.users.map((u) => (u.id === 'u-admin' ? { ...u, role: 'member' as const } : u)) },
+      });
+      await useGearStore.getState().reloadTeam();
+      expect(useGearStore.getState().selection).toBeNull();
+    });
+
+    it('zmiana konta czyści zaznaczenie zespołu', async () => {
+      await goOnline();
+      useGearStore.setState({ view: 'team', selection: { kind: 'member', id: 'u-member' } });
+      useGearStore.getState().stopOnline();
+      expect(useGearStore.getState().selection).toBeNull();
+    });
+  });
 });

@@ -1,362 +1,199 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
-import type { Role } from '../domain/types';
 import type { PendingInvitation } from '../data/loadTeamAdmin';
-import { errorMessage, teamOf, useGearStore, type StoreError, type TeamMember } from '../store/useGearStore';
+import { errorMessage, teamOf, useGearStore, type Selection, type TeamMember } from '../store/useGearStore';
 import { Avatar } from './Avatar';
-import { ConfirmDialog } from './ConfirmDialog';
 import { copyText } from './copyText';
-import { fullDate } from './formatTime';
-import { MemberGear } from './MemberGear';
+import { dayMonth, invitationsWaiting, peopleCount, relDays } from './team/teamFormat';
+import { useTeamNotice } from './team/teamNotice';
+import { invitationText, ROLE_LABEL } from './team/teamShared';
 import './shared.css';
+import './team/TeamCards.css';
 import './TeamView.css';
 
-const ROLE_LABEL: Record<Role, string> = { admin: 'admin', member: 'członek' };
-const MANUAL_COPY = 'Zaznaczono — skopiuj ręcznie (Ctrl/Cmd+C).';
-const REMOVE = 'Usuń z zespołu';
+type Filter = 'all' | 'holders';
 
+/** Oldest checkout first: the gear held the longest. */
+const oldest = (m: TeamMember) => m.loans.reduce((a, l) => (l.since < a.since ? l : a));
 
-const invitationText = (org: string, email: string) =>
-  `Zapraszam Cię do ${org} w Gear Room. Załóż konto lub zaloguj się adresem ${email} na ${location.origin} — zaproszenie pojawi się od razu po zalogowaniu.`;
+/** People holding gear first (the longest-held first), then the rest by name. */
+function ordered(members: TeamMember[]): TeamMember[] {
+  const holders = members.filter((m) => m.loans.length)
+    .sort((a, b) => oldest(a).since.localeCompare(oldest(b).since) || a.user.name.localeCompare(b.user.name, 'pl'));
+  const rest = members.filter((m) => !m.loans.length).sort((a, b) => a.user.name.localeCompare(b.user.name, 'pl'));
+  return [...holders, ...rest];
+}
+
+const sameSelection = (a: Selection, kind: string, id?: string) =>
+  !!a && a.kind === kind && (id === undefined || ('id' in a && a.id === id));
 
 /**
- * The error of the action that just failed, moved from the store into this view: the store's `lastError` would
- * otherwise also show up on a selected AssetCard. `NOT_MEMBER` stays, AuthGate acts on it.
+ * ZESPÓŁ (online): the summary, people holding gear first, then the rest and (admin) the pending invitations. A row
+ * opens its card in the side panel (the bottom sheet on a phone); the admin forms open there too.
  */
-function takeError(): StoreError | null {
-  const code = useGearStore.getState().lastError;
-  if (code && code !== 'NOT_MEMBER') useGearStore.getState().clearError();
-  return code;
-}
-const textOf = (code: StoreError | null) => errorMessage[code ?? 'NETWORK'];
-
 export function TeamView() {
   const data = useGearStore((s) => s.data);
   const currentUserId = useGearStore((s) => s.currentUserId);
+  const selection = useGearStore((s) => s.selection);
+  const invitations = useGearStore((s) => s.team.invitations);
+  const teamStatus = useGearStore((s) => s.team.status);
   const org = useAuthStore((s) => s.membership?.workspaceName ?? '');
+  const notice = useTeamNotice((s) => s.notice);
+  const focusNonce = useTeamNotice((s) => s.focusNonce);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [filter, setFilter] = useState<Filter>('all');
   // The role from the loaded workspace (not the membership read at sign-in): after a demotion it updates at once.
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
-  const members = teamOf({ data });
+
+  const members = ordered(teamOf({ data }));
+  const holders = members.filter((m) => m.loans.length);
+  const out = holders.reduce((n, m) => n + m.loans.length, 0);
+  const pending = isAdmin ? invitations : [];
+  const shownMembers = filter === 'holders' ? holders : members;
+  const shownInvitations = filter === 'holders' ? [] : pending;
+
+  // A card that went away (removal, MEMBER_GONE, revoked invitation) hands focus to the list's heading.
+  const seenNonce = useRef(focusNonce);
+  useEffect(() => {
+    if (focusNonce === seenNonce.current) return;
+    seenNonce.current = focusNonce;
+    headingRef.current?.focus();
+  }, [focusNonce]);
+  // A new selection replaces the notice; leaving the tab drops it.
+  useEffect(() => {
+    if (selection) useTeamNotice.getState().clear();
+  }, [selection]);
+  useEffect(() => () => useTeamNotice.getState().clear(), []);
+
+  const select = (sel: Selection) => useGearStore.getState().select(sel);
 
   return (
     <div className="team">
-      <MembersSection members={members} isAdmin={isAdmin} currentUserId={currentUserId} org={org} />
-      {isAdmin && <InvitationsSection org={org} />}
-      {isAdmin && <LinkSection />}
+      <div className="team__summary">
+        {/* tabIndex -1: a focus target once the focused element (a closed card's control) is gone. */}
+        <h2 ref={headingRef} tabIndex={-1} className="team__org">{org || 'Zespół'}</h2>
+        <ul className="team__chips" aria-label="Podsumowanie">
+          <li className="team-chip">{peopleCount(members.length)}</li>
+          {out > 0
+            ? <li className="team-chip team-chip--out">{out} szt. poza magazynem</li>
+            : <li className="team-chip">Cały sprzęt w magazynie</li>}
+          {pending.length > 0 && <li className="team-chip">{invitationsWaiting(pending.length)}</li>}
+        </ul>
+        <div className="team-seg" role="group" aria-label="Filtr osób">
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Wszyscy</button>
+          <button type="button" aria-pressed={filter === 'holders'} onClick={() => setFilter('holders')}>
+            Mają sprzęt · {holders.length}
+          </button>
+        </div>
+      </div>
+
+      {notice && <p role="alert" className="team__error">{notice}</p>}
+      {isAdmin && teamStatus === 'error' && <p role="alert" className="team__error">{errorMessage.NETWORK}</p>}
+
+      {shownMembers.length + shownInvitations.length > 0 ? (
+        <ul className="team__list" aria-label="Osoby">
+          {shownMembers.map((m) => (
+            <MemberRow
+              key={m.user.id}
+              member={m}
+              selected={sameSelection(selection, 'member', m.user.id)}
+              onOpen={() => select({ kind: 'member', id: m.user.id })}
+            />
+          ))}
+          {shownInvitations.map((inv) => (
+            <InvitationRow
+              key={inv.id}
+              invitation={inv}
+              org={org}
+              selected={sameSelection(selection, 'invitation', inv.id)}
+              onOpen={() => select({ kind: 'invitation', id: inv.id })}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="team__empty">Nikt nie ma teraz pobranego sprzętu.</p>
+      )}
+
+      {isAdmin && (
+        <div className="team__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            aria-current={sameSelection(selection, 'team-invite') || undefined}
+            onClick={() => select({ kind: 'team-invite' })}
+          >
+            + Zaproś osobę
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-current={sameSelection(selection, 'team-link') || undefined}
+            onClick={() => select({ kind: 'team-link' })}
+          >
+            Link do dołączenia
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function Section({ title, children, headingRef }: {
-  title: string; children: ReactNode; headingRef?: RefObject<HTMLHeadingElement | null>;
-}) {
-  const id = useId();
-  return (
-    <section className="team__section" aria-labelledby={id}>
-      {/* tabIndex -1: a focus target once the focused element (e.g. a removed person's row) is gone. */}
-      <h2 id={id} ref={headingRef} className="team__title" tabIndex={headingRef ? -1 : undefined}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function MembersSection({ members, isAdmin, currentUserId, org }: {
-  members: TeamMember[]; isAdmin: boolean; currentUserId: string; org: string;
-}) {
-  const [error, setError] = useState<{ userId: string; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [removing, setRemoving] = useState<TeamMember | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  const changeRole = async (userId: string, role: Role) => {
-    if (busy) return;
-    setError(null);
-    setBusy(true);
-    const ok = await useGearStore.getState().setMemberRole(userId, role);
-    setBusy(false);
-    if (!ok) fail(userId, textOf(takeError()));
-  };
-
-  /**
-   * Shows `text` at the person's row; when the reload removed the row (MEMBER_GONE), at the top of the section, with
-   * focus moved to the heading (the focused control went away with the row).
-   */
-  const fail = (userId: string, text: string) => {
-    setError({ userId, text });
-    if (!teamOf(useGearStore.getState()).some((x) => x.user.id === userId)) headingRef.current?.focus();
-  };
-
-  const remove = async (m: TeamMember) => {
-    setRemoving(null);
-    setError(null);
-    setBusy(true);
-    const userId = m.user.id;
-    const ok = await useGearStore.getState().removeMember(userId);
-    setBusy(false);
-    if (ok) {
-      if (userId === currentUserId) {
-        // Same path as NOT_MEMBER in AuthGate: leave the `member` phase first, so the store is not restarted.
-        void useAuthStore.getState().refreshMembership();
-        useGearStore.getState().stopOnline();
-        return;
-      }
-      // The row (and the button that opened the dialog) is gone: keep focus inside the list's section.
-      headingRef.current?.focus();
-      return;
-    }
-    const code = takeError();
-    if (code === 'HAS_LOANS') {
-      // The store reloaded on HAS_LOANS: list what this person holds now (or held when asked).
-      const fresh = teamOf(useGearStore.getState()).find((x) => x.user.id === userId)?.loans ?? m.loans;
-      const names = (fresh.length ? fresh : m.loans).map((l) => l.name);
-      fail(userId, names.length ? `Najpierw zwróć sprzęt: ${names.join(', ')}.` : errorMessage.HAS_LOANS);
-      return;
-    }
-    fail(userId, textOf(code));
-  };
-
-  const self = removing?.user.id === currentUserId;
-  const orphanError = error && !members.some((m) => m.user.id === error.userId) ? error.text : null;
-  return (
-    <Section title="CZŁONKOWIE" headingRef={headingRef}>
-      {orphanError && <p role="alert" className="team__error">{orphanError}</p>}
-      <ul className="team__list">
-        {members.map((m) => (
-          <MemberRow
-            key={m.user.id}
-            member={m}
-            isAdmin={isAdmin}
-            busy={busy}
-            error={error?.userId === m.user.id ? error.text : null}
-            onRole={(role) => void changeRole(m.user.id, role)}
-            onRemove={() => setRemoving(m)}
-          />
-        ))}
-      </ul>
-      <ConfirmDialog
-        open={removing != null}
-        title={`Usunąć ${removing?.user.name ?? ''} z zespołu?`}
-        message={self ? `Stracisz dostęp do magazynu ${org}.` : `Ta osoba straci dostęp do magazynu ${org}.`}
-        confirmLabel={REMOVE}
-        onConfirm={() => removing && void remove(removing)}
-        onCancel={() => setRemoving(null)}
-      />
-    </Section>
-  );
-}
-
-function MemberRow({ member, isAdmin, busy, error, onRole, onRemove }: {
-  member: TeamMember; isAdmin: boolean; busy: boolean; error: string | null;
-  onRole(role: Role): void; onRemove(): void;
-}) {
+function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected: boolean; onOpen(): void }) {
   const { user, loans } = member;
-  const nameId = useId();
+  const first = loans.length ? oldest(member) : null;
   return (
-    <li className="team-member" aria-labelledby={nameId}>
-      <div className="team-member__who">
+    <li className="team__item">
+      <button type="button" className="team-row" aria-current={selected || undefined} onClick={onOpen}>
         <Avatar id={user.id} name={user.name} size={32} />
-        <div className="team-member__id">
-          <span id={nameId} className="team-member__name">{user.name}</span>
-          {user.email && <span className="team-member__email">{user.email}</span>}
-        </div>
-      </div>
-      <div className="team-member__role">
-        {isAdmin ? (
-          <label className="team__select">
-            <span className="visually-hidden">Rola</span>
-            {/* aria-disabled, not disabled: disabling the focused select would drop focus to <body>. */}
-            <select value={user.role} aria-disabled={busy || undefined} onChange={(e) => onRole(e.target.value as Role)}>
-              <option value="admin">{ROLE_LABEL.admin}</option>
-              <option value="member">{ROLE_LABEL.member}</option>
-            </select>
-          </label>
-        ) : (
-          <span className="team-member__role-text">{ROLE_LABEL[user.role]}</span>
-        )}
-      </div>
-      <div className="team-member__gear">
-        <MemberGear userId={user.id} loans={loans} />
-      </div>
-      {isAdmin && (
-        <div className="team-member__actions">
-          <button type="button" className="btn" disabled={busy} onClick={onRemove}>{REMOVE}</button>
-        </div>
-      )}
-      {error && <p role="alert" className="team__error team-member__error">{error}</p>}
+        <span className="team-row__who">
+          <span className="team-row__name-line">
+            <span className="team-row__name">{user.name}</span>
+            {user.role === 'admin' && <span className="team-tag">admin</span>}
+          </span>
+          <span className="team-row__sub">{ROLE_LABEL[user.role]}</span>
+        </span>
+        <span className="team-row__gear">
+          {first ? (
+            <>
+              <span className="team-tag team-tag--out">{loans.length} szt.</span>
+              <span className="team-row__held">{`${first.name} · od ${relDays(first.since)}`}</span>
+            </>
+          ) : (
+            <span className="team__muted">—</span>
+          )}
+        </span>
+        <span className="team-row__chev" aria-hidden="true">›</span>
+      </button>
     </li>
   );
 }
 
 /**
- * `Kopiuj` with its feedback. Without a working clipboard the text is shown (if it was not already) in a read-only
- * field, selected for a manual copy.
+ * A pending invitation (admin). The row button and `Kopiuj tekst` are siblings (a button inside a button is invalid);
+ * without a working clipboard `Kopiuj tekst` opens the card, where the text can be selected and copied by hand.
  */
-function Copyable({ text, label, field, multiline = false }: {
-  text: string; label: string; field: 'always' | 'onManual'; multiline?: boolean;
+function InvitationRow({ invitation, org, selected, onOpen }: {
+  invitation: PendingInvitation; org: string; selected: boolean; onOpen(): void;
 }) {
-  const [result, setResult] = useState<'copied' | 'manual' | null>(null);
-  const [selectNonce, setSelectNonce] = useState(0);
-  const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
-  const setField = (el: HTMLInputElement | HTMLTextAreaElement | null) => { fieldRef.current = el; };
-
-  // After render: the field may only just have appeared.
-  useEffect(() => {
-    if (!selectNonce) return;
-    fieldRef.current?.focus();
-    fieldRef.current?.select();
-  }, [selectNonce]);
-
+  const [copied, setCopied] = useState(false);
   const copy = async () => {
-    const r = await copyText(text);
-    setResult(r);
-    if (r === 'manual') setSelectNonce((n) => n + 1);
+    const r = await copyText(invitationText(org, invitation.email));
+    if (r === 'copied') setCopied(true);
+    else onOpen();
   };
-
-  const showField = field === 'always' || result === 'manual';
   return (
-    <div className="team-copy">
-      {showField && (multiline
-        ? <textarea ref={setField} className="team-copy__field" readOnly rows={4} aria-label={label} value={text} />
-        : <input ref={setField} className="team-copy__field" readOnly aria-label={label} value={text} />)}
-      <button type="button" className="btn team-copy__btn" onClick={() => void copy()}>Kopiuj</button>
-      <p role="status" className="team__note">
-        {result === 'copied' ? 'Skopiowano.' : result === 'manual' ? MANUAL_COPY : ''}
-      </p>
-    </div>
-  );
-}
-
-function InvitationsSection({ org }: { org: string }) {
-  const invitations = useGearStore((s) => s.team.invitations);
-  const teamStatus = useGearStore((s) => s.team.status);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>('member');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setError(null);
-    setSent(null);
-    const address = email.trim();
-    if (!address) {
-      setError('Podaj poprawny adres e-mail.');
-      emailRef.current?.focus();
-      return;
-    }
-    setBusy(true);
-    const ok = await useGearStore.getState().createInvitation(address, role);
-    setBusy(false);
-    if (ok) {
-      setSent(address);
-      setEmail('');
-      return;
-    }
-    const code = takeError();
-    setError(code === 'INVALID_INPUT' ? 'Podaj poprawny adres e-mail.' : textOf(code));
-    // Back to the field to correct; the alert is announced on its own.
-    emailRef.current?.focus();
-  };
-
-  const revoke = async (inv: PendingInvitation) => {
-    setError(null);
-    setBusy(true);
-    const ok = await useGearStore.getState().revokeInvitation(inv.id);
-    setBusy(false);
-    if (!ok) setError(textOf(takeError()));
-  };
-
-  return (
-    <Section title="ZAPROSZENIA">
-      <form className="team-invite" noValidate onSubmit={(e) => void submit(e)}>
-        <label className="team__field team-invite__email">
-          E-mail
-          <input
-            ref={emailRef}
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="team__field team__select">
-          Rola
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            <option value="member">{ROLE_LABEL.member}</option>
-            <option value="admin">{ROLE_LABEL.admin}</option>
-          </select>
-        </label>
-        <button type="submit" className="btn btn--primary" disabled={busy}>Zaproś</button>
-      </form>
-      {error && <p role="alert" className="team__error">{error}</p>}
-      {sent && (
-        <Copyable key={sent} text={invitationText(org, sent)} label="Tekst zaproszenia" field="always" multiline />
-      )}
-      {teamStatus === 'error' && <p role="alert" className="team__error">{errorMessage.NETWORK}</p>}
-      {invitations.length > 0 && (
-        <ul className="team__list team-pending" aria-label="Oczekujące zaproszenia">
-          {invitations.map((inv) => (
-            <PendingRow key={inv.id} invitation={inv} org={org} busy={busy} onRevoke={() => void revoke(inv)} />
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
-function PendingRow({ invitation, org, busy, onRevoke }: {
-  invitation: PendingInvitation; org: string; busy: boolean; onRevoke(): void;
-}) {
-  const emailId = useId();
-  return (
-    <li className="team-pending__row" aria-labelledby={emailId}>
-      <div className="team-pending__info">
-        <span id={emailId} className="team-member__email team-pending__email">{invitation.email}</span>
-        <span>{ROLE_LABEL[invitation.role]}</span>
-        <span className="team__muted">ważne do {fullDate(invitation.expiresAt)}</span>
-      </div>
-      <div className="team-pending__actions">
-        <Copyable text={invitationText(org, invitation.email)} label={`Tekst zaproszenia dla ${invitation.email}`} field="onManual" multiline />
-        <button type="button" className="btn" disabled={busy} onClick={onRevoke}>Cofnij</button>
-      </div>
+    <li className="team__item team__item--pending">
+      <button type="button" className="team-row team-row--pending" aria-current={selected || undefined} onClick={onOpen}>
+        <span className="team-pending-avatar" aria-hidden="true">?</span>
+        <span className="team-row__who">
+          <span className="team-row__name">{invitation.email}</span>
+          <span className="team-row__sub">zaproszenie · ważne do {dayMonth(invitation.expiresAt)}</span>
+        </span>
+        <span className="team-row__copy-space" />
+        <span className="team-row__chev" aria-hidden="true">›</span>
+      </button>
+      <button type="button" className="team-row__copy" onClick={() => void copy()}>Kopiuj tekst</button>
+      <p role="status" className="team__note team-row__note">{copied ? 'Skopiowano.' : ''}</p>
     </li>
-  );
-}
-
-function LinkSection() {
-  const link = useGearStore((s) => s.team.link);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = async (act: () => Promise<boolean>) => {
-    setError(null);
-    setBusy(true);
-    const ok = await act();
-    setBusy(false);
-    if (!ok) setError(textOf(takeError()));
-  };
-  const create = () => void run(() => useGearStore.getState().createInviteLink());
-  const revoke = () => void run(() => useGearStore.getState().revokeInviteLink());
-
-  return (
-    <Section title="LINK DO DOŁĄCZENIA">
-      {link ? (
-        <div className="team-link">
-          <Copyable key={link.token} text={`${location.origin}/?join=${link.token}`} label="Link do dołączenia" field="always" />
-          <p className="team__muted team-link__expiry">Ważny do {fullDate(link.expiresAt)}</p>
-          <div className="team-link__actions">
-            <button type="button" className="btn" disabled={busy} onClick={create}>Nowy link</button>
-            <button type="button" className="btn" disabled={busy} onClick={revoke}>Unieważnij</button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="btn btn--primary team-link__create" disabled={busy} onClick={create}>Utwórz link</button>
-      )}
-      {error && <p role="alert" className="team__error">{error}</p>}
-    </Section>
   );
 }
