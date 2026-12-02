@@ -70,6 +70,15 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - `create_invite_link` blokuje workspace, więc dwóch adminów naraz nie dostanie błędu bazy. Starszy link zostaje unieważniony.
 - 517 testów pgTAP (`npm run db:test`, 7 plików). `npm test`: 331 testów bez zmian.
 
+## Etap 3b — konta i onboarding (gałąź `feat/stage3b-auth`)
+- **Uruchomienie z kontem:** `cd gearroom && npm run db:start`, potem `cp .env.example .env.local` (wartości dla lokalnego stacku), `npm run dev`. Logowanie, rejestracja, reset hasła, onboarding (zaproszenie, kod/link, nowa organizacja) i `Wyloguj` w górnym pasku.
+- **Tryb demo:** bez `.env.local` (brak `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`) aplikacja działa jak wcześniej, bez żadnych żądań do Supabase.
+- **Maile:** lokalny Mailpit, `http://127.0.0.1:54324` (potwierdzenie konta, reset hasła).
+- **Konta testowe** (hasło `gearroom-dev`): `mateusz@studio-a.test` (admin Studia A), `ola@studio-b.test` (admin Studia B) i pozostałe z seedu.
+- **E2E:** `npm run e2e:auth` (z `gearroom/`, uruchamiany ręcznie, wymaga działającego `npm run dev`, Supabase i Mailpit). Ścieżka do `playwright-core` jest w zmiennej `PLAYWRIGHT_CORE`, zrzuty w `SHOTS_DIR`. Scenariusz resetu zmienia i przywraca hasło Oli.
+- **Pasek przejściowy:** po zalogowaniu pokój nadal pokazuje dane lokalne (demo), a pasek `Tryb przejściowy…` zniknie w 3c, gdy dane pokoju przejdą na bazę.
+- **Znany błąd (E2E scenariusz 4):** token `?join=` jest kasowany przy starcie bez sesji (`settle(null)` → `clearLocal()` → `clearJoinToken()` w `useAuthStore`), więc pole kodu nie jest wypełnione po potwierdzeniu e-maila. Dodatkowo `redirect_to` z `?join=` nie pasuje do `additional_redirect_urls` (potrzebny wzorzec `http://localhost:5173/**`).
+
 ## Otwarte decyzje (3c/3d)
 - **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.

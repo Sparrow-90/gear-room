@@ -1,0 +1,248 @@
+// E2E for accounts: login, sign-up + onboarding, invite link, password reset, reload.
+// Run manually (not part of `npm test`): needs `npm run dev` on :5173, local Supabase and Mailpit (:54324).
+//   npm run e2e:auth
+// Env: PLAYWRIGHT_CORE (path to playwright-core/index.mjs; default is the npx cache on the author's machine),
+//      SHOTS_DIR (screenshots output dir), APP_URL, MAILPIT_URL.
+// Note: the reset scenario changes Ola's password and restores it at the end ('gearroom-dev').
+import { readFileSync, mkdirSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+
+const PLAYWRIGHT_CORE = process.env.PLAYWRIGHT_CORE
+  ?? '/Users/mateusz.wrobel/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core/index.mjs'
+const APP = process.env.APP_URL ?? 'http://localhost:5173'
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
+const SHOTS = process.env.SHOTS_DIR
+  ?? '/private/tmp/claude-502/-Users-mateusz-wrobel-Documents-GitHub-Sparrow-90-Gear-room/0d165406-74b5-4790-9c23-d178433c24c0/scratchpad/auth'
+const PASSWORD = 'gearroom-dev'
+const NEW_PASSWORD = 'gearroom-new-1'
+const BANNER = 'Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.'
+
+const { chromium } = await import(PLAYWRIGHT_CORE)
+mkdirSync(SHOTS, { recursive: true })
+
+const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8')
+  .split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
+const SB_URL = env.VITE_SUPABASE_URL
+const SB_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY
+
+const consoleErrors = []
+const failures = []
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+
+async function newPage(ctx, label, { expectHttp400 = false } = {}) {
+  const page = await ctx.newPage()
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return
+    // The wrong-password scenario legitimately makes the browser log one 400 from the auth endpoint.
+    if (expectHttp400 && /status of 400/.test(m.text())) return
+    consoleErrors.push(`[${label}] ${m.text()}`)
+  })
+  page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`))
+  return page
+}
+const newCtx = () => browser.newContext({ viewport: { width: 1440, height: 900 } })
+
+async function shots(page, name) {
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.waitForTimeout(250)
+    await page.screenshot({ path: `${SHOTS}/${name}-${w}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+}
+
+async function fillLogin(page, email, password) {
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Hasło').fill(password)
+  await page.getByRole('button', { name: 'Zaloguj się' }).click()
+}
+
+async function expectApp(page, name) {
+  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await page.getByText(name, { exact: false }).first().waitFor({ timeout: 5000 })
+  await page.getByText(BANNER).waitFor({ timeout: 5000 })
+}
+
+async function mailLink(to, subjectPart) {
+  for (let i = 0; i < 40; i++) {
+    const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()
+    const m = (list.messages ?? []).find((x) => !subjectPart || x.Subject.toLowerCase().includes(subjectPart))
+    if (m) {
+      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
+      const match = (msg.Text + ' ' + msg.HTML).match(/https?:\/\/[^\s"<>]*\/auth\/v1\/verify[^\s"<>]*/)
+      if (match) return match[0].replace(/&amp;/g, '&')
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`No mail with link for ${to}`)
+}
+
+async function scenario(name, fn) {
+  try {
+    await fn()
+    console.log(`OK    ${name}`)
+  } catch (e) {
+    failures.push(name)
+    console.log(`FAIL  ${name}\n      ${String(e.message).split('\n')[0]}`)
+  }
+}
+
+async function sbSignedIn(email, password) {
+  const c = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } })
+  const { error } = await c.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(`sb sign-in ${email}: ${error.message}`)
+  return c
+}
+
+const stamp = Date.now()
+let inviteToken = null
+
+// 1. Login / logout
+await scenario('1 login and logout (Mateusz)', async () => {
+  const ctx = await newCtx(); const page = await newPage(ctx, 's1')
+  await page.goto(APP)
+  await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
+  await shots(page, '01-logowanie')
+  await fillLogin(page, 'mateusz@studio-a.test', PASSWORD)
+  await expectApp(page, 'Mateusz')
+  await page.screenshot({ path: `${SHOTS}/01-app-mateusz.png` })
+  // 6. reload keeps the session, never flashes the login screen
+  let sawLogin = false
+  await page.reload()
+  const t0 = Date.now()
+  while (Date.now() - t0 < 4000) {
+    if (await page.getByRole('heading', { name: 'LOGOWANIE' }).count()) { sawLogin = true; break }
+    if (await page.getByText(BANNER).count()) break
+    await page.waitForTimeout(20)
+  }
+  await expectApp(page, 'Mateusz')
+  if (sawLogin) throw new Error('login screen flashed after reload')
+  console.log('OK    6 reload keeps session, no login flash')
+  await page.getByRole('button', { name: 'Wyloguj' }).first().click()
+  await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
+  await ctx.close()
+})
+
+// 2. Wrong password
+await scenario('2 wrong password', async () => {
+  const ctx = await newCtx(); const page = await newPage(ctx, 's2', { expectHttp400: true })
+  await page.goto(APP)
+  await fillLogin(page, 'mateusz@studio-a.test', 'zle-haslo-123')
+  await page.getByRole('alert').filter({ hasText: 'Nieprawidłowy e-mail lub hasło.' }).waitFor()
+  await ctx.close()
+})
+
+// 3. Sign-up + onboarding + create workspace
+await scenario('3 sign-up, confirmation, create organization', async () => {
+  const email = `e2e-${stamp}@nowa.test`
+  const ctx = await newCtx(); const page = await newPage(ctx, 's3')
+  await page.goto(APP)
+  await page.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }).click()
+  await page.getByRole('heading', { name: 'REJESTRACJA' }).waitFor()
+  await shots(page, '02-rejestracja')
+  await page.getByLabel('Imię').fill('Ewa E2E')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Załóż konto' }).click()
+  await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+  await page.getByText(email).waitFor()
+  await shots(page, '03-sprawdz-skrzynke')
+  const link = await mailLink(email, 'confirm')
+  await page.goto(link)
+  await page.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+  await shots(page, '04-onboarding')
+  await page.getByLabel('Nazwa organizacji').fill('Studio E2E')
+  await page.getByRole('button', { name: 'Utwórz' }).click()
+  await expectApp(page, 'Ewa')
+  await ctx.close()
+})
+
+// 4. Invite link. The confirmation link is opened in a second tab of the same browser context (shared localStorage),
+//    which is what happens when the mail client opens the link in a new tab.
+await scenario('4 invite link across tabs', async () => {
+  const admin = await sbSignedIn('mateusz@studio-a.test', PASSWORD)
+  const { data, error } = await admin.rpc('create_invite_link')
+  if (error || !data?.ok) throw new Error(`create_invite_link failed: ${error?.message ?? JSON.stringify(data)}`)
+  inviteToken = data.token
+  const email = `e2e-join-${stamp}@nowa.test`
+  const ctx = await newCtx(); const page = await newPage(ctx, 's4')
+  await page.goto(`${APP}/?join=${inviteToken}`)
+  if (page.url().includes('join=')) throw new Error('join token not stripped from URL')
+  await page.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }).click()
+  await page.getByLabel('Imię').fill('Jan Dołączający')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Załóż konto' }).click()
+  await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+  const link = await mailLink(email, 'confirm')
+  const tab2 = await newPage(ctx, 's4-tab2')
+  await tab2.goto(link)
+  await tab2.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+  const codeValue = await tab2.getByLabel('Kod zaproszenia').inputValue()
+  let prefillProblem = null
+  if (!codeValue.includes(inviteToken)) {
+    prefillProblem = `code field not prefilled (got "${codeValue}")`
+    // Keep going (paste the token by hand) so the rest of the join flow is still verified.
+    await tab2.getByLabel('Kod zaproszenia').fill(inviteToken)
+  }
+  await shots(tab2, '05-onboarding-kod')
+  await tab2.getByRole('button', { name: 'Dołącz', exact: true }).last().click()
+  await expectApp(tab2, 'Jan')
+  const user = await sbSignedIn(email, PASSWORD)
+  const { data: { user: me0 } } = await user.auth.getUser()
+  const { data: m, error: me } = await user.from('memberships').select('role, workspaces(name)').eq('user_id', me0.id)
+  if (me) throw new Error(me.message)
+  const wsName = m?.[0]?.workspaces?.name
+  if (m?.length !== 1 || m[0].role !== 'member' || !/Studio A/i.test(wsName ?? '')) {
+    throw new Error(`unexpected membership: ${JSON.stringify(m)}`)
+  }
+  await ctx.close()
+  if (prefillProblem) throw new Error(prefillProblem)
+})
+
+// 5. Password reset for Ola
+await scenario('5 password reset (Ola)', async () => {
+  const email = 'ola@studio-b.test'
+  const ctx = await newCtx(); const page = await newPage(ctx, 's5')
+  await page.goto(APP)
+  await page.getByRole('button', { name: 'Nie pamiętasz hasła?' }).click()
+  await page.getByRole('heading', { name: 'RESET HASŁA' }).waitFor()
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByRole('button', { name: 'Wyślij link' }).click()
+  await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+  const link = await mailLink(email, 'reset')
+  await page.goto(link)
+  await page.getByRole('heading', { name: 'NOWE HASŁO' }).waitFor({ timeout: 15000 })
+  await shots(page, '06-nowe-haslo')
+  await page.getByLabel('Hasło').fill(NEW_PASSWORD)
+  await page.getByRole('button', { name: 'Ustaw hasło' }).click()
+  // after updating, the session stays open and the app shows up
+  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Wyloguj' }).first().click()
+  await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
+  await fillLogin(page, email, NEW_PASSWORD)
+  await expectApp(page, 'Ola')
+  await ctx.close()
+})
+
+// Restore Ola's password so the seed stays consistent (also when scenario 5 failed half-way).
+try {
+  for (const pw of [NEW_PASSWORD, PASSWORD]) {
+    const c = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } })
+    const { error } = await c.auth.signInWithPassword({ email: 'ola@studio-b.test', password: pw })
+    if (!error) {
+      if (pw !== PASSWORD) await c.auth.updateUser({ password: PASSWORD })
+      break
+    }
+  }
+} catch (e) {
+  console.log(`WARN  could not restore Ola's password: ${e.message}`)
+}
+
+await browser.close()
+console.log(consoleErrors.length ? `\nConsole errors (${consoleErrors.length}):\n${consoleErrors.join('\n')}` : '\nConsole errors: none')
+if (failures.length || consoleErrors.length) {
+  console.log(`\nFAILED: ${failures.join(', ') || '(console errors only)'}`)
+  process.exit(1)
+}
+console.log('\nAll scenarios OK')
