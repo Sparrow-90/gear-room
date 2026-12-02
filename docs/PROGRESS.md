@@ -84,7 +84,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 ## Etap 3c — dane z bazy (gałąź `feat/stage3c-data`)
 - **Co działa:** po zalogowaniu pokój, regały, sprzęt, wypożyczenia, usterki i historia pochodzą z bazy (RLS: każdy widzi tylko swoją organizację). Akcje (Pobierz, Zwróć, Zgłoś usterkę, zamknięcie zgłoszenia, dodanie, edycja i wycofanie sprzętu, zapis układu) idą przez RPC, a po sukcesie stan jest wczytywany ponownie. Kody sprzętu (`GR-0004`…) nadaje serwer. Pasek przejściowy z 3b usunięty.
 - **Wyścigi:** gdy ktoś inny zdążył pobrać sprzęt, użytkownik ze starszym widokiem dostaje `Ten sprzęt nie jest teraz dostępny.`, a stan się odświeża. Tak samo przy innych błędach „nieaktualnego widoku” (`UNKNOWN_*`, `NO_ACTIVE_LOAN`, `OPEN_ISSUE`, `ISSUE_ALREADY_OPEN`, `SLOT_OCCUPIED`, `NOT_BORROWER`). Ponowienie po błędzie sieci wysyła ten sam `operationId` (serwer nie wykona akcji dwa razy). `NOT_MEMBER` czyści dane organizacji i ponownie czyta członkostwo (zwykle ekran dołączania). Konflikt układu zostawia draft i przeładowuje dane bazowe. Brak sieci zostawia okno akcji otwarte z wpisanym tekstem.
-- **Odświeżanie:** po każdej udanej akcji i przy powrocie do karty (`visibilitychange`, z wyjątkiem trybu budowy z niezapisanymi zmianami, wczytywania w toku i ekranu błędu). Bez timerów; Realtime w etapie 4.
+- **Odświeżanie:** po każdej udanej akcji i przy powrocie do karty (`visibilitychange`, z wyjątkiem trybu budowy z niezapisanymi zmianami, wczytywania w toku i ekranu błędu). Bez timerów; od etapu 4 także na żywo (Realtime).
 - **Testy:** `npm test`: 501 testów (było 417 po 3b), build i lint czyste.
 - **Persist tylko w demo:** `gearroom-poc` (localStorage) działa wyłącznie bez `.env.local`. W trybie online dane organizacji nie są zapisywane lokalnie, a store jest czyszczony przy wylogowaniu i przed wczytaniem (druga osoba w tej samej karcie nie widzi danych poprzedniej).
 - **Nieznany autor zdarzenia lub wypożyczający:** etykieta `Były członek zespołu` (historia, karta, okno zwrotu, lista, etykieta na scenie). Zamyka otwartą decyzję „Usunięty członek”, bez zmian w bazie.
@@ -118,7 +118,25 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **3d** zakładka Zespół: członkowie ze sprzętem, role, zaproszenia (tekst do skopiowania), link do dołączenia, usuwanie.
 - **3e** profil i avatar z lat 90. (zamiast zdjęć).
 - **Testy:** `npm test` 678, pgTAP 548 (`npx supabase test db`), E2E: auth 6, data 7, team 6, profile 6. Build i lint czyste.
-- **Jak uruchomić wszystko** (z `gearroom/`, przy działającym `npm run dev` i Supabase; przed każdym zestawem E2E świeży seed): `npm test && npm run build && npm run lint`, potem `npx supabase db reset && npm run e2e:auth` (analogicznie `e2e:data`, `e2e:team`, `e2e:profile`) i `npx supabase db reset && npx supabase test db`. Na końcu `npx supabase db reset`.
+- **Jak uruchomić wszystko** (z `gearroom/`, przy działającym `npm run dev` i Supabase; przed każdym zestawem E2E świeży seed): `npm test && npm run build && npm run lint`, potem `npx supabase db reset && npm run e2e:auth` (analogicznie `e2e:data`, `e2e:team`, `e2e:profile`, od etapu 4 także `e2e:realtime`) i `npx supabase db reset && npx supabase test db`. Na końcu `npx supabase db reset`.
+
+## Etap 4 — zmiany na żywo (gałąź `feat/stage4-realtime`)
+- **Co działa:** zmiany w organizacji (sprzęt, wypożyczenia, usterki, układ, członkowie, zaproszenia, link, profile) pojawiają się u pozostałych zalogowanych członków w ok. 1 s, bez odświeżania strony (w E2E: 0,4–0,8 s). Każde zdarzenie to tylko sygnał: klient przeładowuje stan przez `reloadWorkspace()` (admin także `reloadTeam()`) z opóźnieniem 300 ms od ostatniego zdarzenia, ale najpóźniej 2 s od pierwszego zdarzenia serii. Seria (np. zapis układu) daje jedno przeładowanie.
+- **Stan połączenia** w górnym pasku obok imienia: zielona kropka i `Na żywo`, wyciszona (pusta) kropka i `Łączenie…`, czerwona kropka i `Offline`. Na telefonie sama kropka z etykietą dla czytnika ekranu. W demo wskaźnika nie ma. Przy `Offline` pod paskiem pojawia się `Brak połączenia — dane mogą być nieaktualne.` i widać ostatnio wczytane dane. Po powrocie sieci kanał łączy się od nowa (`Na żywo`) i dane są przeładowywane. Nieudane pierwsze wczytanie też daje `Offline`.
+- **Ponowne łączenie:** kanał zamknięty lub zerwany przez serwer (`CLOSED`, `CHANNEL_ERROR`, `TIMED_OUT`) jest usuwany i subskrybowany od nowa po 1 s, 2 s, 5 s, potem co 10 s. Gdy przeglądarka zgłasza brak sieci (`offline`), kanał i gniazdo są zamykane od razu (samo gniazdo zauważyłoby to dopiero po ok. 25–50 s), bez prób łączenia do zdarzenia `online`.
+- **Tryb budowy:** gdy w trakcie budowy ktoś inny zapisze układ, nad sceną pojawia się `Ktoś właśnie zmienił układ pokoju — zapis może się nie udać.` z przyciskiem `Odrzuć moje zmiany` (wyjście z budowy i przeładowanie). Szkic zostaje, dopóki użytkownik nie zdecyduje.
+- **Prywatność (decyzja):** publikowana jest tylko tabela `realtime_signals` (jeden wiersz na organizację, bez danych). Wiersz organizacji podbijają odroczone triggery na tabelach organizacji i na `profiles`. RLS pokazuje tylko własny wiersz, a publikacja wysyła wyłącznie `INSERT` i `UPDATE`, bo Realtime nie sprawdza RLS przy `DELETE`. Migracje `20261202000011`–`000013`. Inna organizacja nie dostaje żadnego zdarzenia (sprawdzane w E2E).
+- **Decyzja: kody QR odłożone** (decyzja użytkownika z 2026-12-02).
+- **Testy:** `npm test` 733, pgTAP 597 w 9 plikach. Build i lint czyste.
+- **E2E:** `npm run e2e:realtime` (z `gearroom/`, ręcznie; wymaga `npm run dev` w trybie DEV, Supabase i świeżego seeda: najpierw `npx supabase db reset`). Trzy konteksty przeglądarki naraz (Mateusz, Piotrek, Ania), w setupie Albert awansowany na admina i rozgrzewka kanału (pierwszy przebieg po resecie bazy potrafi zgłosić `SUBSCRIBED` przed pierwszym zdarzeniem). 6 scenariuszy:
+  1. pobranie FX3 przez Piotrka widać w otwartej karcie u Mateusza w ≤ 3 s;
+  2. w `ZESPÓŁ` u Mateusza znika i wraca `1 szt.` Piotrka;
+  3. Ania (Studio B) nie dostaje żadnego sygnału (licznik `window.__realtimeEvents`, tylko DEV), a zmiana w jej organizacji do niej dociera;
+  4. ostrzeżenie w budowie po zapisie układu przez Alberta, szkic zostaje, `Odrzuć moje zmiany`;
+  5. `setOffline`: `Offline` i pasek, potem `Na żywo` i świeże dane;
+  6. wskaźnik na 375 px bez poziomego przewijania.
+
+  Żaden scenariusz nie przeładowuje strony. Bez białej listy błędów konsoli. W `e2e:data` scenariusz 3 (wyścig o FX3) otwiera teraz okno pobrania przed pobraniem przez Piotrka, bo sama lista już się nie starzeje.
 
 ## Otwarte decyzje (3c/3d)
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
@@ -140,7 +158,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
 
 ## Następny krok
-- **Do wyboru przez użytkownika:** przenosiny do chmury (projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń) albo etap 4 (Realtime, kody QR).
+- **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 
 ## Dalsze etapy (wg PRD)

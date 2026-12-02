@@ -16,6 +16,13 @@
 .topbar__build:hover { background: var(--accent); color: var(--accent-ink); }
 .topbar__build-note { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
 .topbar__search-toggle { display: none; cursor: pointer; }
+/* Realtime connection: dot + label next to the name (the phone shows the dot only, labelled by aria-label). */
+.topbar__live { gap: 8px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.topbar__live-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; background: var(--ok); }
+.topbar__live[data-live='connecting'] .topbar__live-dot { background: transparent; border: 2px solid var(--muted); }
+.topbar__live[data-live='connecting'] { color: var(--muted); }
+.topbar__live[data-live='offline'] .topbar__live-dot { background: var(--danger-ink); }
+.topbar__live[data-live='offline'] { color: var(--danger-ink); }
 .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
 
 .search { position: relative; width: 100%; }
@@ -38,6 +45,7 @@
 .side-panel__slots button { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--ink); text-decoration: underline; }
 .side-panel__slot-label { font-weight: 700; min-width: 56px; }
 
+.app-shell__offline { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--ink); color: var(--panel); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 .app-shell__notice { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--accent); color: var(--accent-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 
 .list-view { overflow-x: auto; }
@@ -75,6 +83,7 @@
   .topbar__user { order: 5; flex: 1 1 auto; min-width: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
   .topbar__user select { width: 100%; min-width: 0; }
   .topbar__build-note { order: 7; flex: 1 1 100%; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
+  .topbar__live { order: 5; flex: none; justify-content: center; min-width: 44px; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
   .topbar__reset { order: 6; margin-left: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
 
   /* List at 360 px: KOD, NAZWA, SLOT and STATUS fit without horizontal scrolling. */

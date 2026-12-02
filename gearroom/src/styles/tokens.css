@@ -7,6 +7,7 @@
   --danger: #c0392b; /* layout problems in build mode */
   --danger-ink: #a12d22; /* danger as text: 5.7:1 on --panel, 4.9:1 on --bg */
   --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
+  --ok: #2e7d32; /* live status dot (graphic): 4.05:1 on --panel, 3.47:1 on --bg */
   /* Avatar fills (initials in --ink): contrast vs --ink 8.75 / 9.06 / 8.69 / 8.30 / 7.74 / 7.65 : 1 */
   --avatar-1: #d9a384;
   --avatar-2: #c2b178;

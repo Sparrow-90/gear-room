@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
-import { useGearStore, type View } from '../store/useGearStore';
+import { useGearStore, type LiveStatus, type View } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { Avatar } from './Avatar';
 import { ProfileDialog } from './ProfileDialog';
@@ -21,6 +21,9 @@ export interface TopBarProps {
   confirmDiscard?: (proceed: () => void) => void;
 }
 
+/** Realtime connection labels (the phone shows only the dot, labelled with the same text). */
+const LIVE_LABEL: Record<Exclude<LiveStatus, 'off'>, string> = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Offline' };
+
 const proceedAtOnce = (proceed: () => void) => proceed();
 
 export function TopBar({ showExplore = true, view: shownView, confirmDiscard = proceedAtOnce }: TopBarProps) {
@@ -35,6 +38,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const dirty = useGearStore((s) => s.build?.dirty ?? false);
   const signedIn = useAuthStore((s) => s.phase === 'member');
   const online = useGearStore((s) => s.mode === 'online');
+  const live = useGearStore((s) => s.live);
   const profileId = useAuthStore((s) => s.profile?.id ?? '');
   const profileName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
   // Online, the same name as in ZESPÓŁ and the history (profiles.display_name); the auth profile until it is loaded.
@@ -120,6 +124,20 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             ))}
           </select>
         </label>
+      )}
+      {online && live !== 'off' && (
+        isMobile
+          ? (
+            <span className="topbar__cell topbar__live" data-live={live} role="img" aria-label={LIVE_LABEL[live]}>
+              <span className="topbar__live-dot" aria-hidden="true" />
+            </span>
+          )
+          : (
+            <span className="topbar__cell topbar__live" data-live={live}>
+              <span className="topbar__live-dot" aria-hidden="true" />
+              {LIVE_LABEL[live]}
+            </span>
+          )
       )}
       {isAdmin && view === 'explore' && !building && (
         isMobile

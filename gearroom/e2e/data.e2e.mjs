@@ -113,12 +113,16 @@ await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', 
   await dialog(mateusz).getByRole('button', { name: 'Anuluj' }).click()
   if (await mateusz.getByText(/Tryb przejściowy/).count()) throw new Error('transitional banner still present')
   await shots(mateusz, 'a-studio-a')
-  // Albert loads the old view now (before Piotrek's checkout) for scenario 3.
+  // Albert starts a checkout of FX3 now (before Piotrek's) and confirms it in scenario 3: with Realtime the list itself
+  // no longer goes stale, but a dialog opened before someone else's checkout still races it.
   albert = await newPage('albert')
   await login(albert, 'albert@studio-a.test')
   await goList(albert)
   await row(albert, 'Sony FX3').first().waitFor()
   await row(albert, 'Sony FX3').getByText('Dostępny').waitFor()
+  await openAsset(albert, 'Sony FX3')
+  await card(albert, 'GR-0001').getByRole('button', { name: 'Pobierz', exact: true }).click()
+  await dialog(albert).getByRole('button', { name: 'Potwierdź pobranie' }).waitFor()
 })
 
 await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async () => {
@@ -134,8 +138,8 @@ await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async 
   await c.getByText('Piotrek').first().waitFor({ timeout: 5000 })
 })
 
-await scenario('3 Albert on a stale view gets NOT_AVAILABLE, state refreshes', async () => {
-  await checkout(albert, 'Sony FX3', 'GR-0001')
+await scenario('3 Albert confirms a checkout started before Piotrek\'s: NOT_AVAILABLE, state refreshes', async () => {
+  await dialog(albert).getByRole('button', { name: 'Potwierdź pobranie' }).click()
   await dialog(albert).getByRole('alert').filter({ hasText: 'Ten sprzęt nie jest teraz dostępny.' }).waitFor({ timeout: 10000 })
   await dialog(albert).getByRole('button', { name: 'Anuluj' }).click()
   await row(albert, 'Sony FX3').getByText('Pobrany').waitFor({ timeout: 10000 })

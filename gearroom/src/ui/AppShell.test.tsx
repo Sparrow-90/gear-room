@@ -226,3 +226,26 @@ describe('AppShell — brak paska przejściowego', () => {
     expect(screen.queryByText(/Tryb przejściowy/)).not.toBeInTheDocument();
   });
 });
+
+describe('AppShell — pasek offline', () => {
+  const BANNER = 'Brak połączenia — dane mogą być nieaktualne.';
+
+  it('pojawia się przy offline (role=status) i znika po powrocie połączenia', () => {
+    stubMatchMedia(false);
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', live: 'live' });
+    render(<AppShell scene={null} />);
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    act(() => useGearStore.setState({ live: 'offline' }));
+    expect(screen.getByText(BANNER)).toHaveAttribute('role', 'status');
+    act(() => useGearStore.setState({ live: 'live' }));
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+  });
+
+  it('nie ma go przy łączeniu ani w demo', () => {
+    stubMatchMedia(false);
+    render(<AppShell scene={null} />);
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    act(() => useGearStore.setState({ mode: 'online', workspaceId: 'w1', live: 'connecting' }));
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+  });
+});
