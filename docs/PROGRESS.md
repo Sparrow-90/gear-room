@@ -105,6 +105,21 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Decyzja: bez wysyłki maili.** Zaproszenie to tekst do skopiowania (`Kopiuj`, a bez dostępu do schowka tekst zostaje zaznaczony do ręcznego skopiowania); osoba z zaproszonym adresem widzi je od razu po zalogowaniu na ekranie dołączania. Prawdziwa wysyłka (Resend i własna domena) później.
 - **E2E:** `npm run e2e:team` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase, Mailpit i świeżego seeda: najpierw `npx supabase db reset`). 6 scenariuszy (selektory pod układ A): Albert widzi sprzęt Piotrka w karcie bez akcji admina, zaproszenie i dołączenie nowego konta, nowy link unieważnia stary (Zosia), usunięcie zablokowane pobranym sprzętem i udane po zwrocie, ostatni admin nie degraduje siebie, 375 i 800 bez poziomego przewijania (także w panelu), na telefonie Escape zamyka dolny panel i wraca na wiersz. Bez białej listy błędów konsoli.
 
+## Etap 3e — profil i avatar z lat 90. (gałąź `feat/stage3e-avatar`)
+- **Co działa:** przycisk `Profil` (imię i avatar) w górnym pasku otwiera okno `PROFIL` (tylko online; w demo nie ma przycisku `Profil`, a demo pokazuje inicjały). Można zmienić imię (`Zapisz`, `Zapisano.`; błędy `Podaj imię.` i `Imię może mieć najwyżej 60 znaków.`) i wybrać avatar: 5 pikselartowych presetów z lat 90. (Operator, Dźwiękowiec, Reżyser, Producentka, Montażystka) albo `Inicjały`. Wybór zapisuje się od razu (`Avatar zmieniony.`), a szybkie klikanie kafli zapisuje po kolei, więc wygrywa ostatni klik. Avatar widać w pasku, w zespole i wszędzie tam, gdzie były inicjały.
+- **Decyzja: avatary zamiast zdjęć.** Bez przesyłania plików, bez storage i moderacji; presety to siatki 24×24 renderowane jako jeden `<path>` w SVG, w kolorze osoby jak dla inicjałów.
+- **Baza:** kolumna `profiles.avatar_key` z `check` na 5 kluczy, RPC `set_avatar(p_key)` (klucz spoza listy daje `INVALID_INPUT`, `null` czyści) i `update_profile(p_display_name)`; obie zmieniają tylko profil `auth.uid()`. pgTAP: 548 testów w 8 plikach. `npm test`: 678 testów.
+- **E2E:** `npm run e2e:profile` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 6 scenariuszy: zmiana imienia (i przywrócenie), wybór `Reżyser` (SVG z jednym `path` w pasku), avatar Mateusza widoczny u Piotrka w `ZESPÓŁ`, Ania (Studio B) dostaje `INVALID_INPUT` dla `../x` i nie widzi profilu Mateusza, powrót do `Inicjały`, okno profilu na 375 px bez poziomego przewijania. Bez białej listy błędów konsoli.
+
+## Podsumowanie etapu 3
+- **3a** baza: schemat, RLS i RPC w Supabase (lokalnie).
+- **3b** konta i onboarding: logowanie, rejestracja, reset hasła, zaproszenia i kody.
+- **3c** dane z bazy: pokój, sprzęt, wypożyczenia i usterki przez RPC, odświeżanie po akcjach.
+- **3d** zakładka Zespół: członkowie ze sprzętem, role, zaproszenia (tekst do skopiowania), link do dołączenia, usuwanie.
+- **3e** profil i avatar z lat 90. (zamiast zdjęć).
+- **Testy:** `npm test` 678, pgTAP 548 (`npx supabase test db`), E2E: auth 6, data 7, team 6, profile 6. Build i lint czyste.
+- **Jak uruchomić wszystko** (z `gearroom/`, przy działającym `npm run dev` i Supabase; przed każdym zestawem E2E świeży seed): `npm test && npm run build && npm run lint`, potem `npx supabase db reset && npm run e2e:auth` (analogicznie `e2e:data`, `e2e:team`, `e2e:profile`) i `npx supabase db reset && npx supabase test db`. Na końcu `npx supabase db reset`.
+
 ## Otwarte decyzje (3c/3d)
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
 - **`loans.return_slot_id`:** usunięcie modułu ustawia go na `null` w zakończonych wypożyczeniach. Alternatywa: usunąć ten FK i zachować historyczne id slotu (id slotów nigdy się nie powtarzają). Do wyboru, jeśli slot zwrotu będzie gdzieś wyświetlany.
@@ -125,8 +140,8 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
 
 ## Następny krok
-- **Etap 3e: zdjęcie profilowe** (zastąpi awatar z inicjałów).
-- Kody QR i prototyp w Figma Make są odłożone na później.
+- **Do wyboru przez użytkownika:** przenosiny do chmury (projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń) albo etap 4 (Realtime, kody QR).
+- Prototyp w Figma Make jest odłożony na później.
 
 ## Dalsze etapy (wg PRD)
 2. Prototyp w Figma Make (odłożony). 3. Fundament danych: Supabase, auth, RLS, RPC. 4. MVP 3D + QR, Room Builder, Realtime.

@@ -1,0 +1,14 @@
+/* Shell and fields come from ActionDialog.css (action-dialog); only the picker is specific. */
+.profile-dialog__input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
+.profile-dialog__input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.profile-dialog__picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.profile-dialog__picker legend { padding: 0 0 6px; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
+.profile-dialog__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.profile-dialog__tile {
+  display: grid; justify-items: center; gap: 4px; padding: 6px; font: inherit; font-size: 11px; text-align: center;
+  color: var(--ink); background: var(--bg); border: var(--line); cursor: pointer; min-width: 0; overflow-wrap: anywhere;
+}
+.profile-dialog__tile[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: -1px; }
+.profile-dialog__tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.profile-dialog__status { margin: 0; min-height: 1.2em; font-weight: 700; }
+.profile-dialog__status:empty { display: none; }

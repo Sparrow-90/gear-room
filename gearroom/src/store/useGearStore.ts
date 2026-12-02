@@ -75,6 +75,10 @@ export interface GearStore {
   revokeInviteLink(): Promise<boolean>;
   setMemberRole(userId: string, role: Role): Promise<boolean>;
   removeMember(userId: string): Promise<boolean>;
+  /** Own profile (online only; false in demo): RPC, then the workspace reload refreshes data.users. */
+  updateProfile(displayName: string): Promise<boolean>;
+  /** `null` returns to initials. */
+  setAvatar(key: string | null): Promise<boolean>;
   /** Switches to online mode for `userId` in `workspaceId`: clears everything first, then loads the workspace. */
   startOnline(userId: string, workspaceId: string): Promise<void>;
   /** Reloads the workspace (online only). False when not online, on a network error or when superseded. */
@@ -448,6 +452,10 @@ export const useGearStore = create<GearStore>()(
         revokeInviteLink: () => teamAction('revoke_invite_link', {}),
         setMemberRole: (userId, role) => teamAction('set_member_role', { p_user_id: userId, p_role: role }),
         removeMember: (userId) => teamAction('remove_member', { p_user_id: userId }),
+        updateProfile: (displayName) =>
+          get().mode === 'online' ? remote('update_profile', { p_display_name: displayName }).then((r) => r.ok) : Promise.resolve(false),
+        setAvatar: (key) =>
+          get().mode === 'online' ? remote('set_avatar', { p_key: key }).then((r) => r.ok) : Promise.resolve(false),
         startOnline: async (userId, workspaceId) => {
           generation++;
           teamSeq++;

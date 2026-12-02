@@ -17,8 +17,8 @@ export interface EventRow {
   id: string; workspace_id: string; asset_id: string | null; actor_id: string; action: string
   occurred_at: string; operation_id: string; payload: Record<string, unknown> | null
 }
-/** `memberships` joined with `profiles(display_name, email)`. */
-export interface MemberRow { user_id: string; role: string; profiles: { display_name: string; email?: string | null } | null }
+/** `memberships` joined with `profiles(display_name, email, avatar_key)`. */
+export interface MemberRow { user_id: string; role: string; profiles: { display_name: string; email?: string | null; avatar_key?: string | null } | null }
 
 export interface WorkspaceRows {
   room: RoomRow
@@ -74,6 +74,7 @@ export function mapWorkspace(rows: WorkspaceRows): GearState {
   const users: User[] = rows.members.map((m) => {
     const u: User = { id: m.user_id, name: m.profiles?.display_name ?? '', role: m.role as Role }
     if (m.profiles?.email) u.email = m.profiles.email
+    if (m.profiles?.avatar_key) u.avatarKey = m.profiles.avatar_key
     return u
   })
   return {

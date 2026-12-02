@@ -144,7 +144,7 @@ function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected:
   return (
     <li className="team__item">
       <button type="button" className="team-row" aria-current={selected || undefined} onClick={onOpen}>
-        <Avatar id={user.id} name={user.name} size={32} />
+        <Avatar id={user.id} name={user.name} size={32} avatarKey={user.avatarKey} />
         <span className="team-row__who">
           <span className="team-row__name-line">
             <span className="team-row__name">{user.name}</span>
