@@ -14,6 +14,7 @@ describe('demo mode (real client module)', () => {
     expect(mod.isDemoMode()).toBe(true)
     expect(mod.supabase).toBeNull()
     const { useAuthStore } = await import('./useAuthStore')
+    expect(useAuthStore.getState().phase).toBe('demo')
     await useAuthStore.getState().init()
     expect(useAuthStore.getState().phase).toBe('demo')
   })

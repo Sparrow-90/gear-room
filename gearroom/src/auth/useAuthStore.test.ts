@@ -246,4 +246,22 @@ describe('actions', () => {
     expect(s.phase).toBe('signedOut')
     expect(exitBuild).toHaveBeenCalled()
   })
+
+  it('signOut signs out this device only (scope local)', async () => {
+    await useAuthStore.getState().init()
+    await useAuthStore.getState().signOut()
+    expect(h.client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  })
+
+  it('TOKEN_REFRESHED updates the session without refetching the membership', async () => {
+    h.state.session = session
+    h.state.membershipResult = { data: membershipRow, error: null }
+    await useAuthStore.getState().init()
+    h.client.from.mockClear()
+    const fresh = { ...session, access_token: 'new' }
+    h.state.authCb!('TOKEN_REFRESHED', fresh)
+    expect(useAuthStore.getState().session).toBe(fresh)
+    expect(useAuthStore.getState().phase).toBe('member')
+    expect(h.client.from).not.toHaveBeenCalled()
+  })
 })

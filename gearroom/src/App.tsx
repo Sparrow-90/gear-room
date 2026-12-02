@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { AuthGate } from './auth/AuthGate';
 import { Scene } from './scene/Scene';
 import { SceneErrorBoundary } from './scene/SceneErrorBoundary';
 import { hasWebGL } from './scene/webgl';
 import { useGearStore } from './store/useGearStore';
 import { AppShell } from './ui/AppShell';
 
-export default function App() {
+function AppContent() {
   // Probed once: each probe creates a GL context.
   const [sceneAvailable, setSceneAvailable] = useState(() => hasWebGL(location.search));
   const view = useGearStore((s) => s.view);
@@ -33,5 +34,13 @@ export default function App() {
         </SceneErrorBoundary>
       }
     />
+  );
+}
+
+export default function App() {
+  return (
+    <AuthGate>
+      <AppContent />
+    </AuthGate>
   );
 }

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
 import { AppShell } from './AppShell';
 
@@ -212,5 +213,24 @@ describe('AppShell layout', () => {
     const panel = screen.getByRole('complementary', { name: 'Panel szczegółów' });
     expect(panel).toHaveTextContent(/Kliknij moduł/);
     expect(screen.queryByRole('button', { name: 'Pobierz' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppShell — pasek przejściowy', () => {
+  const TEXT = 'Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.';
+  afterEach(() => useAuthStore.getState().reset());
+
+  it('pokazuje się tylko po zalogowaniu', () => {
+    stubMatchMedia(false);
+    useAuthStore.setState({ phase: 'member', profile: { id: 'p', email: 'a@b.pl', displayName: 'Ala' } });
+    render(<AppShell scene={null} />);
+    expect(screen.getByText(TEXT)).toBeInTheDocument();
+  });
+
+  it('w trybie demo go nie ma', () => {
+    stubMatchMedia(false);
+    useAuthStore.setState({ phase: 'demo' });
+    render(<AppShell scene={null} />);
+    expect(screen.queryByText(TEXT)).not.toBeInTheDocument();
   });
 });

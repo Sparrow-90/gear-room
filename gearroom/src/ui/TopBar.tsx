@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { SearchBox } from './SearchBox';
@@ -29,6 +30,9 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const resetDemo = useGearStore((s) => s.resetDemo);
   const building = useGearStore((s) => s.build != null);
   const dirty = useGearStore((s) => s.build?.dirty ?? false);
+  const signedIn = useAuthStore((s) => s.phase === 'member');
+  const displayName = useAuthStore((s) => s.profile?.displayName ?? s.profile?.email ?? '');
+  const signOut = useAuthStore((s) => s.signOut);
   const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const store = useGearStore.getState;
@@ -86,14 +90,18 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         ))}
       </nav>
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
-      <label className="topbar__cell topbar__user">
-        <span className="visually-hidden">Użytkownik</span>
-        <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>{u.name} · {u.role === 'admin' ? 'admin' : 'członek'}</option>
-          ))}
-        </select>
-      </label>
+      {signedIn ? (
+        <span className="topbar__cell topbar__user topbar__account">{displayName}</span>
+      ) : (
+        <label className="topbar__cell topbar__user">
+          <span className="visually-hidden">Użytkownik</span>
+          <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>{u.name} · {u.role === 'admin' ? 'admin' : 'członek'}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {isAdmin && view === 'explore' && !building && (
         isMobile
           ? <span className="topbar__cell topbar__build-note">Tryb budowy jest dostępny na komputerze</span>
@@ -103,7 +111,11 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             </button>
           )
       )}
-      <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, resetDemo)}>Reset demo</button>
+      {signedIn ? (
+        <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
+      ) : (
+        <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, resetDemo)}>Reset demo</button>
+      )}
     </header>
   );
 }

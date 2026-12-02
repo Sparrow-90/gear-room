@@ -37,13 +37,14 @@ interface AuthState {
   reset(): void
 }
 
-const initial = {
-  phase: 'loading' as AuthPhase,
+// Demo mode never loads anything, so it must not flash the loading screen.
+const initialState = () => ({
+  phase: (isDemoMode() ? 'demo' : 'loading') as AuthPhase,
   session: null,
   profile: null,
   membership: null,
   error: null,
-}
+})
 
 const OK: ActionResult = { ok: true }
 const fail = (err: unknown): ActionResult => ({ ok: false, message: authErrorMessage(err) })
@@ -124,7 +125,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   }
 
   return {
-    ...initial,
+    ...initialState(),
 
     async init() {
       if (isDemoMode() || !supabase) {
@@ -148,6 +149,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
             return
           }
           setTimeout(() => settleSafe(session), 0)
+        } else if (event === 'TOKEN_REFRESHED') {
+          if (session) set({ session })
         } else if (event === 'SIGNED_OUT') {
           setTimeout(() => clearLocal(), 0)
         }
@@ -209,7 +212,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     },
 
     async signOut() {
-      const result = await run(() => supabase!.auth.signOut())
+      const result = await run(() => supabase!.auth.signOut({ scope: 'local' }))
       // Always clear local state, also if the server call failed.
       clearLocal()
       return result
@@ -220,7 +223,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       unsubscribeAuth?.()
       unsubscribeAuth = null
       subscribed = false
-      set({ ...initial })
+      set({ ...initialState() })
     },
   }
 })
