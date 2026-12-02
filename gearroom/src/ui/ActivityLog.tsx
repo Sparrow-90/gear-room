@@ -20,7 +20,7 @@ export function ActivityLog() {
             const code = data.assets.find((a) => a.id === e.assetId)?.assetCode ?? '—';
             return (
               <li key={e.id}>
-                <Avatar id={e.actorId} name={actor} size={24} />
+                <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
                 <span>{`${formatTime(e.occurredAt)} · ${actor} · ${ACTION_LABEL[e.action]} · ${code}`}</span>
               </li>
             );

@@ -60,3 +60,33 @@ describe('Avatar — były członek', () => {
     expect(el).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+describe('Avatar — piksele z lat 90.', () => {
+  it('rysuje jeden path na tle koloru osoby i bez inicjałów', () => {
+    const { container } = render(<Avatar id="u1" name="Mateusz Wróbel" size={32} avatarKey="dir90" />);
+    const el = container.querySelector('.avatar') as HTMLElement;
+    expect(el).toHaveAttribute('aria-hidden', 'true');
+    expect(el.dataset.color).toBe(String(avatarColorIndex('u1') + 1));
+    expect(el).not.toHaveTextContent('MW');
+    const svg = el.querySelector('svg') as SVGElement;
+    expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+    expect(svg).toHaveAttribute('shape-rendering', 'crispEdges');
+    expect(svg.querySelectorAll('*')).toHaveLength(1);
+    expect(svg.querySelectorAll('path')).toHaveLength(1);
+    expect(svg.querySelector('path')?.getAttribute('d')).toMatch(/^M/);
+  });
+  it('wraca do inicjałów dla null i nieznanego klucza', () => {
+    for (const key of [null, undefined, '../x']) {
+      const { container, unmount } = render(<Avatar id="u1" name="Mateusz Wróbel" size={24} avatarKey={key} />);
+      expect(container.querySelector('svg')).toBeNull();
+      expect(container.firstElementChild).toHaveTextContent('MW');
+      unmount();
+    }
+  });
+  it('były członek zostaje z "?" mimo klucza', async () => {
+    const { FORMER_MEMBER } = await import('./actorName');
+    const { container } = render(<Avatar id="g" name={FORMER_MEMBER} size={24} avatarKey="op90" />);
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.firstElementChild).toHaveTextContent('?');
+  });
+});

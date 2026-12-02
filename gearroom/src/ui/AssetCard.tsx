@@ -189,7 +189,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                     <span>{formatTime(e.occurredAt)}</span>
                     <span>{ACTION_LABEL[e.action]}</span>
                     <span className="asset-card__actor">
-                      <Avatar id={e.actorId} name={actor} size={24} />
+                      <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
                       {actor}
                     </span>
                   </li>

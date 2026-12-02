@@ -63,6 +63,15 @@ describe('mapWorkspace', () => {
     })
   })
 
+  it('maps avatar_key to avatarKey and omits it when null', () => {
+    const rows = seedRows()
+    rows.members[0].profiles = { display_name: 'Mateusz', avatar_key: 'dir90' }
+    rows.members[1].profiles = { display_name: 'Piotrek', avatar_key: null }
+    const users = mapWorkspace(rows).users
+    expect(users[0].avatarKey).toBe('dir90')
+    expect(users[1]).not.toHaveProperty('avatarKey')
+  })
+
   it('sorts fixtures B before AA, assets by code, events ascending', () => {
     const rows = seedRows()
     rows.fixtures = [

@@ -39,6 +39,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   // Online, the same name as in ZESPÓŁ and the history (profiles.display_name); the auth profile until it is loaded.
   const teamName = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.name : undefined));
   const displayName = teamName ?? profileName;
+  const avatarKey = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.avatarKey : undefined));
   const signOut = useAuthStore((s) => s.signOut);
   const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
   const isMobile = useMediaQuery(MOBILE_QUERY);
@@ -99,7 +100,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       {signedIn ? (
         <span className="topbar__cell topbar__user topbar__account">
-          <Avatar id={profileId} name={displayName} size={24} />
+          <Avatar id={profileId} name={displayName} size={24} avatarKey={avatarKey} />
           <span className="topbar__account-name">{displayName}</span>
         </span>
       ) : (
