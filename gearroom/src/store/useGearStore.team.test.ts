@@ -101,7 +101,9 @@ describe('useGearStore — zespół', () => {
   it('komunikaty błędów zespołu', () => {
     expect(errorMessage.LAST_ADMIN).toBe('Zespół musi mieć co najmniej jednego admina.');
     expect(errorMessage.ALREADY_MEMBER).toBe('Ta osoba już należy do zespołu.');
+    // Generic on purpose: the Team view shows the e-mail wording for the invitation form itself.
     expect(errorMessage.INVALID_INPUT).toBe('Nieprawidłowe dane.');
+    expect(errorMessage.INVITE_INVALID).toBe('Zaproszenie lub kod jest nieważny albo wygasł.');
     expect(errorMessage.HAS_LOANS).toBeTruthy();
   });
 
@@ -126,6 +128,7 @@ describe('useGearStore — zespół', () => {
 
   it('revokeInviteLink woła revoke_invite_link i czyści link', async () => {
     await goOnline();
+    useGearStore.setState({ team: { invitations: [], link: { token: 'old', expiresAt: 'e' }, status: 'ready' } });
     rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
     loadTeam.mockResolvedValueOnce(emptyTeam);
     expect(await useGearStore.getState().revokeInviteLink()).toBe(true);
@@ -180,5 +183,57 @@ describe('useGearStore — zespół', () => {
     expect(rows.map((r) => r.user.name)).toEqual(['Ola', 'Kuba']);
     expect(rows[0].loans).toEqual([]);
     expect(rows[1].loans).toEqual([{ assetId: 'GR-0001', name: 'Sony FX3', assetCode: 'GR-0001', since: SINCE }]);
+  });
+
+  it('revokeInvitation z INVITE_INVALID: kod w lastError i przeładowanie obu stanów', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'INVITE_INVALID' });
+    expect(await useGearStore.getState().revokeInvitation('i1')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('INVITE_INVALID');
+    expect(load).toHaveBeenCalled();
+    expect(loadTeam).toHaveBeenCalled();
+  });
+
+  it.each(['HAS_LOANS', 'NOT_ADMIN'])('%s przeładowuje workspace i zespół', async (code) => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: code });
+    expect(await useGearStore.getState().removeMember('u-member')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe(code);
+    expect(load).toHaveBeenCalled();
+    expect(loadTeam).toHaveBeenCalled();
+  });
+
+  it('dane zespołu poprzedniego konta nie trafiają do nowej sesji', async () => {
+    await goOnline();
+    let resolve!: (v: Awaited<ReturnType<typeof loadTeamAdmin>>) => void;
+    loadTeam.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    const p = useGearStore.getState().reloadTeam();
+    useGearStore.getState().stopOnline();
+    resolve({ ok: true, invitations: [{ id: 'x', email: 'a@x.pl', role: 'member', expiresAt: 'e' }], link: null });
+    await p;
+    expect(useGearStore.getState().team).toEqual({ invitations: [], link: null, status: 'idle' });
+  });
+
+  it('akcja zespołu zakończona po zmianie konta nie przeładowuje zespołu', async () => {
+    await goOnline();
+    let resolve!: (v: Awaited<ReturnType<typeof callRpc>>) => void;
+    rpc.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    const p = useGearStore.getState().createInvitation('a@x.pl', 'member');
+    useGearStore.getState().stopOnline();
+    resolve({ ok: true, data: { ok: true } });
+    expect(await p).toBe(false);
+    expect(loadTeam).not.toHaveBeenCalled();
+  });
+
+  it('zdegradowany admin traci dane zespołu po przeładowaniu', async () => {
+    await goOnline();
+    useGearStore.setState({ team: { invitations: [], link: { token: 't', expiresAt: 'e' }, status: 'ready' } });
+    const demoted = state();
+    useGearStore.setState({
+      data: { ...demoted, users: demoted.users.map((u) => (u.id === 'u-admin' ? { ...u, role: 'member' as const } : u)) },
+    });
+    await useGearStore.getState().reloadTeam();
+    expect(loadTeam).not.toHaveBeenCalled();
+    expect(useGearStore.getState().team).toEqual({ invitations: [], link: null, status: 'idle' });
   });
 });
