@@ -5,6 +5,7 @@ import { uuid } from '../lib/uuid';
 import type { ActivityEvent } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
+import { Avatar } from './Avatar';
 import { actorName } from './actorName';
 import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
@@ -185,7 +186,10 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                 <li key={e.id}>
                   <span>{formatTime(e.occurredAt)}</span>
                   <span>{ACTION_LABEL[e.action]}</span>
-                  <span>{actorName(data, e.actorId)}</span>
+                  <span className="asset-card__actor">
+                    <Avatar id={e.actorId} name={actorName(data, e.actorId)} size={24} />
+                    {actorName(data, e.actorId)}
+                  </span>
                 </li>
               ))}
             </ul>

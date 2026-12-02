@@ -1,0 +1,51 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Avatar } from './Avatar';
+import { avatarColorIndex, initials } from './avatarInitials';
+
+describe('initials', () => {
+  it.each([
+    ['Mateusz Wróbel', 'MW'],
+    ['Ola', 'OL'],
+    ['  ', '?'],
+    ['', '?'],
+    ['anna maria nowak', 'AN'],
+    ['Jan Maria Rokita', 'JR'],
+    ['Łukasz Żak', 'ŁŻ'],
+    ['  Jan   Kowalski ', 'JK'],
+  ])('%j -> %s', (name, expected) => expect(initials(name)).toBe(expected));
+});
+
+describe('avatarColorIndex', () => {
+  const seedIds = [
+    'a0000000-0000-0000-0000-000000000001',
+    'a0000000-0000-0000-0000-000000000002',
+    'a0000000-0000-0000-0000-000000000003',
+    'b0000000-0000-0000-0000-000000000001',
+  ];
+  it('is stable and within 0-5', () => {
+    for (const id of seedIds) {
+      expect(avatarColorIndex(id)).toBe(avatarColorIndex(id));
+      expect(avatarColorIndex(id)).toBeGreaterThanOrEqual(0);
+      expect(avatarColorIndex(id)).toBeLessThanOrEqual(5);
+    }
+  });
+  it('differs for at least 3 of 4 seed ids', () => {
+    expect(new Set(seedIds.map(avatarColorIndex)).size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('<Avatar>', () => {
+  it('is aria-hidden, shows initials, carries size and color classes', () => {
+    const { container } = render(<Avatar id="u1" name="Mateusz Wróbel" size={32} />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el).toHaveAttribute('aria-hidden', 'true');
+    expect(el).toHaveTextContent('MW');
+    expect(el).toHaveClass('avatar', 'avatar--32');
+    expect(el.dataset.color).toBe(String(avatarColorIndex('u1') + 1));
+  });
+  it('supports size 24', () => {
+    const { container } = render(<Avatar id="u1" name="Ola" size={24} />);
+    expect(container.firstElementChild).toHaveClass('avatar--24');
+  });
+});

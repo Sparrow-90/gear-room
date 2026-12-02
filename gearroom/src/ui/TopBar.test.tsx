@@ -59,6 +59,14 @@ describe('TopBar — tryb budowy', () => {
   });
 });
 
+describe('TopBar — demo', () => {
+  it('nie pokazuje avatara', () => {
+    stubMatchMedia(false);
+    const { container } = render(<TopBar />);
+    expect(container.querySelector('.avatar')).toBeNull();
+  });
+});
+
 describe('TopBar — tryb z kontem', () => {
   beforeEach(() => {
     stubMatchMedia(false);
@@ -77,6 +85,13 @@ describe('TopBar — tryb z kontem', () => {
     expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reset demo/i })).not.toBeInTheDocument();
+  });
+
+  it('pokazuje avatar z inicjałami obok imienia', () => {
+    const { container } = render(<TopBar />);
+    const avatar = container.querySelector('.topbar__account .avatar');
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+    expect(avatar).toHaveTextContent('AL');
   });
 
   it('Wyloguj z aktywnym trybem budowy usuwa draft i wraca do logowania', async () => {

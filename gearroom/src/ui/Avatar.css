@@ -1,0 +1,24 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: var(--line);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  background: var(--avatar-1);
+  user-select: none;
+}
+.avatar--32 { width: 32px; height: 32px; font-size: 13px; }
+.avatar--24 { width: 24px; height: 24px; font-size: 10px; }
+.avatar[data-color='1'] { background: var(--avatar-1); }
+.avatar[data-color='2'] { background: var(--avatar-2); }
+.avatar[data-color='3'] { background: var(--avatar-3); }
+.avatar[data-color='4'] { background: var(--avatar-4); }
+.avatar[data-color='5'] { background: var(--avatar-5); }
+.avatar[data-color='6'] { background: var(--avatar-6); }
