@@ -32,7 +32,8 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [success, setSuccess] = useState<string | null>(notice ?? null);
-  const [resolveOp, setResolveOp] = useState(uuid);
+  // One operationId per issue until a successful resolve (see the „Zamknij zgłoszenie” handler).
+  const resolveOp = useRef<{ issueId: string; id: string } | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -117,8 +118,14 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                     if (busyRef.current) return;
                     store().clearError();
                     setSuccess(null);
-                    void run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
-                    setResolveOp(uuid());
+                    // Same operationId until a success: a retry after a lost response is idempotent on the server.
+                    if (resolveOp.current?.issueId !== issue.id) resolveOp.current = { issueId: issue.id, id: uuid() };
+                    const op = resolveOp.current.id;
+                    void run('Zgłoszenie zamknięte.', async () => {
+                      const ok = await store().resolveIssue(issue.id, op);
+                      if (ok && resolveOp.current?.id === op) resolveOp.current = null;
+                      return ok;
+                    });
                   }}
                 >
                   Zamknij zgłoszenie

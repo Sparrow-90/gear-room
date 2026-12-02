@@ -27,6 +27,9 @@ export function BuildToolbar() {
   const store = useGearStore.getState;
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // One operationId per draft state: a retry of the same draft (e.g. after NETWORK) is idempotent on the server,
+  // a changed draft is a new operation.
+  const opRef = useRef<{ draft: Fixture[]; id: string } | null>(null);
 
   if (!build) return null;
 
@@ -40,8 +43,9 @@ export function BuildToolbar() {
     setBusy(true);
     setAttempts((n) => n + 1);
     setSavedDraft(build.draft);
+    if (opRef.current?.draft !== build.draft) opRef.current = { draft: build.draft, id: uuid() };
     try {
-      await store().saveBuild(uuid());
+      if (await store().saveBuild(opRef.current.id)) opRef.current = null;
     } finally {
       busyRef.current = false;
       setBusy(false);

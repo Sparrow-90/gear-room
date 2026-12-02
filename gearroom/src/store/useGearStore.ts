@@ -430,6 +430,8 @@ export const useGearStore = create<GearStore>()(
         setView: (view) => set({ view }),
         // Build mode is admin-only: switching to a member drops the draft.
         setCurrentUser: (currentUserId) => {
+          // Online the user comes from the session; the demo switch must not pose as another (seed) user.
+          if (get().mode === 'online') return;
           set({ currentUserId });
           if (!isAdminUser()) set({ build: null });
         },
@@ -440,8 +442,9 @@ export const useGearStore = create<GearStore>()(
             focus: { assetId, nonce: (s.focus?.nonce ?? 0) + 1 },
           })),
         clearError: () => set({ lastError: null }),
+        // Online this would put the seed into a live workspace session (and seed ids into RPCs): no-op.
         resetDemo: () =>
-          set({
+          get().mode === 'online' ? undefined : set({
             data: createSeed(),
             currentUserId: USER_DEFAULT,
             selection: null,

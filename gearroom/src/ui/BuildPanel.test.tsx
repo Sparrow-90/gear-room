@@ -234,3 +234,26 @@ describe('BuildToolbar — zapis asynchroniczny (online)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('REGAŁ A wychodzi poza pokój');
   });
 });
+
+describe('BuildToolbar — operationId zapisu', () => {
+  it('po NETWORK ponowienie bez zmian używa tego samego operationId; zmiana draftu daje nowy', async () => {
+    const user = userEvent.setup();
+    const ops: (string | undefined)[] = [];
+    useGearStore.setState({
+      saveBuild: (op) => {
+        ops.push(op);
+        useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(false);
+      },
+    });
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Walizka' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
+    act(() => st().rotateDraftFixture('F-B'));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(ops[2]).not.toBe(ops[1]);
+  });
+});

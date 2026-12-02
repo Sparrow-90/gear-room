@@ -295,4 +295,50 @@ describe('useGearStore — tryb online', () => {
     expect(codes).toContain('GR-0042');
     expect(codes).not.toContain('GR-0004');
   });
+  it('resetDemo i setCurrentUser nic nie robią w trybie online', async () => {
+    await goOnline();
+    useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' });
+    const before = useGearStore.getState();
+    useGearStore.getState().resetDemo();
+    useGearStore.getState().setCurrentUser('u-member');
+    const s = useGearStore.getState();
+    expect(s.data).toBe(before.data);
+    expect(s.currentUserId).toBe(USER);
+    expect(s.selection).toEqual({ kind: 'asset', id: 'GR-0001' });
+    expect(s.mode).toBe('online');
+  });
+
+  it('startOnline(B) w trakcie wczytywania A: dane A nigdy nie trafiają do store', async () => {
+    const a = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    const b = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    load.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const pa = useGearStore.getState().startOnline('user-a', 'ws-a');
+    const pb = useGearStore.getState().startOnline('user-b', 'ws-b');
+    expect(load).toHaveBeenNthCalledWith(1, 'ws-a');
+    expect(load).toHaveBeenNthCalledWith(2, 'ws-b');
+    const stateB = serverState((s) => ({ ...s, assets: s.assets.slice(0, 1) }));
+    b.resolve({ ok: true, state: stateB });
+    await pb;
+    a.resolve({ ok: true, state: serverState() });
+    await pa;
+    const s = useGearStore.getState();
+    expect(s.workspaceId).toBe('ws-b');
+    expect(s.currentUserId).toBe('user-b');
+    expect(s.data).toBe(stateB);
+  });
+
+  it('starsze przeładowanie zakończone później nie nadpisuje nowszego', async () => {
+    await goOnline();
+    const older = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    const newer = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    load.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+    const p1 = useGearStore.getState().reloadWorkspace();
+    const p2 = useGearStore.getState().reloadWorkspace();
+    const fresh = serverState((s) => ({ ...s, layoutVersion: 7 }));
+    newer.resolve({ ok: true, state: fresh });
+    expect(await p2).toBe(true);
+    older.resolve({ ok: true, state: serverState((s) => ({ ...s, layoutVersion: 6 })) });
+    expect(await p1).toBe(false);
+    expect(useGearStore.getState().data).toBe(fresh);
+  });
 });

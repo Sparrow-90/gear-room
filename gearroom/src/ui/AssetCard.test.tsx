@@ -307,3 +307,52 @@ describe('AssetCard — akcja asynchroniczna (online)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Wycofano z użytku.');
   });
 });
+
+describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
+  it('po NETWORK ponowienie używa tego samego operationId; po sukcesie nowy', async () => {
+    const user = userEvent.setup();
+    await useGearStore.getState().reportIssue('GR-0001', 'Pęknięty bagnet');
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    let result = false;
+    useGearStore.setState({
+      resolveIssue: (_id, op) => {
+        ops.push(op);
+        if (!result) useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(result);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    const button = () => screen.getByRole('button', { name: 'Zamknij zgłoszenie' });
+    await user.click(button());
+    await user.click(button());
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
+    result = true;
+    await user.click(button());
+    await user.click(button());
+    expect(ops[2]).toBe(ops[0]);
+    expect(ops[3]).not.toBe(ops[2]);
+  });
+  it('nowe zgłoszenie (inne id) dostaje nowy operationId', async () => {
+    const user = userEvent.setup();
+    await useGearStore.getState().reportIssue('GR-0001', 'Pęknięty bagnet');
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    useGearStore.setState({
+      resolveIssue: (_id, op) => {
+        ops.push(op);
+        useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(false);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    act(() => useGearStore.setState((s) => ({
+      data: { ...s.data, issues: s.data.issues.map((i) => ({ ...i, id: 'iss-other' })) },
+    })));
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).not.toBe(ops[0]);
+  });
+});
