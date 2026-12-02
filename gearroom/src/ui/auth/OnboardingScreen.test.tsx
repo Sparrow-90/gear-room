@@ -31,7 +31,7 @@ describe('OnboardingScreen', () => {
     mockRpc({ pending_invitations: { ok: true, invitations: [INVITE] } })
     const user = userEvent.setup()
     render(<OnboardingScreen />)
-    expect(await screen.findByText('Studio A · member')).toBeInTheDocument()
+    expect(await screen.findByText('Studio A · członek')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Dołącz do Studio A' }))
     expect(rpc).toHaveBeenCalledWith('accept_invitation', { p_invitation_id: 'inv-1' })
     await waitFor(() => expect(refreshMembership).toHaveBeenCalled())
@@ -93,7 +93,7 @@ describe('OnboardingScreen', () => {
     render(<OnboardingScreen />)
     await user.click(await screen.findByRole('button', { name: 'Dołącz do Studio A' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('nieważny')
-    await waitFor(() => expect(screen.queryByText('Studio A · member')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Studio A · członek')).not.toBeInTheDocument())
   })
 
   it('ALREADY_MEMBER pokazuje alert i odświeża członkostwo', async () => {
