@@ -45,8 +45,8 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
       {building && view === 'explore' && <BuildToolbar />}
       <div className="app-shell__body">
         <main className="app-shell__main">
-          {/* The scene stays mounted outside EXPLORE: unmounting the Canvas tears down drei <Html>
-              roots mid-render (React error + removeChild crash) and would also lose the camera. */}
+          {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
+              (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
           {scene != null && (
             <div
               className="app-shell__scene"

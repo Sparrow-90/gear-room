@@ -356,3 +356,41 @@ describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
     expect(ops[1]).not.toBe(ops[0]);
   });
 });
+
+describe('AssetCard — były członek', () => {
+  it('HOLDER osoby spoza listy członków to „Były członek zespołu”', async () => {
+    await useGearStore.getState().checkoutAsset('GR-0001');
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('HOLDER').nextElementSibling).toHaveTextContent('Były członek zespołu');
+  });
+});
+
+describe('AssetCard — operationId wycofania', () => {
+  it('po NETWORK ponowne potwierdzenie używa tego samego operationId; po sukcesie nowy', async () => {
+    const user = userEvent.setup();
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    let result = false;
+    useGearStore.setState({
+      archiveAsset: (_id, op) => {
+        ops.push(op);
+        if (!result) useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(result);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    const archive = async () => {
+      await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    };
+    await archive();
+    await archive();
+    expect(ops[1]).toBe(ops[0]);
+    result = true;
+    await archive();
+    expect(ops[2]).toBe(ops[0]);
+    await archive();
+    expect(ops[3]).not.toBe(ops[2]);
+  });
+});

@@ -83,6 +83,28 @@ describe('AuthGate', () => {
     expect(startOnline).toHaveBeenCalledWith('u2', 'w2')
   })
 
+  it('NOT_MEMBER z akcji: dane organizacji znikają, członkostwo jest odświeżane, bez ponownego startOnline', () => {
+    // Like the real refreshMembership: the phase leaves `member` synchronously.
+    refreshMembership.mockImplementationOnce(async () => { useAuthStore.setState({ phase: 'loading' }) })
+    const orgData = { ...useGearStore.getState().data, assets: [] }
+    renderMember({ data: orgData })
+    expect(screen.getByText('APP')).toBeInTheDocument()
+    act(() => useGearStore.setState({ lastError: 'NOT_MEMBER' }))
+    expect(refreshMembership).toHaveBeenCalledTimes(1)
+    const s = useGearStore.getState()
+    expect(s.mode).toBe('demo')
+    expect(s.workspaceId).toBeNull()
+    expect(s.data).not.toBe(orgData)
+    expect(startOnline).not.toHaveBeenCalled()
+    expect(screen.queryByText('APP')).not.toBeInTheDocument()
+  })
+
+  it('NOT_MEMBER w trybie demo nic nie robi', () => {
+    renderAt('demo')
+    act(() => useGearStore.setState({ lastError: 'NOT_MEMBER' }))
+    expect(refreshMembership).not.toHaveBeenCalled()
+  })
+
   it('ten sam workspace, inny użytkownik: też wczytuje od nowa', () => {
     renderMember({}, { session: sessionOf('u2') })
     expect(screen.queryByText('APP')).not.toBeInTheDocument()

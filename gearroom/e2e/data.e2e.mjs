@@ -41,16 +41,14 @@ const consoleErrors = []
 const failures = []
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const contexts = []
-const sceneWarnings = []
 let current = '-'
-// Known dev-mode noise (StrictMode + drei <Html>, see docs/PROGRESS.md "Otwarte drobiazgi"); listed, but not a failure.
-const SCENE_NOISE = /synchronously unmount a root while React was already rendering|Failed to execute 'removeChild' on 'Node'/
 
 async function newPage(label) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   contexts.push(ctx)
   const page = await ctx.newPage()
-  const record = (text) => (SCENE_NOISE.test(text) ? sceneWarnings : consoleErrors).push(`[${label}@${current}] ${text}`)
+  // Every console error and page error fails the run (no whitelist).
+  const record = (text) => consoleErrors.push(`[${label}@${current}] ${text}`)
   page.on('console', (m) => { if (m.type() === 'error') record(m.text()) })
   page.on('pageerror', (e) => record(`pageerror: ${e.message}`))
   return page
@@ -127,7 +125,7 @@ await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async 
   piotrek = await newPage('piotrek')
   await login(piotrek, 'piotrek@studio-a.test')
   await checkout(piotrek, 'Sony FX3', 'GR-0001')
-  await piotrek.getByRole('status').filter({ hasText: /./ }).first().waitFor({ timeout: 10000 })
+  await card(piotrek, 'GR-0001').getByRole('status').filter({ hasText: 'Pobrano.' }).waitFor({ timeout: 10000 })
   await mateusz.reload()
   await mateusz.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
   await openAsset(mateusz, 'Sony FX3')
@@ -190,6 +188,8 @@ await scenario('6 Piotrek returns FX3 as needing attention, Mateusz sees status 
   await d.waitFor({ state: 'detached', timeout: 10000 })
   await mateusz.reload()
   await mateusz.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
+  // Regression: the 3D "Wymaga uwagi" label is in the scene's first render; it must survive canvas init.
+  await mateusz.locator('.scene-label--attention').waitFor({ state: 'attached', timeout: 10000 })
   await openAsset(mateusz, 'Sony FX3')
   const c = card(mateusz, 'GR-0001')
   await c.getByText('Wymaga uwagi').first().waitFor({ timeout: 10000 })
@@ -216,7 +216,8 @@ await scenario('7 account switch in one tab: Ania never sees Studio A data, even
   await mateusz.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
   await mateusz.screenshot({ path: `${SHOTS}/d-po-zalogowaniu-ani.png` })
   await goList(mateusz)
-  await row(mateusz, 'Sony FX3').count()
+  // Ania's two asset rows (header + 2) are rendered before the leak check.
+  await mateusz.getByRole('row').nth(2).waitFor({ timeout: 10000 })
   await mateusz.waitForTimeout(500)
   const leaks = await mateusz.evaluate(() => { window.__check(); return [...window.__leaks] })
   if (leaks.length) throw new Error(`Studio A names visible for Ania: ${leaks.join(', ')}`)
@@ -225,7 +226,6 @@ await scenario('7 account switch in one tab: Ania never sees Studio A data, even
 
 await browser.close()
 console.log(consoleErrors.length ? `\nConsole errors (${consoleErrors.length}):\n${consoleErrors.join('\n')}` : '\nConsole errors: none')
-if (sceneWarnings.length) console.log(`\nKnown dev-mode 3D-scene warnings (${sceneWarnings.length}, not failing):\n${sceneWarnings.join('\n')}`)
 console.log('\nReminder: `npx supabase db reset` restores the seed.')
 if (failures.length || consoleErrors.length) {
   console.log(`\nFAILED: ${failures.join(', ') || '(console errors only)'}`)

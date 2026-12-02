@@ -172,8 +172,14 @@ export const errorMessage: Record<StoreError, string> = {
   NETWORK: 'Brak połączenia z serwerem. Spróbuj ponownie.',
 };
 
-/** Server error codes after which the local view is stale: reload to show the current state. */
-const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>(['NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN']);
+/**
+ * Server error codes that mean someone else already changed the state (the local view is stale): reload, so the UI
+ * stops offering an action that can only fail again.
+ */
+const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>([
+  'NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
+  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER',
+]);
 
 /** An RPC error code as a store error; an unknown code is reported as invalid input rather than an empty alert. */
 const toStoreError = (code: string): StoreError =>

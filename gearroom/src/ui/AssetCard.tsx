@@ -30,6 +30,8 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const [editing, setEditing] = useState(false);
   // Fresh operationId per archive confirmation; null while the confirm is closed.
   const [archiveOp, setArchiveOp] = useState<string | null>(null);
+  // The id of an archive that did not succeed: the next confirmation reuses it (idempotent retry after NETWORK).
+  const failedArchiveOp = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [success, setSuccess] = useState<string | null>(notice ?? null);
@@ -44,7 +46,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
 
-  const { asset, homeSlot, loan, borrower, issue } = view;
+  const { asset, homeSlot, loan, issue } = view;
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
@@ -91,7 +93,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <dl className="asset-card__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
           <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
-          <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
+          <div><dt>HOLDER</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
           <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
         </dl>
 
@@ -163,7 +165,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                   onClick={() => {
                     store().clearError();
                     setSuccess(null);
-                    setArchiveOp(uuid());
+                    setArchiveOp(failedArchiveOp.current ?? uuid());
                   }}
                 >
                   Wycofaj z użytku
@@ -222,7 +224,13 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         onConfirm={() => {
           const op = archiveOp;
           setArchiveOp(null);
-          if (op) void run('Wycofano z użytku.', () => store().archiveAsset(assetId, op));
+          if (op) {
+            void run('Wycofano z użytku.', async () => {
+              const ok = await store().archiveAsset(assetId, op);
+              failedArchiveOp.current = ok ? null : op;
+              return ok;
+            });
+          }
         }}
         onCancel={() => setArchiveOp(null)}
       />

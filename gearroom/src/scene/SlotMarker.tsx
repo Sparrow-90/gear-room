@@ -1,8 +1,9 @@
 import { Html, Line, useCursor } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { Highlight } from './Highlight';
 import { COLORS } from './layout';
+import { LabelsReady } from './labelsReady';
 
 type Vec3 = [number, number, number];
 
@@ -32,6 +33,7 @@ export function SlotMarker({ position, rotationY, size, variant, label, selected
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const labelsReady = useContext(LabelsReady);
   useCursor(hovered);
   const showGhost = variant === 'checkedOut' || hovered;
   const edges = useMemo(() => boxEdges(size), [size]);
@@ -60,7 +62,7 @@ export function SlotMarker({ position, rotationY, size, variant, label, selected
         />
       )}
       {selected && <Highlight size={size} />}
-      {label && (labelVisible || hovered) && (
+      {labelsReady && label && (labelVisible || hovered) && (
         <Html position={[0, size[1] + 0.08, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
           <div className="scene-label">{label}</div>
         </Html>

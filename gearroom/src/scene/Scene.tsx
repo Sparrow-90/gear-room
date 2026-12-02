@@ -1,6 +1,6 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import type { Category, Fixture, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
@@ -13,6 +13,8 @@ import { MODELS } from './models';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
+import { actorName } from '../ui/actorName';
+import { LabelsReady } from './labelsReady';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -27,6 +29,7 @@ function GearModel({ category, selected, attention, onSelect }: {
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const labelsReady = useContext(LabelsReady);
   useCursor(hovered);
   const Model = MODELS[category];
   const size = MODEL_BOUNDS[category];
@@ -47,9 +50,11 @@ function GearModel({ category, selected, attention, onSelect }: {
             <octahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color={COLORS.accent} />
           </mesh>
-          <Html position={[0, 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
-            <div className="scene-label scene-label--attention">{statusLabel('NEEDS_ATTENTION')}</div>
-          </Html>
+          {labelsReady && (
+            <Html position={[0, 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
+              <div className="scene-label scene-label--attention">{statusLabel('NEEDS_ATTENTION')}</div>
+            </Html>
+          )}
         </group>
       )}
     </group>
@@ -82,14 +87,14 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
   }
 
   const checkedOut = asset?.status === 'CHECKED_OUT';
-  const borrower = checkedOut ? selectAssetView(data, asset.id)?.borrower : undefined;
+  const loan = checkedOut ? selectAssetView(data, asset.id)?.loan : undefined;
   return (
     <SlotMarker
       position={position}
       rotationY={rotationY}
       size={checkedOut ? MODEL_BOUNDS[asset.category] : emptySlotSize(fixture.type)}
       variant={checkedOut ? 'checkedOut' : 'empty'}
-      label={checkedOut ? `${asset.assetCode} · ${borrower?.name ?? '—'}` : undefined}
+      label={checkedOut ? `${asset.assetCode} · ${loan ? actorName(data, loan.borrowerId) : '—'}` : undefined}
       selected={slotSelected || assetSelected}
       labelVisible={slotSelected || assetSelected}
       // A checked-out item's outline stands for the item: open its card, not the slot.
@@ -173,6 +178,8 @@ export function Scene() {
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
+  // drei <Html> labels mount only after canvas init (see LabelsReady).
+  const [labelsReady, setLabelsReady] = useState(false);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
 
   return (
@@ -188,6 +195,7 @@ export function Scene() {
         flat
         dpr={[1, 2]}
         camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
+        onCreated={() => setLabelsReady(true)}
         onPointerMissed={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
       >
         <color attach="background" args={[COLORS.bg]} />
@@ -209,7 +217,9 @@ export function Scene() {
           <StaticContactShadows />
         </group>
         <InvalidateOnStore />
-        <World />
+        <LabelsReady.Provider value={labelsReady}>
+          <World />
+        </LabelsReady.Provider>
         <CameraRig ref={rig} />
       </Canvas>
       <SceneControls rig={rig} />

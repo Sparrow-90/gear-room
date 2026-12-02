@@ -163,7 +163,10 @@ describe('useGearStore — tryb online', () => {
     expect(useGearStore.getState().data.assets.find((a) => a.id === 'GR-0001')?.status).toBe('CHECKED_OUT');
   });
 
-  it.each(['LAYOUT_CONFLICT', 'ACTIVE_LOAN'])('%s przeładowuje dane', async (code) => {
+  it.each([
+    'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
+    'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER',
+  ])('%s (nieaktualny widok) przeładowuje dane', async (code) => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: code });
     load.mockResolvedValueOnce({ ok: true, state: serverState() });
@@ -180,6 +183,14 @@ describe('useGearStore — tryb online', () => {
     expect(useGearStore.getState().lastError).toBe('NETWORK');
     expect(load).not.toHaveBeenCalled();
     expect(errorMessage.NETWORK).toBe('Brak połączenia z serwerem. Spróbuj ponownie.');
+  });
+
+  it.each(['NOT_ADMIN', 'EMPTY_NAME', 'INVALID_INPUT', 'INVALID_LAYOUT'])('%s nie przeładowuje danych', async (code) => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: code });
+    expect(await useGearStore.getState().archiveAsset('GR-0001', 'op')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe(code);
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('NOT_MEMBER ma własny tekst', async () => {

@@ -83,14 +83,15 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 
 ## Etap 3c — dane z bazy (gałąź `feat/stage3c-data`)
 - **Co działa:** po zalogowaniu pokój, regały, sprzęt, wypożyczenia, usterki i historia pochodzą z bazy (RLS: każdy widzi tylko swoją organizację). Akcje (Pobierz, Zwróć, Zgłoś usterkę, zamknięcie zgłoszenia, dodanie, edycja i wycofanie sprzętu, zapis układu) idą przez RPC, a po sukcesie stan jest wczytywany ponownie. Kody sprzętu (`GR-0004`…) nadaje serwer. Pasek przejściowy z 3b usunięty.
-- **Wyścigi:** gdy ktoś inny zdążył pobrać sprzęt, użytkownik ze starszym widokiem dostaje `Ten sprzęt nie jest teraz dostępny.`, a stan się odświeża. Konflikt układu zostawia draft i przeładowuje dane bazowe. Brak sieci zostawia okno akcji otwarte z wpisanym tekstem.
-- **Odświeżanie:** po każdej udanej akcji i przy powrocie do karty (`visibilitychange`, z wyjątkiem trybu budowy z niezapisanymi zmianami). Bez timerów; Realtime w etapie 4.
+- **Wyścigi:** gdy ktoś inny zdążył pobrać sprzęt, użytkownik ze starszym widokiem dostaje `Ten sprzęt nie jest teraz dostępny.`, a stan się odświeża. Tak samo przy innych błędach „nieaktualnego widoku” (`UNKNOWN_*`, `NO_ACTIVE_LOAN`, `OPEN_ISSUE`, `ISSUE_ALREADY_OPEN`, `SLOT_OCCUPIED`, `NOT_BORROWER`). Ponowienie po błędzie sieci wysyła ten sam `operationId` (serwer nie wykona akcji dwa razy). `NOT_MEMBER` czyści dane organizacji i ponownie czyta członkostwo (zwykle ekran dołączania). Konflikt układu zostawia draft i przeładowuje dane bazowe. Brak sieci zostawia okno akcji otwarte z wpisanym tekstem.
+- **Odświeżanie:** po każdej udanej akcji i przy powrocie do karty (`visibilitychange`, z wyjątkiem trybu budowy z niezapisanymi zmianami, wczytywania w toku i ekranu błędu). Bez timerów; Realtime w etapie 4.
+- **Testy:** `npm test`: 501 testów (było 417 po 3b), build i lint czyste.
 - **Persist tylko w demo:** `gearroom-poc` (localStorage) działa wyłącznie bez `.env.local`. W trybie online dane organizacji nie są zapisywane lokalnie, a store jest czyszczony przy wylogowaniu i przed wczytaniem (druga osoba w tej samej karcie nie widzi danych poprzedniej).
-- **Nieznany autor zdarzenia:** etykieta `Były członek zespołu` (zamknięcie otwartej decyzji „Usunięty członek”, bez zmian w bazie).
-- **E2E:** `npm run e2e:data` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 7 scenariuszy w osobnych kontekstach: widok Studia A, pobranie przez Piotrka widoczne u Mateusza, przestarzały widok Alberta, izolacja Studia B (Ania), szafa i „Lampa E2E” (`GR-0004`), zwrot z „Wymaga uwagi”, zmiana konta w jednej karcie bez mignięcia danych. Skrypt zostawia dane testowe; `npx supabase db reset` przywraca seed. Znane ostrzeżenia dev (StrictMode + drei `Html`) są listowane osobno i nie powodują błędu.
+- **Nieznany autor zdarzenia lub wypożyczający:** etykieta `Były członek zespołu` (historia, karta, okno zwrotu, lista, etykieta na scenie). Zamyka otwartą decyzję „Usunięty członek”, bez zmian w bazie.
+- **Etykiety 3D (drei `Html`):** renderowane dopiero po `onCreated` Canvasa (`src/scene/labelsReady.ts`). Etykieta zamontowana w pierwszym commicie Canvasa zmieniała kontener po `events.connect`, traciła treść (brak „Wymaga uwagi” po wczytaniu) i przy odmontowaniu rzucała `removeChild` — także w buildzie produkcyjnym. To nie było ostrzeżenie StrictMode.
+- **E2E:** `npm run e2e:data` (z `gearroom/`, ręcznie; wymaga `npm run dev`, Supabase i świeżego seeda: najpierw `npx supabase db reset`). 7 scenariuszy w osobnych kontekstach: widok Studia A, pobranie przez Piotrka widoczne u Mateusza, przestarzały widok Alberta, izolacja Studia B (Ania), szafa i „Lampa E2E” (`GR-0004`), zwrot z „Wymaga uwagi”, zmiana konta w jednej karcie bez mignięcia danych. Każdy błąd konsoli lub strony przerywa przebieg (bez białej listy). Skrypt zostawia dane testowe; `npx supabase db reset` przywraca seed.
 
 ## Otwarte decyzje (3c/3d)
-- **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
 - **Kolejność danych w 3c:** serwer podaje `removed` i `REMOVED_WITH_ASSETS` w kolejności prefiksów, a `assetIds` w kolejności kodów sprzętu. Klient powinien ładować moduły po `(length(prefix), prefix)`, a sprzęt po `(length(asset_code), asset_code)`, żeby `validateLayout` w kliencie dawał tę samą kolejność co serwer.
 - **`loans.return_slot_id`:** usunięcie modułu ustawia go na `null` w zakończonych wypożyczeniach. Alternatywa: usunąć ten FK i zachować historyczne id slotu (id slotów nigdy się nie powtarzają). Do wyboru, jeśli slot zwrotu będzie gdzieś wyświetlany.
 - **Przycinanie nazw:** SQL przycina `\s` (z U+0085, bez U+FEFF), a JS `trim()` odwrotnie. Nazwa złożona tylko z U+FEFF przejdzie w SQL. Ewentualnie wspólna funkcja `js_trim`.
@@ -102,13 +103,12 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - `mailLink` może wziąć stary mail resetu Oli: filtrować po `Created` lub czyścić skrzynkę przed scenariuszem.
   - Test odświeżenia próbkuje co 20 ms i może pominąć bardzo krótkie mignięcie ekranu logowania.
   - Token `?join=` zostaje do 24 h na wspólnym urządzeniu: rozważyć `clearJoinToken()` przy zmianie użytkownika w `settle`.
-  - 3c: prawa do trybu budowy w `TopBar` powinny wynikać z `membership.role`, nie z demo-użytkownika.
+  - ~~3c: prawa do trybu budowy w `TopBar` z `membership.role`~~ — zrobione w 3c: online `currentUserId` to użytkownik sesji, a rola pochodzi z `memberships`; przełącznik demo i „Reset demo” są ukryte po zalogowaniu i zablokowane w store.
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).
 - Tryb budowy:
   - komunikat o kolizjach jest ogłaszany przez czytniki ekranu przy każdym ruchu;
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
-- Komunikat „Attempted to synchronously unmount a root” w konsoli to ostrzeżenie trybu deweloperskiego (StrictMode + drei `Html`), a nie błąd.
 
 ## Następny krok
 - **Etap 3d: zakładka Zespół** (lista członków, zaproszenia, role, usuwanie członków) na gotowych danych z bazy.

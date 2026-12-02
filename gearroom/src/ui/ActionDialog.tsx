@@ -3,6 +3,7 @@ import { selectAssetView } from '../domain/selectors';
 import type { ReturnCondition } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
+import { actorName } from './actorName';
 import { Barcode } from './Barcode';
 import { StatusBadge } from './StatusBadge';
 import { useModalDialog } from './useModalDialog';
@@ -58,7 +59,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const view = selectAssetView(data, assetId);
   if (!view) return null;
 
-  const { asset, homeSlot, fixture, borrower } = view;
+  const { asset, homeSlot, fixture, loan } = view;
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
   const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
 
@@ -87,7 +88,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
         <dl className="action-dialog__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
           <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
-          {action === 'return' && <div><dt>TRZYMA</dt><dd>{borrower?.name ?? '—'}</dd></div>}
+          {action === 'return' && <div><dt>TRZYMA</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>}
         </dl>
 
         {action === 'checkout' && <div className="action-dialog__barcode"><Barcode value={asset.assetCode} /></div>}

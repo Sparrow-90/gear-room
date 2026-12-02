@@ -12,7 +12,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 
 beforeEach(() => {
   reloadWorkspace.mockClear()
-  useGearStore.setState({ ...useGearStore.getInitialState(), reloadWorkspace })
+  useGearStore.setState({ ...useGearStore.getInitialState(), dataStatus: 'ready', reloadWorkspace })
 })
 afterEach(() => setVisibility('visible'))
 
@@ -31,6 +31,30 @@ describe('useRefreshOnFocus', () => {
     renderHook(() => useRefreshOnFocus())
     setVisibility('visible')
     expect(reloadWorkspace).not.toHaveBeenCalled()
+  })
+
+  it.each(['loading', 'error', 'idle'] as const)('nie wczytuje, gdy dataStatus = %s (wczytywanie w toku lub ekran błędu)', (dataStatus) => {
+    useGearStore.setState({ dataStatus })
+    renderHook(() => useRefreshOnFocus())
+    setVisibility('visible')
+    expect(reloadWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('nie wczytuje, gdy poprzednie odświeżenie jeszcze trwa', async () => {
+    let resolve!: (ok: boolean) => void
+    reloadWorkspace.mockImplementationOnce(() => new Promise<boolean>((r) => { resolve = r }))
+    renderHook(() => useRefreshOnFocus())
+    setVisibility('hidden')
+    setVisibility('visible')
+    setVisibility('hidden')
+    setVisibility('visible')
+    expect(reloadWorkspace).toHaveBeenCalledTimes(1)
+    resolve(true)
+    await Promise.resolve()
+    await Promise.resolve()
+    setVisibility('hidden')
+    setVisibility('visible')
+    expect(reloadWorkspace).toHaveBeenCalledTimes(2)
   })
 
   it('po odmontowaniu nie nasłuchuje', () => {

@@ -20,6 +20,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const dataStatus = useGearStore((s) => s.dataStatus)
   const startOnline = useGearStore((s) => s.startOnline)
   const reloadWorkspace = useGearStore((s) => s.reloadWorkspace)
+  const stopOnline = useGearStore((s) => s.stopOnline)
+  const notMember = useGearStore((s) => s.mode === 'online' && s.lastError === 'NOT_MEMBER')
 
   const userId = session?.user.id ?? null
   const workspaceId = membership?.workspaceId ?? null
@@ -37,6 +39,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (needsStart) void startOnline(userId, workspaceId)
   }, [needsStart, userId, workspaceId, startOnline])
+
+  // An RPC said we are no longer a member: drop the organisation's data and re-read the membership (usually lands on
+  // onboarding). refreshMembership leaves the `member` phase synchronously, so the store is not restarted meanwhile.
+  useEffect(() => {
+    if (!notMember) return
+    void refreshMembership()
+    stopOnline()
+  }, [notMember, refreshMembership, stopOnline])
 
   // init() is idempotent, so StrictMode's double effect is harmless.
   useEffect(() => {
