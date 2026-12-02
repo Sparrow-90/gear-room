@@ -77,7 +77,9 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Konta testowe** (hasło `gearroom-dev`): `mateusz@studio-a.test` (admin Studia A), `ola@studio-b.test` (admin Studia B) i pozostałe z seedu.
 - **E2E:** `npm run e2e:auth` (z `gearroom/`, uruchamiany ręcznie, wymaga działającego `npm run dev`, Supabase i Mailpit). Ścieżka do `playwright-core` jest w zmiennej `PLAYWRIGHT_CORE`, zrzuty w `SHOTS_DIR`. Scenariusz resetu zmienia i przywraca hasło Oli.
 - **Pasek przejściowy:** po zalogowaniu pokój nadal pokazuje dane lokalne (demo), a pasek `Tryb przejściowy…` zniknie w 3c, gdy dane pokoju przejdą na bazę.
-- **Znany błąd (E2E scenariusz 4):** token `?join=` jest kasowany przy starcie bez sesji (`settle(null)` → `clearLocal()` → `clearJoinToken()` w `useAuthStore`), więc pole kodu nie jest wypełnione po potwierdzeniu e-maila. Dodatkowo `redirect_to` z `?join=` nie pasuje do `additional_redirect_urls` (potrzebny wzorzec `http://localhost:5173/**`).
+- **Link zaproszenia (naprawione):** token `?join=` przeżywa rejestrację, potwierdzenie e-maila w innej karcie lub na innym urządzeniu i logowanie: jest w `localStorage` (TTL 24 h) i dodatkowo w `emailRedirectTo` (`?join=`). Start bez sesji nie kasuje świeżo zapisanego tokenu. `additional_redirect_urls` zawiera `http://localhost:5173/**` i `http://127.0.0.1:5173/**`; produkcja ma listować dokładne adresy, bez wildcardów.
+- **Ślady po E2E:** skrypt zostawia użytkowników `e2e-*@nowa.test`, organizacje „Studio E2E”, dodatkowych członków Studia A i unieważnione linki. Przed `npm run db:test` (lub po prostu na czysto) uruchom `npx supabase db reset`, który przywraca seed. Test `01_isolation` jest odporny na aktywny link, ale seed zostaje czysty tylko po resecie.
+- `npm test`: 417 testów (było 331 po 3a).
 
 ## Otwarte decyzje (3c/3d)
 - **Usunięty członek:** jego profil przestaje być widoczny dla byłych współpracowników, więc historia (`activity_events.actor_id`) pokaże nieznaną osobę. Do decyzji w 3c, np. polityka `profiles` dla autorów zdarzeń z tej samej organizacji albo zapis imienia w zdarzeniu.
@@ -87,6 +89,12 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Blokada w katalogu:** `create_asset` i `update_asset` blokują workspace `FOR UPDATE`. Wystarczy `FOR NO KEY UPDATE` (mniej czekania przy zaproszeniach i dołączaniu). Bez wpływu na poprawność.
 
 ## Otwarte drobiazgi
+- Etap 3b (z przeglądu końcowego, niezrobione):
+  - E2E nie dowodzi ścieżki `?join=` między urządzeniami (druga karta dzieli `localStorage`): sprawdzić `redirect_to` w mailu albo otworzyć link w nowym `browser.newContext()`.
+  - `mailLink` może wziąć stary mail resetu Oli: filtrować po `Created` lub czyścić skrzynkę przed scenariuszem.
+  - Test odświeżenia próbkuje co 20 ms i może pominąć bardzo krótkie mignięcie ekranu logowania.
+  - Token `?join=` zostaje do 24 h na wspólnym urządzeniu: rozważyć `clearJoinToken()` przy zmianie użytkownika w `settle`.
+  - 3c: prawa do trybu budowy w `TopBar` powinny wynikać z `membership.role`, nie z demo-użytkownika.
 - Wybór slotu przy zwrocie (admin) jest zapisywany w `lastSlotId`, ale nigdzie się nie wyświetla. Do zrobienia razem z modelem slotów w etapie 3.
 - Nie przetestowano na prawdziwym telefonie w sieci LAN (`npm run dev -- --host`).
 - Tryb budowy:

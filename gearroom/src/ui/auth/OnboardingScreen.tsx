@@ -132,7 +132,7 @@ export function OnboardingScreen() {
               <ul className="auth-invites">
                 {invitations.map((inv) => (
                   <li key={inv.id} className="auth-invites__item">
-                    <span>{inv.workspace_name} · {inv.role}</span>
+                    <span>{inv.workspace_name} · {inv.role === 'admin' ? 'admin' : 'członek'}</span>
                     <button
                       type="button"
                       className="btn btn--primary"

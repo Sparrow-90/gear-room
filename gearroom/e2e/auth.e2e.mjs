@@ -1,23 +1,30 @@
 // E2E for accounts: login, sign-up + onboarding, invite link, password reset, reload.
 // Run manually (not part of `npm test`): needs `npm run dev` on :5173, local Supabase and Mailpit (:54324).
 //   npm run e2e:auth
-// Env: PLAYWRIGHT_CORE (path to playwright-core/index.mjs; default is the npx cache on the author's machine),
-//      SHOTS_DIR (screenshots output dir), APP_URL, MAILPIT_URL.
+// Env: PLAYWRIGHT_CORE (path to playwright-core/index.mjs; default: `playwright-core` resolved normally),
+//      SHOTS_DIR (screenshots output dir; default: <tmp>/gearroom-e2e), APP_URL, MAILPIT_URL.
+// Side effects: leaves e2e-*@nowa.test users, "Studio E2E" workspaces, extra Studio A members and a revoked invite link.
+//   Run `npx supabase db reset` (npm run db:reset) before `npm run db:test`.
 // Note: the reset scenario changes Ola's password and restores it at the end ('gearroom-dev').
 import { readFileSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
-const PLAYWRIGHT_CORE = process.env.PLAYWRIGHT_CORE
-  ?? '/Users/mateusz.wrobel/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core/index.mjs'
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
-const SHOTS = process.env.SHOTS_DIR
-  ?? '/private/tmp/claude-502/-Users-mateusz-wrobel-Documents-GitHub-Sparrow-90-Gear-room/0d165406-74b5-4790-9c23-d178433c24c0/scratchpad/auth'
+const SHOTS = process.env.SHOTS_DIR ?? join(tmpdir(), 'gearroom-e2e')
 const PASSWORD = 'gearroom-dev'
 const NEW_PASSWORD = 'gearroom-new-1'
 const BANNER = 'Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.'
 
-const { chromium } = await import(PLAYWRIGHT_CORE)
+let chromium
+try {
+  ;({ chromium } = await import(process.env.PLAYWRIGHT_CORE ?? 'playwright-core'))
+} catch {
+  console.error('playwright-core not found. Set PLAYWRIGHT_CORE=/path/to/playwright-core/index.mjs (or install playwright-core).')
+  process.exit(2)
+}
 mkdirSync(SHOTS, { recursive: true })
 
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8')
@@ -161,6 +168,7 @@ await scenario('3 sign-up, confirmation, create organization', async () => {
 //    which is what happens when the mail client opens the link in a new tab.
 await scenario('4 invite link across tabs', async () => {
   const admin = await sbSignedIn('mateusz@studio-a.test', PASSWORD)
+  try {
   const { data, error } = await admin.rpc('create_invite_link')
   if (error || !data?.ok) throw new Error(`create_invite_link failed: ${error?.message ?? JSON.stringify(data)}`)
   inviteToken = data.token
@@ -198,6 +206,10 @@ await scenario('4 invite link across tabs', async () => {
   }
   await ctx.close()
   if (prefillProblem) throw new Error(prefillProblem)
+  } finally {
+    // Leave no active invite link behind (it would block other tests that insert one).
+    await admin.rpc('revoke_invite_link')
+  }
 })
 
 // 5. Password reset for Ola
@@ -246,3 +258,4 @@ if (failures.length || consoleErrors.length) {
   process.exit(1)
 }
 console.log('\nAll scenarios OK')
+console.log('Reminder: run `npx supabase db reset` before `npm run db:test` (E2E leaves e2e users and workspaces).')
