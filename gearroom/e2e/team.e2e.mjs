@@ -248,17 +248,29 @@ await scenario('5 sole admin cannot demote themself', async () => {
   if ((await member(mateusz, 'mateusz@studio-a.test').getByLabel('Rola').inputValue()) !== 'admin') throw new Error('role changed in the database')
 })
 
-/** Horizontal overflow inside the real scroller (.app-shell__main; .app-shell itself clips with overflow-x: hidden). */
+/**
+ * Horizontal overflow inside the real scroller (.app-shell__main; .app-shell itself clips with overflow-x: hidden).
+ * Only visible content counts: the 3D scene stays mounted with visibility:hidden outside EXPLORE and its canvas follows
+ * a viewport resize a few frames late. Polled until it holds (or the time is up), so a layout still settling after
+ * setViewportSize is not reported, while a real overflow (e.g. a 594 px grid in a 420 px main) never settles.
+ */
 async function assertNoHorizontalOverflow(page, label) {
-  const m = await page.evaluate(() => {
-    const main = document.querySelector('.app-shell__main')
-    const right = main.getBoundingClientRect().right
-    const out = [...main.querySelectorAll('*')]
-      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > right + 0.5 })
-      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`)
-    return { s: main.scrollWidth, c: main.clientWidth, out: [...new Set(out)].slice(0, 5) }
-  })
-  if (m.s > m.c || m.out.length) throw new Error(`${label}: horizontal overflow in main (scrollWidth ${m.s} > clientWidth ${m.c}; past the edge: ${m.out.join(', ') || '-'})`)
+  let m
+  for (let i = 0; i < 20; i++) {
+    m = await page.evaluate(() => {
+      const main = document.querySelector('.app-shell__main')
+      const right = main.getBoundingClientRect().right
+      const out = [...main.querySelectorAll('*')]
+        .filter((el) => !el.closest('.app-shell__scene') && getComputedStyle(el).visibility !== 'hidden')
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > right + 0.5 })
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`)
+      const s = Math.max(0, ...[...main.children].filter((el) => !el.classList.contains('app-shell__scene')).map((el) => el.scrollWidth))
+      return { s, c: main.clientWidth, out: [...new Set(out)].slice(0, 5) }
+    })
+    if (m.s <= m.c && !m.out.length) return
+    await page.waitForTimeout(100)
+  }
+  throw new Error(`${label}: horizontal overflow in main (content scrollWidth ${m.s} > clientWidth ${m.c}; past the edge: ${m.out.join(', ') || '-'})`)
 }
 
 await scenario('6 mobile 375x812 and tablet 800x1000 (next to the side panel): Team tab without horizontal scroll', async () => {
