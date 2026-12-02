@@ -33,7 +33,7 @@ interface AuthState {
   requestPasswordReset(email: string): Promise<ActionResult>
   updatePassword(password: string): Promise<ActionResult>
   signOut(): Promise<ActionResult>
-  /** Test helper: back to the initial state (does not unsubscribe). */
+  /** Test-only helper: unsubscribes and returns to the initial state. */
   reset(): void
 }
 
@@ -55,6 +55,7 @@ function profileOf(session: Session): Profile {
 }
 
 let subscribed = false
+let unsubscribeAuth: (() => void) | null = null
 let loadSeq = 0
 
 export const useAuthStore = create<AuthState>()((set, get) => {
@@ -63,10 +64,17 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     if (!supabase) return
     const seq = ++loadSeq
     if (!session) {
-      set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
+      clearLocal()
       return
     }
-    set({ session, profile: profileOf(session) })
+    const prev = get().session
+    if (prev && prev.user.id !== session.user.id) {
+      // Another user took over (e.g. sign-in in another tab): drop everything of the previous one.
+      useGearStore.getState().exitBuild()
+      set({ session, profile: profileOf(session), membership: null, error: null, phase: 'loading' })
+    } else {
+      set({ session, profile: profileOf(session) })
+    }
     const { data, error } = await supabase
       .from('memberships')
       .select('role, workspace_id, workspaces(name)')
@@ -94,6 +102,17 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     })
   }
 
+  /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
+  function clearLocal(): void {
+    loadSeq++
+    useGearStore.getState().exitBuild()
+    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
+  }
+
+  function settleSafe(session: Session | null): void {
+    settle(session).catch((e) => set({ phase: 'error', error: authErrorMessage(e) }))
+  }
+
   async function run(fn: () => Promise<{ error: unknown }>): Promise<ActionResult> {
     if (!supabase) return fail(null)
     try {
@@ -115,18 +134,25 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       if (subscribed) return
       subscribed = true
       set({ phase: 'loading' })
-      supabase.auth.onAuthStateChange((event, session) => {
+      const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
         // Never await supabase calls inside this callback (auth lock): defer.
         if (event === 'PASSWORD_RECOVERY') {
           loadSeq++
           set({ phase: 'recovery', session, profile: session ? profileOf(session) : null })
         } else if (event === 'SIGNED_IN') {
-          if (get().phase === 'recovery') return
-          setTimeout(() => void settle(session), 0)
+          const { phase, session: current } = get()
+          if (phase === 'recovery') return
+          // Refocus / token recovery re-emits SIGNED_IN for the same user: nothing to reload.
+          if (current && session && current.user.id === session.user.id && (phase === 'member' || phase === 'onboarding')) {
+            set({ session })
+            return
+          }
+          setTimeout(() => settleSafe(session), 0)
         } else if (event === 'SIGNED_OUT') {
-          setTimeout(() => void settle(null), 0)
+          setTimeout(() => clearLocal(), 0)
         }
       })
+      unsubscribeAuth = () => sub.subscription.unsubscribe()
       try {
         const { data, error } = await supabase.auth.getSession()
         if (error) throw error
@@ -138,10 +164,15 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     },
 
     async refreshMembership() {
-      const session = get().session
-      if (!session) return
+      if (get().phase === 'recovery') return
       set({ phase: 'loading', error: null })
       try {
+        let session = get().session
+        if (!session && supabase) {
+          const { data, error } = await supabase.auth.getSession()
+          if (error) throw error
+          session = data.session
+        }
         await settle(session)
       } catch (e) {
         set({ phase: 'error', error: authErrorMessage(e) })
@@ -168,7 +199,11 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       if (result.ok) {
         const session = get().session
         set({ phase: 'loading' })
-        await settle(session)
+        try {
+          await settle(session)
+        } catch (e) {
+          set({ phase: 'error', error: authErrorMessage(e) })
+        }
       }
       return result
     },
@@ -176,14 +211,14 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     async signOut() {
       const result = await run(() => supabase!.auth.signOut())
       // Always clear local state, also if the server call failed.
-      loadSeq++
-      useGearStore.getState().exitBuild()
-      set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
+      clearLocal()
       return result
     },
 
     reset() {
       loadSeq++
+      unsubscribeAuth?.()
+      unsubscribeAuth = null
       subscribed = false
       set({ ...initial })
     },

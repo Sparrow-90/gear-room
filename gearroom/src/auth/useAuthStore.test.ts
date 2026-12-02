@@ -8,6 +8,7 @@ const h = vi.hoisted(() => {
     session: null as unknown,
     membershipResult: { data: null, error: null } as { data: unknown; error: unknown },
     authCb: null as null | ((event: string, session: unknown) => void),
+    gate: null as Promise<void> | null,
   }
   const unsubscribe = vi.fn()
   const client = {
@@ -24,7 +25,10 @@ const h = vi.hoisted(() => {
       signOut: vi.fn(async () => ({ error: null })),
     },
     from: vi.fn(() => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => state.membershipResult }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => {
+          if (state.gate) await state.gate
+          return state.membershipResult
+        } }) }),
     })),
   }
   return { state, client, unsubscribe }
@@ -46,6 +50,7 @@ beforeEach(() => {
   h.state.session = null
   h.state.membershipResult = { data: null, error: null }
   h.state.authCb = null
+  h.state.gate = null
   vi.clearAllMocks()
   useAuthStore.getState().reset()
 })
@@ -59,6 +64,7 @@ describe('init', () => {
     await useAuthStore.getState().init()
     unsub()
     expect(phases[0]).toBe('loading')
+    expect(phases).not.toContain('signedOut')
     const s = useAuthStore.getState()
     expect(s.phase).toBe('member')
     expect(s.membership).toEqual({ workspaceId: 'w1', workspaceName: 'Studio A', role: 'admin' })
@@ -105,6 +111,83 @@ describe('init', () => {
     await useAuthStore.getState().refreshMembership()
     expect(useAuthStore.getState().phase).toBe('member')
     expect(useAuthStore.getState().error).toBeNull()
+  })
+})
+
+describe('session events', () => {
+  const session2 = { user: { id: 'u2', email: 'c@d.pl', user_metadata: {} } }
+
+  async function asMember() {
+    h.state.session = session
+    h.state.membershipResult = { data: membershipRow, error: null }
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState().phase).toBe('member')
+  }
+
+  it('same-user SIGNED_IN with a failing fetch keeps member state', async () => {
+    await asMember()
+    h.state.membershipResult = { data: null, error: { message: 'Failed to fetch' } }
+    h.state.authCb?.('SIGNED_IN', session)
+    await new Promise((r) => setTimeout(r, 20))
+    const s = useAuthStore.getState()
+    expect(s.phase).toBe('member')
+    expect(s.membership?.workspaceName).toBe('Studio A')
+    expect(s.error).toBeNull()
+  })
+
+  it('SIGNED_OUT event clears state and exits build mode', async () => {
+    await asMember()
+    const exitBuild = vi.spyOn(useGearStore.getState(), 'exitBuild')
+    h.state.authCb?.('SIGNED_OUT', null)
+    await vi.waitFor(() => expect(useAuthStore.getState().phase).toBe('signedOut'))
+    const s = useAuthStore.getState()
+    expect(s.session).toBeNull()
+    expect(s.membership).toBeNull()
+    expect(s.profile).toBeNull()
+    expect(exitBuild).toHaveBeenCalled()
+    exitBuild.mockRestore()
+  })
+
+  it('user switch clears the old membership, exits build mode and shows loading', async () => {
+    await asMember()
+    const exitBuild = vi.spyOn(useGearStore.getState(), 'exitBuild')
+    let release!: () => void
+    h.state.gate = new Promise<void>((r) => (release = r))
+    h.state.membershipResult = { data: null, error: null }
+    h.state.authCb?.('SIGNED_IN', session2)
+    await vi.waitFor(() => expect(useAuthStore.getState().phase).toBe('loading'))
+    const mid = useAuthStore.getState()
+    expect(mid.membership).toBeNull()
+    expect(mid.profile?.id).toBe('u2')
+    expect(exitBuild).toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(useAuthStore.getState().phase).toBe('onboarding'))
+    exitBuild.mockRestore()
+  })
+
+  it('SIGNED_IN during recovery stays in recovery', async () => {
+    await useAuthStore.getState().init()
+    h.state.authCb?.('PASSWORD_RECOVERY', session)
+    h.state.authCb?.('SIGNED_IN', session)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(useAuthStore.getState().phase).toBe('recovery')
+  })
+
+  it('retry after a getSession failure re-runs getSession and settles', async () => {
+    h.client.auth.getSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState().phase).toBe('error')
+    h.state.session = session
+    h.state.membershipResult = { data: membershipRow, error: null }
+    await useAuthStore.getState().refreshMembership()
+    expect(useAuthStore.getState().phase).toBe('member')
+  })
+
+  it('reset unsubscribes from auth events', async () => {
+    await useAuthStore.getState().init()
+    h.unsubscribe.mockClear()
+    useAuthStore.getState().reset()
+    expect(h.unsubscribe).toHaveBeenCalledTimes(1)
   })
 })
 

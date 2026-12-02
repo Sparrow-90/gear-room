@@ -30,11 +30,11 @@ function isNetworkError(err: { name?: unknown; message?: unknown }): boolean {
 export function authErrorMessage(err: unknown): string {
   if (typeof err !== 'object' || err === null) return GENERIC
   const e = err as { code?: unknown; name?: unknown; message?: unknown }
-  if (typeof e.code === 'string' && e.code in AUTH_MESSAGES) return AUTH_MESSAGES[e.code]
+  if (typeof e.code === 'string' && Object.hasOwn(AUTH_MESSAGES, e.code)) return AUTH_MESSAGES[e.code]
   if (isNetworkError(e)) return NETWORK
   return GENERIC
 }
 
 export function rpcErrorMessage(code: string): string {
-  return RPC_MESSAGES[code] ?? GENERIC
+  return (Object.hasOwn(RPC_MESSAGES, code) ? RPC_MESSAGES[code] : GENERIC)
 }
