@@ -74,6 +74,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     if (prev && prev.user.id !== session.user.id) {
       // Another user took over (e.g. sign-in in another tab): drop everything of the previous one.
       useGearStore.getState().exitBuild()
+      useGearStore.getState().stopOnline()
       set({ session, profile: profileOf(session), membership: null, error: null, phase: 'loading' })
     } else {
       set({ session, profile: profileOf(session) })
@@ -111,6 +112,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     // An invitation must not leak to the next account on a shared device.
     if (wipeJoinToken) clearJoinToken()
     useGearStore.getState().exitBuild()
+    useGearStore.getState().stopOnline()
     set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
   }
 

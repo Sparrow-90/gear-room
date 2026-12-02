@@ -42,9 +42,9 @@ describe('AssetFormDialog — dodawanie', () => {
     expect(within(dialog).getAllByRole('option').map((o) => o.textContent)).toContain('Akcesoria');
   });
 
-  it('miejsce zajęte przez lastSlotId zwróconego sprzętu nie jest wolne', () => {
-    expect(st().checkoutAsset('GR-0001')).toBe(true);
-    expect(st().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-1-1' })).toBe(true);
+  it('miejsce zajęte przez lastSlotId zwróconego sprzętu nie jest wolne', async () => {
+    expect(await st().checkoutAsset('GR-0001')).toBe(true);
+    expect(await st().returnAsset('GR-0001', { condition: 'OK', slotId: 'A-1-1' })).toBe(true);
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
     const options = groups(screen.getByLabelText('Miejsce'))[0].options;
     expect(options).not.toContain('A·1·1');
@@ -105,7 +105,7 @@ describe('AssetFormDialog — dodawanie', () => {
     useGearStore.setState({
       createAsset: () => {
         useGearStore.setState({ lastError: 'SLOT_OCCUPIED' });
-        return false;
+        return Promise.resolve(false);
       },
     });
     await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
@@ -177,5 +177,40 @@ describe('AssetFormDialog — edycja', () => {
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
     expect(st().data.assets[0]).toMatchObject({ category: 'tripod', homeSlotId: 'A-3-1', lastSlotId: 'A-3-1' });
     expect(onDone).toHaveBeenCalledWith('Zapisano zmiany.');
+  });
+});
+
+describe('AssetFormDialog — akcja asynchroniczna (online)', () => {
+  function pending() {
+    let resolve!: (ok: boolean) => void;
+    const promise = new Promise<boolean>((r) => { resolve = r; });
+    return { promise, resolve };
+  }
+
+  it('w trakcie zapisu przyciski są nieaktywne; brak sieci zostawia okno z tekstem i wpisaną nazwą', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    const call = pending();
+    useGearStore.setState({ createAsset: () => call.promise });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={onDone} />);
+    await user.type(screen.getByLabelText('Nazwa'), 'Aputure 600d');
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeDisabled();
+    await act(async () => {
+      useGearStore.setState({ lastError: 'NETWORK' });
+      call.resolve(false);
+    });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Aputure 600d');
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeEnabled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('w trybie online nagłówek nie liczy kodu lokalnie', () => {
+    useGearStore.setState({ mode: 'online' });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.queryByText('GR-0004')).not.toBeInTheDocument();
   });
 });

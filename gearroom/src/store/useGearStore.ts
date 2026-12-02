@@ -15,6 +15,8 @@ import { isAdmin } from '../domain/ruleHelpers';
 import { CATEGORIES } from '../domain/categories';
 import { createSeed } from '../domain/seed';
 import { uuid } from '../lib/uuid';
+import { callRpc, type RpcResult } from '../data/rpc';
+import { loadWorkspace } from '../data/loadWorkspace';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, RuleError, RuleResult, Slot } from '../domain/types';
 
 export type View = 'explore' | 'list' | 'activity';
@@ -23,6 +25,11 @@ export type Selection =
   | { kind: 'fixture'; id: string }
   | { kind: 'slot'; id: string }
   | null;
+
+/** Errors the store reports: rule errors (also returned by the RPCs) plus the online-only ones. */
+export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER';
+export type DataMode = 'demo' | 'online';
+export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 /** Build-mode draft (not persisted). `baseVersion` is `data.layoutVersion` at entry; `dirty` once the draft changed. */
 export interface BuildState { draft: Fixture[]; selectedId: string | null; baseVersion: number; dirty: boolean }
@@ -33,16 +40,28 @@ export interface GearStore {
   view: View;
   selection: Selection;
   focus: { assetId: string; nonce: number } | null;
-  lastError: RuleError | null;
+  lastError: StoreError | null;
   build: BuildState | null;
-  checkoutAsset(assetId: string, operationId?: string): boolean;
+  /** `demo`: local seed + localStorage; `online`: data from Supabase, actions via RPC, nothing persisted. */
+  mode: DataMode;
+  workspaceId: string | null;
+  dataStatus: DataStatus;
+  /** Layout problems the server reported with `INVALID_LAYOUT` (online); null when none. */
+  layoutIssues: LayoutIssue[] | null;
+  /** Switches to online mode for `userId` in `workspaceId`: clears everything first, then loads the workspace. */
+  startOnline(userId: string, workspaceId: string): Promise<void>;
+  /** Reloads the workspace (online only). False when not online, on a network error or when superseded. */
+  reloadWorkspace(): Promise<boolean>;
+  /** Leaves online mode: drops all workspace data and returns to a fresh demo seed. */
+  stopOnline(): void;
+  checkoutAsset(assetId: string, operationId?: string): Promise<boolean>;
   returnAsset(
     assetId: string,
     opts: { condition: ReturnCondition; note?: string; slotId?: string },
     operationId?: string,
-  ): boolean;
-  reportIssue(assetId: string, description: string, operationId?: string): boolean;
-  resolveIssue(issueId: string, operationId?: string): boolean;
+  ): Promise<boolean>;
+  reportIssue(assetId: string, description: string, operationId?: string): Promise<boolean>;
+  resolveIssue(issueId: string, operationId?: string): Promise<boolean>;
   select(sel: Selection): void;
   setView(v: View): void;
   setCurrentUser(id: string): void;
@@ -57,10 +76,10 @@ export interface GearStore {
   renameDraftFixture(id: string, label: string): void;
   removeDraftFixture(id: string): void;
   selectDraftFixture(id: string | null): void;
-  saveBuild(operationId?: string): boolean;
-  createAsset(input: NewAsset, operationId?: string): boolean;
-  updateAsset(assetId: string, patch: AssetPatch, operationId?: string): boolean;
-  archiveAsset(assetId: string, operationId?: string): boolean;
+  saveBuild(operationId?: string): Promise<boolean>;
+  createAsset(input: NewAsset, operationId?: string): Promise<boolean>;
+  updateAsset(assetId: string, patch: AssetPatch, operationId?: string): Promise<boolean>;
+  archiveAsset(assetId: string, operationId?: string): Promise<boolean>;
 }
 
 /** Layout problems of the current draft; empty outside build mode. */
@@ -132,7 +151,7 @@ function freeSpot(draft: Fixture[], type: FixtureType): { x: number; z: number }
   return null;
 }
 
-export const errorMessage: Record<RuleError, string> = {
+export const errorMessage: Record<StoreError, string> = {
   UNKNOWN_ASSET: 'Nie znaleziono takiego sprzętu.',
   UNKNOWN_ISSUE: 'Nie znaleziono otwartego zgłoszenia.',
   NOT_AVAILABLE: 'Ten sprzęt nie jest teraz dostępny.',
@@ -149,7 +168,37 @@ export const errorMessage: Record<RuleError, string> = {
   UNKNOWN_SLOT: 'Nie znaleziono takiego miejsca.',
   SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
   INVALID_INPUT: 'Nieprawidłowe dane.',
+  NOT_MEMBER: 'Nie należysz już do tej organizacji.',
+  NETWORK: 'Brak połączenia z serwerem. Spróbuj ponownie.',
 };
+
+/**
+ * Server error codes that mean someone else already changed the state (the local view is stale): reload, so the UI
+ * stops offering an action that can only fail again.
+ */
+const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>([
+  'NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
+  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER',
+]);
+
+/** An RPC error code as a store error; an unknown code is reported as invalid input rather than an empty alert. */
+const toStoreError = (code: string): StoreError =>
+  Object.hasOwn(errorMessage, code) ? (code as StoreError) : 'INVALID_INPUT';
+
+/** Workspace state before anything is loaded: online mode never shows the demo seed or a previous organisation. */
+const emptyData = (): GearState => ({
+  users: [], fixtures: [], slots: [], assets: [], loans: [], issues: [], events: [], layoutVersion: 0, nextFixturePrefix: 'A',
+});
+
+/** `selection` / `focus` that point at something missing from `data` become null (archived assets still exist). */
+function pruneSelection(s: Pick<GearStore, 'selection' | 'focus'>, data: GearState): Partial<GearStore> {
+  const sel = s.selection;
+  const gone = (sel?.kind === 'asset' && !data.assets.some((a) => a.id === sel.id))
+    || (sel?.kind === 'fixture' && !data.fixtures.some((f) => f.id === sel.id))
+    || (sel?.kind === 'slot' && !data.slots.some((sl) => sl.id === sel.id));
+  const focusGone = !!s.focus && !data.assets.some((a) => a.id === s.focus!.assetId);
+  return { ...(gone ? { selection: null } : {}), ...(focusGone ? { focus: null } : {}) };
+}
 
 const USER_DEFAULT = 'u-member';
 
@@ -218,7 +267,12 @@ export function migrateV1Data(d: unknown): GearState | null {
 export const useGearStore = create<GearStore>()(
   persist(
     (set, get) => {
-      const run = (op: (ctx: OpContext, data: GearState) => RuleResult, operationId?: string): boolean => {
+      // Bumped by startOnline/stopOnline: a request that started under another session must not write its result.
+      let generation = 0;
+      // Only the latest reload may apply its result (an older one finishing later would show stale data).
+      let reloadSeq = 0;
+
+      const applyLocal = (op: (ctx: OpContext, data: GearState) => RuleResult, operationId?: string): boolean => {
         const { data, currentUserId } = get();
         const ctx: OpContext = {
           actorId: currentUserId,
@@ -235,11 +289,41 @@ export const useGearStore = create<GearStore>()(
         return false;
       };
 
+      /**
+       * Calls an RPC (online). Success: reload the workspace. Error: `lastError` = code, and for codes that mean the
+       * view is stale, reload too. A result arriving after startOnline/stopOnline changed the session is dropped.
+       */
+      const remote = async (name: string, args: Record<string, unknown>): Promise<RpcResult> => {
+        const gen = generation;
+        const res = await callRpc(name, args);
+        if (gen !== generation) return { ok: false, error: 'NETWORK' };
+        if (res.ok) {
+          set({ lastError: null });
+          await get().reloadWorkspace();
+          return res;
+        }
+        const code = toStoreError(res.error);
+        set({ lastError: code });
+        if (RELOAD_ON.has(code)) await get().reloadWorkspace();
+        return res;
+      };
+
+      /** Shared path of every mutating action: the local rule in demo mode, the RPC in online mode. */
+      const run = (
+        local: (ctx: OpContext, data: GearState) => RuleResult,
+        online: (operationId: string) => [name: string, args: Record<string, unknown>],
+        operationId?: string,
+      ): Promise<boolean> => {
+        if (get().mode !== 'online') return Promise.resolve(applyLocal(local, operationId));
+        const [name, args] = online(operationId ?? uuid());
+        return remote(name, args).then((r) => r.ok);
+      };
+
       /** Applies `fn` to the draft and marks it dirty; no-op outside build mode or when `fn` returns null. */
       const editDraft = (fn: (b: BuildState) => Partial<BuildState> | null) =>
         set((s) => {
           const patch = s.build && fn(s.build);
-          return s.build && patch ? { build: { ...s.build, ...patch, dirty: true } } : {};
+          return s.build && patch ? { build: { ...s.build, ...patch, dirty: true }, layoutIssues: null } : {};
         });
       /** Replaces fixture `id`; an unknown id, or `fn` returning an equal fixture, changes nothing. */
       const mapFixture = (id: string, fn: (f: Fixture) => Fixture) =>
@@ -263,16 +347,97 @@ export const useGearStore = create<GearStore>()(
         focus: null,
         lastError: null,
         build: null,
-        checkoutAsset: (assetId, operationId) => run((ctx, d) => checkout(d, assetId, ctx), operationId),
-        returnAsset: (assetId, opts, operationId) => run((ctx, d) => returnAsset(d, assetId, opts, ctx), operationId),
+        mode: 'demo',
+        workspaceId: null,
+        dataStatus: 'idle',
+        layoutIssues: null,
+        startOnline: async (userId, workspaceId) => {
+          generation++;
+          // One set: the mode flips together with the data swap, so persist never sees org data in demo mode.
+          set({
+            mode: 'online',
+            workspaceId,
+            currentUserId: userId,
+            data: emptyData(),
+            dataStatus: 'loading',
+            view: 'explore',
+            selection: null,
+            focus: null,
+            build: null,
+            lastError: null,
+            layoutIssues: null,
+          });
+          await get().reloadWorkspace();
+        },
+        reloadWorkspace: async () => {
+          const { mode, workspaceId } = get();
+          if (mode !== 'online' || !workspaceId) return false;
+          const gen = generation;
+          const seq = ++reloadSeq;
+          // A background reload keeps showing the loaded data; only a first load / retry shows the loading state.
+          if (get().dataStatus !== 'ready') set({ dataStatus: 'loading' });
+          const res = await loadWorkspace(workspaceId);
+          if (gen !== generation || seq !== reloadSeq) return false;
+          if (!res.ok) {
+            if (get().dataStatus !== 'ready') set({ dataStatus: 'error' });
+            return false;
+          }
+          set((s) => ({ data: res.state, dataStatus: 'ready', ...pruneSelection(s, res.state) }));
+          return true;
+        },
+        stopOnline: () => {
+          generation++;
+          set({
+            mode: 'demo',
+            workspaceId: null,
+            dataStatus: 'idle',
+            data: createSeed(),
+            currentUserId: USER_DEFAULT,
+            view: 'explore',
+            selection: null,
+            focus: null,
+            build: null,
+            lastError: null,
+            layoutIssues: null,
+          });
+        },
+        checkoutAsset: (assetId, operationId) =>
+          run(
+            (ctx, d) => checkout(d, assetId, ctx),
+            (op) => ['checkout_asset', { p_asset_id: assetId, p_operation_id: op }],
+            operationId,
+          ),
+        returnAsset: (assetId, opts, operationId) =>
+          run(
+            (ctx, d) => returnAsset(d, assetId, opts, ctx),
+            (op) => ['return_asset', {
+              p_asset_id: assetId,
+              p_condition: opts.condition,
+              p_note: opts.note ?? null,
+              p_slot_id: opts.slotId ?? null,
+              p_operation_id: op,
+            }],
+            operationId,
+          ),
         reportIssue: (assetId, description, operationId) =>
-          run((ctx, d) => reportIssue(d, assetId, description, ctx), operationId),
-        resolveIssue: (issueId, operationId) => run((ctx, d) => resolveIssue(d, issueId, ctx), operationId),
+          run(
+            (ctx, d) => reportIssue(d, assetId, description, ctx),
+            (op) => ['report_issue', { p_asset_id: assetId, p_description: description, p_operation_id: op }],
+            operationId,
+          ),
+        resolveIssue: (issueId, operationId) =>
+          run(
+            (ctx, d) => resolveIssue(d, issueId, ctx),
+            (op) => ['resolve_issue', { p_issue_id: issueId, p_operation_id: op }],
+            operationId,
+          ),
         // A rule error belongs to the card it happened on; drop it when the selection changes.
         select: (selection) => set({ selection, lastError: null }),
         setView: (view) => set({ view }),
         // Build mode is admin-only: switching to a member drops the draft.
         setCurrentUser: (currentUserId) => {
+          // Online the user comes from the session; the demo switch must not pose as another (seed) user.
+          if (get().mode === 'online') return;
           set({ currentUserId });
           if (!isAdminUser()) set({ build: null });
         },
@@ -283,8 +448,9 @@ export const useGearStore = create<GearStore>()(
             focus: { assetId, nonce: (s.focus?.nonce ?? 0) + 1 },
           })),
         clearError: () => set({ lastError: null }),
+        // Online this would put the seed into a live workspace session (and seed ids into RPCs): no-op.
         resetDemo: () =>
-          set({
+          get().mode === 'online' ? undefined : set({
             data: createSeed(),
             currentUserId: USER_DEFAULT,
             selection: null,
@@ -292,6 +458,7 @@ export const useGearStore = create<GearStore>()(
             lastError: null,
             view: 'explore',
             build: null,
+            layoutIssues: null,
           }),
         enterBuild: () => {
           if (get().build) return;
@@ -303,9 +470,10 @@ export const useGearStore = create<GearStore>()(
           set({
             build: { draft: data.fixtures.map((f) => ({ ...f })), selectedId: null, baseVersion: data.layoutVersion, dirty: false },
             lastError: null,
+            layoutIssues: null,
           });
         },
-        exitBuild: () => set({ build: null, lastError: null }),
+        exitBuild: () => set({ build: null, lastError: null, layoutIssues: null }),
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
@@ -331,10 +499,27 @@ export const useGearStore = create<GearStore>()(
               ? { draft: b.draft.filter((f) => f.id !== id), selectedId: b.selectedId === id ? null : b.selectedId }
               : null),
         selectDraftFixture: (selectedId) => set((s) => (s.build ? { build: { ...s.build, selectedId } } : {})),
-        saveBuild: (operationId) => {
-          const { build } = get();
+        saveBuild: async (operationId) => {
+          const { build, mode } = get();
           if (!build) return false;
-          const ok = run((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
+          if (mode === 'online') {
+            set({ layoutIssues: null });
+            const gen = generation;
+            const res = await remote('save_layout', {
+              p_fixtures: build.draft,
+              p_expected_version: build.baseVersion,
+              p_operation_id: operationId ?? uuid(),
+            });
+            if (gen !== generation) return false;
+            if (!res.ok) {
+              // The draft stays (also on LAYOUT_CONFLICT, where only the base data was reloaded).
+              if (res.error === 'INVALID_LAYOUT' && res.issues) set({ layoutIssues: res.issues as LayoutIssue[] });
+              return false;
+            }
+            set({ build: null, lastError: null });
+            return true;
+          }
+          const ok = applyLocal((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
           if (!ok) return false;
           // A selection on a fixture or slot the save removed would point at nothing.
           const { selection, data } = get();
@@ -343,15 +528,43 @@ export const useGearStore = create<GearStore>()(
           set({ build: null, lastError: null, ...(gone ? { selection: null } : {}) });
           return true;
         },
-        createAsset: (input, operationId) => run((ctx, d) => createAssetRule(d, input, ctx), operationId),
-        updateAsset: (assetId, patch, operationId) => run((ctx, d) => updateAssetRule(d, assetId, patch, ctx), operationId),
-        archiveAsset: (assetId, operationId) => run((ctx, d) => archiveAssetRule(d, assetId, ctx), operationId),
+        createAsset: (input, operationId) =>
+          run(
+            (ctx, d) => createAssetRule(d, input, ctx),
+            (op) => ['create_asset', {
+              p_name: input.name,
+              p_category: input.category,
+              p_serial: input.serial ?? null,
+              p_home_slot_id: input.homeSlotId,
+              p_operation_id: op,
+            }],
+            operationId,
+          ),
+        updateAsset: (assetId, patch, operationId) =>
+          run(
+            (ctx, d) => updateAssetRule(d, assetId, patch, ctx),
+            (op) => {
+              // Only the keys the caller set: update_asset checks key presence (`p_patch ? 'serial'`).
+              const keys = ['name', 'category', 'serial', 'homeSlotId'] as const;
+              const p_patch = Object.fromEntries(keys.filter((k) => patch[k] !== undefined).map((k) => [k, patch[k]]));
+              return ['update_asset', { p_asset_id: assetId, p_patch, p_operation_id: op }];
+            },
+            operationId,
+          ),
+        archiveAsset: (assetId, operationId) =>
+          run(
+            (ctx, d) => archiveAssetRule(d, assetId, ctx),
+            (op) => ['archive_asset', { p_asset_id: assetId, p_operation_id: op }],
+            operationId,
+          ),
       };
     },
     {
       name: 'gearroom-poc',
       version: 2,
-      partialize: (s) => ({ data: s.data, currentUserId: s.currentUserId }),
+      // Online: organisation data never goes to localStorage.
+      partialize: (s): { data?: GearState; currentUserId?: string } =>
+        (s.mode === 'online' ? {} : { data: s.data, currentUserId: s.currentUserId }),
       migrate: (persisted, version) => {
         const p = persisted as { data?: unknown; currentUserId?: unknown } | null;
         const data = version < 2 ? migrateV1Data(p?.data) : p?.data;

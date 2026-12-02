@@ -194,3 +194,66 @@ describe('BuildToolbar', () => {
     expect(draft('F-A').x).toBe(-0.5);
   });
 });
+
+describe('BuildToolbar — zapis asynchroniczny (online)', () => {
+  function pending() {
+    let resolve!: (ok: boolean) => void;
+    const promise = new Promise<boolean>((r) => { resolve = r; });
+    return { promise, resolve };
+  }
+
+  it('Zapisz układ jest nieaktywny w trakcie zapisu; błąd sieci zostawia draft i komunikat', async () => {
+    const user = userEvent.setup();
+    const call = pending();
+    useGearStore.setState({ saveBuild: () => call.promise });
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Walizka' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(screen.getByRole('button', { name: 'Zapisz układ' })).toBeDisabled();
+    await act(async () => {
+      useGearStore.setState({ lastError: 'NETWORK' });
+      call.resolve(false);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    expect(st().build!.draft).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Zapisz układ' })).toBeEnabled();
+  });
+
+  it('INVALID_LAYOUT z serwera pokazuje problemy z layoutIssueMessage', async () => {
+    const user = userEvent.setup();
+    useGearStore.setState({
+      saveBuild: () => {
+        useGearStore.setState({ lastError: 'INVALID_LAYOUT', layoutIssues: [{ code: 'OUT_OF_ROOM', fixtureId: 'F-A' }] });
+        return Promise.resolve(false);
+      },
+    });
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Walizka' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Układ ma błędy. Popraw je przed zapisem.');
+    expect(screen.getByRole('alert')).toHaveTextContent('REGAŁ A wychodzi poza pokój');
+  });
+});
+
+describe('BuildToolbar — operationId zapisu', () => {
+  it('po NETWORK ponowienie bez zmian używa tego samego operationId; zmiana draftu daje nowy', async () => {
+    const user = userEvent.setup();
+    const ops: (string | undefined)[] = [];
+    useGearStore.setState({
+      saveBuild: (op) => {
+        ops.push(op);
+        useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(false);
+      },
+    });
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Walizka' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
+    act(() => st().rotateDraftFixture('F-B'));
+    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
+    expect(ops[2]).not.toBe(ops[1]);
+  });
+});

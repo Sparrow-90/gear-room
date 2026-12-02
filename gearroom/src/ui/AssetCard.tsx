@@ -5,6 +5,7 @@ import { uuid } from '../lib/uuid';
 import type { ActivityEvent } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
+import { actorName } from './actorName';
 import { ACTION_LABEL } from './eventLabels';
 import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
@@ -29,9 +30,13 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const [editing, setEditing] = useState(false);
   // Fresh operationId per archive confirmation; null while the confirm is closed.
   const [archiveOp, setArchiveOp] = useState<string | null>(null);
+  // The id of an archive that did not succeed: the next confirmation reuses it (idempotent retry after NETWORK).
+  const failedArchiveOp = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [success, setSuccess] = useState<string | null>(notice ?? null);
-  const [resolveOp, setResolveOp] = useState(uuid);
+  // One operationId per issue until a successful resolve (see the „Zamknij zgłoszenie” handler).
+  const resolveOp = useRef<{ issueId: string; id: string } | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -41,7 +46,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
 
-  const { asset, homeSlot, loan, borrower, issue } = view;
+  const { asset, homeSlot, loan, issue } = view;
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
@@ -59,14 +64,17 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
     setDialog(action);
   };
 
-  const run = (message: string, action: () => boolean) => {
+  const run = async (message: string, action: () => Promise<boolean>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setSuccess(null);
     setBusy(true);
     try {
-      if (action()) {
+      if (await action()) {
         setSuccess(message);
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -85,7 +93,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <dl className="asset-card__grid">
           <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
           <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
-          <div><dt>HOLDER</dt><dd>{borrower?.name ?? '—'}</dd></div>
+          <div><dt>HOLDER</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
           <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
         </dl>
 
@@ -110,10 +118,17 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                   className="btn btn--primary"
                   disabled={busy}
                   onClick={() => {
+                    if (busyRef.current) return;
                     store().clearError();
                     setSuccess(null);
-                    run('Zgłoszenie zamknięte.', () => store().resolveIssue(issue.id, resolveOp));
-                    setResolveOp(uuid());
+                    // Same operationId until a success: a retry after a lost response is idempotent on the server.
+                    if (resolveOp.current?.issueId !== issue.id) resolveOp.current = { issueId: issue.id, id: uuid() };
+                    const op = resolveOp.current.id;
+                    void run('Zgłoszenie zamknięte.', async () => {
+                      const ok = await store().resolveIssue(issue.id, op);
+                      if (ok && resolveOp.current?.id === op) resolveOp.current = null;
+                      return ok;
+                    });
                   }}
                 >
                   Zamknij zgłoszenie
@@ -150,7 +165,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                   onClick={() => {
                     store().clearError();
                     setSuccess(null);
-                    setArchiveOp(uuid());
+                    setArchiveOp(failedArchiveOp.current ?? uuid());
                   }}
                 >
                   Wycofaj z użytku
@@ -170,7 +185,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                 <li key={e.id}>
                   <span>{formatTime(e.occurredAt)}</span>
                   <span>{ACTION_LABEL[e.action]}</span>
-                  <span>{data.users.find((u) => u.id === e.actorId)?.name ?? e.actorId}</span>
+                  <span>{actorName(data, e.actorId)}</span>
                 </li>
               ))}
             </ul>
@@ -209,7 +224,13 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         onConfirm={() => {
           const op = archiveOp;
           setArchiveOp(null);
-          if (op) run('Wycofano z użytku.', () => store().archiveAsset(assetId, op));
+          if (op) {
+            void run('Wycofano z użytku.', async () => {
+              const ok = await store().archiveAsset(assetId, op);
+              failedArchiveOp.current = ok ? null : op;
+              return ok;
+            });
+          }
         }}
         onCancel={() => setArchiveOp(null)}
       />

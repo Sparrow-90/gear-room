@@ -216,21 +216,13 @@ describe('AppShell layout', () => {
   });
 });
 
-describe('AppShell — pasek przejściowy', () => {
-  const TEXT = 'Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.';
+describe('AppShell — brak paska przejściowego', () => {
   afterEach(() => useAuthStore.getState().reset());
 
-  it('pokazuje się tylko po zalogowaniu', () => {
+  it('po zalogowaniu nie ma paska trybu przejściowego', () => {
     stubMatchMedia(false);
     useAuthStore.setState({ phase: 'member', profile: { id: 'p', email: 'a@b.pl', displayName: 'Ala' } });
     render(<AppShell scene={null} />);
-    expect(screen.getByText(TEXT)).toBeInTheDocument();
-  });
-
-  it('w trybie demo go nie ma', () => {
-    stubMatchMedia(false);
-    useAuthStore.setState({ phase: 'demo' });
-    render(<AppShell scene={null} />);
-    expect(screen.queryByText(TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tryb przejściowy/)).not.toBeInTheDocument();
   });
 });

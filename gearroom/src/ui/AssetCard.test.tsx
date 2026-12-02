@@ -50,7 +50,7 @@ describe('AssetCard', () => {
 
   it('Zwróć i Zgłoś usterkę otwierają odpowiednie okienka', async () => {
     const user = userEvent.setup();
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Zwróć' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('ZWROT');
@@ -73,7 +73,7 @@ describe('AssetCard', () => {
 
   it('karta nie zawiera już inline formularzy', async () => {
     const user = userEvent.setup();
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Zwróć' }));
     const dialog = screen.getByRole('dialog');
@@ -99,9 +99,9 @@ describe('AssetCard', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('hides return for a non-borrower member', () => {
+  it('hides return for a non-borrower member', async () => {
     useGearStore.getState().setCurrentUser('u-admin');
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     useGearStore.getState().setCurrentUser('u-member');
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.queryByRole('button', { name: 'Zwróć' })).not.toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('AssetCard', () => {
 
   it('returns with a note and flags the asset; admin slot defaults to home', async () => {
     const user = userEvent.setup();
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     const { unmount } = render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Zwróć' }));
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -135,7 +135,7 @@ describe('AssetCard', () => {
 
     useGearStore.setState(useGearStore.getInitialState());
     useGearStore.getState().setCurrentUser('u-admin');
-    expect(useGearStore.getState().checkoutAsset('GR-0002')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset('GR-0002')).toBe(true);
     render(<AssetCard assetId="GR-0002" />);
     await user.click(screen.getByRole('button', { name: 'Zwróć' }));
     const select = screen.getByRole('combobox', { name: 'Slot' }) as HTMLSelectElement;
@@ -178,17 +178,17 @@ describe('AssetCard', () => {
     await user.type(screen.getByLabelText('Opis'), 'Luz');
     expect(send).toBeEnabled();
   });
-  it('shows an issue reported during a loan', () => {
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
-    expect(useGearStore.getState().reportIssue('GR-0001', 'Rysa na obudowie')).toBe(true);
+  it('shows an issue reported during a loan', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    expect(await useGearStore.getState().reportIssue('GR-0001', 'Rysa na obudowie')).toBe(true);
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getByText('Pobrany')).toBeInTheDocument();
     expect(screen.getByText('Zgłoszona usterka')).toBeInTheDocument();
     expect(screen.getByText(/Rysa na obudowie/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Zamknij zgłoszenie' })).not.toBeInTheDocument();
   });
-  it('shows loan and event times in local time, like the activity log', () => {
-    expect(useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+  it('shows loan and event times in local time, like the activity log', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
     const at = useGearStore.getState().data.loans.at(-1)!.checkedOutAt;
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getAllByText(formatTime(at)).length).toBe(2); // SINCE + recent events
@@ -266,5 +266,131 @@ describe('AssetCard — katalog (admin)', () => {
     render(<AssetCard assetId="GR-0001" />);
     expect(screen.getByRole('button', { name: 'Edytuj' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Wycofaj z użytku' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AssetCard — akcja asynchroniczna (online)', () => {
+  function pending() {
+    let resolve!: (ok: boolean) => void;
+    const promise = new Promise<boolean>((r) => { resolve = r; });
+    return { promise, resolve };
+  }
+
+  it('Zamknij zgłoszenie jest nieaktywne w trakcie oczekiwania; błąd sieci pokazuje alert bez sukcesu', async () => {
+    const user = userEvent.setup();
+    await useGearStore.getState().reportIssue('GR-0001', 'Pęknięty bagnet');
+    useGearStore.getState().setCurrentUser('u-admin');
+    const call = pending();
+    useGearStore.setState({ resolveIssue: () => call.promise });
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    expect(screen.getByRole('button', { name: 'Zamknij zgłoszenie' })).toBeDisabled();
+    await act(async () => {
+      useGearStore.setState({ lastError: 'NETWORK' });
+      call.resolve(false);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.NETWORK);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zamknij zgłoszenie' })).toBeEnabled();
+  });
+
+  it('wycofanie czeka na wynik: komunikat sukcesu dopiero po rozstrzygnięciu', async () => {
+    const user = userEvent.setup();
+    useGearStore.getState().setCurrentUser('u-admin');
+    const call = pending();
+    useGearStore.setState({ archiveAsset: () => call.promise });
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await act(async () => call.resolve(true));
+    expect(screen.getByRole('status')).toHaveTextContent('Wycofano z użytku.');
+  });
+});
+
+describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
+  it('po NETWORK ponowienie używa tego samego operationId; po sukcesie nowy', async () => {
+    const user = userEvent.setup();
+    await useGearStore.getState().reportIssue('GR-0001', 'Pęknięty bagnet');
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    let result = false;
+    useGearStore.setState({
+      resolveIssue: (_id, op) => {
+        ops.push(op);
+        if (!result) useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(result);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    const button = () => screen.getByRole('button', { name: 'Zamknij zgłoszenie' });
+    await user.click(button());
+    await user.click(button());
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
+    result = true;
+    await user.click(button());
+    await user.click(button());
+    expect(ops[2]).toBe(ops[0]);
+    expect(ops[3]).not.toBe(ops[2]);
+  });
+  it('nowe zgłoszenie (inne id) dostaje nowy operationId', async () => {
+    const user = userEvent.setup();
+    await useGearStore.getState().reportIssue('GR-0001', 'Pęknięty bagnet');
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    useGearStore.setState({
+      resolveIssue: (_id, op) => {
+        ops.push(op);
+        useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(false);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    act(() => useGearStore.setState((s) => ({
+      data: { ...s.data, issues: s.data.issues.map((i) => ({ ...i, id: 'iss-other' })) },
+    })));
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).not.toBe(ops[0]);
+  });
+});
+
+describe('AssetCard — były członek', () => {
+  it('HOLDER osoby spoza listy członków to „Były członek zespołu”', async () => {
+    await useGearStore.getState().checkoutAsset('GR-0001');
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('HOLDER').nextElementSibling).toHaveTextContent('Były członek zespołu');
+  });
+});
+
+describe('AssetCard — operationId wycofania', () => {
+  it('po NETWORK ponowne potwierdzenie używa tego samego operationId; po sukcesie nowy', async () => {
+    const user = userEvent.setup();
+    useGearStore.getState().setCurrentUser('u-admin');
+    const ops: (string | undefined)[] = [];
+    let result = false;
+    useGearStore.setState({
+      archiveAsset: (_id, op) => {
+        ops.push(op);
+        if (!result) useGearStore.setState({ lastError: 'NETWORK' });
+        return Promise.resolve(result);
+      },
+    });
+    render(<AssetCard assetId="GR-0001" />);
+    const archive = async () => {
+      await user.click(screen.getByRole('button', { name: 'Wycofaj z użytku' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Wycofaj' }));
+    };
+    await archive();
+    await archive();
+    expect(ops[1]).toBe(ops[0]);
+    result = true;
+    await archive();
+    expect(ops[2]).toBe(ops[0]);
+    await archive();
+    expect(ops[3]).not.toBe(ops[2]);
   });
 });

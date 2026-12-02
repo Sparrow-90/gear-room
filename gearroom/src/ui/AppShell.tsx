@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { useAuthStore } from '../auth/useAuthStore';
+import { useRefreshOnFocus } from '../data/useRefreshOnFocus';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
 import { BottomSheet } from './BottomSheet';
@@ -20,7 +20,8 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   // Without a scene, show the list right away instead of an empty main until App syncs the store.
   const view = scene == null && storedView === 'explore' ? 'list' : storedView;
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  const signedIn = useAuthStore((s) => s.phase === 'member');
+  const online = useGearStore((s) => s.mode === 'online');
+  useRefreshOnFocus(online);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
@@ -41,16 +42,11 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
     <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
-      {signedIn && (
-        <p className="app-shell__notice" role="status">
-          Tryb przejściowy: dane pokoju są jeszcze lokalne (demo). Podłączenie do bazy w kolejnym kroku.
-        </p>
-      )}
       {building && view === 'explore' && <BuildToolbar />}
       <div className="app-shell__body">
         <main className="app-shell__main">
-          {/* The scene stays mounted outside EXPLORE: unmounting the Canvas tears down drei <Html>
-              roots mid-render (React error + removeChild crash) and would also lose the camera. */}
+          {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
+              (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
           {scene != null && (
             <div
               className="app-shell__scene"

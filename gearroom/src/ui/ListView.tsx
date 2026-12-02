@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
+import { actorName } from './actorName';
 import { AssetFormDialog } from './AssetFormDialog';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
@@ -68,7 +69,7 @@ export function ListView() {
                 <td className="list-table__opt">{categoryLabel(a.category)}</td>
                 <td>{v?.homeSlot?.label ?? '—'}</td>
                 <td><StatusBadge status={a.status} /></td>
-                <td className="list-table__opt">{v?.borrower?.name ?? '—'}</td>
+                <td className="list-table__opt">{v?.loan ? actorName(data, v.loan.borrowerId) : '—'}</td>
               </tr>
             );
           })}

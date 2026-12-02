@@ -36,6 +36,7 @@ export function AssetFormDialog(props: AssetFormDialogProps): JSX.Element | null
 function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDialogProps & { mode: 'create' | 'edit' }) {
   const data = useGearStore((s) => s.data);
   const lastError = useGearStore((s) => s.lastError);
+  const online = useGearStore((s) => s.mode === 'online');
   const store = useGearStore.getState;
   const titleId = useId();
   const editing = mode === 'edit' ? data.assets.find((a) => a.id === assetId) : undefined;
@@ -68,7 +69,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
   const chosen = free.some((s) => s.id === slotId) ? slotId : (free[0]?.id ?? '');
   const noRoom = free.length === 0;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busyRef.current || !name.trim() || !chosen) return;
     busyRef.current = true;
@@ -76,10 +77,10 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
     setAttempts((n) => n + 1);
     try {
       if (editing) {
-        if (store().updateAsset(editing.id, { name, category, serial, homeSlotId: chosen }, opId)) onDone('Zapisano zmiany.');
+        if (await store().updateAsset(editing.id, { name, category, serial, homeSlotId: chosen }, opId)) onDone('Zapisano zmiany.');
         return;
       }
-      if (!store().createAsset({ name, category, serial, homeSlotId: chosen }, opId)) return;
+      if (!(await store().createAsset({ name, category, serial, homeSlotId: chosen }, opId))) return;
       const created = store().data.events.find((ev) => ev.operationId === opId && ev.action === 'ASSET_CREATED');
       if (created?.assetId) store().select({ kind: 'asset', id: created.assetId });
       onDone('Dodano sprzęt.');
@@ -91,10 +92,10 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
 
   return (
     <dialog {...dialogProps} className="action-dialog" aria-labelledby={titleId}>
-      <form className="action-dialog__inner" onSubmit={submit}>
+      <form className="action-dialog__inner" onSubmit={(e) => void submit(e)}>
         <header className="action-dialog__head">
           <h2 id={titleId} className="action-dialog__title">{editing ? 'EDYCJA SPRZĘTU' : 'NOWY SPRZĘT'}</h2>
-          <span className="action-dialog__code">{editing ? editing.assetCode : nextAssetCode(data)}</span>
+          <span className="action-dialog__code">{editing ? editing.assetCode : online ? '—' : nextAssetCode(data)}</span>
         </header>
 
         <div className="action-dialog__body">
