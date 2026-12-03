@@ -254,6 +254,24 @@ describe('useGearStore — tryb online', () => {
     expect(st().build!.saving).toBe(false);
   });
 
+  it('spóźniony sukces starego zapisu nie zamyka nowego trybu budowy', async () => {
+    await goOnline();
+    const st = () => useGearStore.getState();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Pierwszy');
+    const first = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(first.promise);
+    load.mockResolvedValue({ ok: true, state: serverState() });
+    const p1 = st().saveBuild('op-1');
+    st().exitBuild();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Drugi');
+    const reentered = st().build;
+    first.resolve({ ok: true, data: { ok: true } });
+    expect(await p1).toBe(true);
+    expect(st().build).toBe(reentered);
+  });
+
   it('saveBuild, którego RPC rzuca wyjątek, zdejmuje saving', async () => {
     await goOnline();
     useGearStore.getState().enterBuild();

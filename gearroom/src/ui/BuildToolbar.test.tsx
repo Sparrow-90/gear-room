@@ -47,6 +47,16 @@ describe('BuildToolbar — zmiana układu przez kogoś innego', () => {
   });
 });
 
+describe('BuildToolbar — w trakcie zapisu', () => {
+  it('„Odrzuć moje zmiany” jest nieaktywny, dopóki zapis trwa', () => {
+    useGearStore.setState((s) => ({ layoutChangedRemotely: true, build: s.build && { ...s.build, saving: true } }));
+    render(<BuildToolbar />);
+    expect(screen.getByRole('button', DISCARD)).toBeDisabled();
+    act(() => useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: false } })));
+    expect(screen.getByRole('button', DISCARD)).toBeEnabled();
+  });
+});
+
 describe('BuildToolbar — zapis jest w panelu kamery', () => {
   it('pasek nie ma przycisków „Anuluj” ani „Zapisz układ”', () => {
     render(<BuildToolbar />);

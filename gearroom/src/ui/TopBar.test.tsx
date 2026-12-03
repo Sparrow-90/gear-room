@@ -110,6 +110,38 @@ describe('TopBar — tryb z kontem', () => {
   });
 });
 
+describe('TopBar — w trakcie zapisu układu', () => {
+  beforeEach(() => {
+    stubMatchMedia(false);
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: true } }));
+  });
+  afterEach(() => useAuthStore.getState().reset());
+
+  it('zakładki poza EXPLORE są nieaktywne, a po zapisie znów aktywne', () => {
+    render(<TopBar />);
+    for (const name of ['LISTA', 'AKTYWNOŚĆ']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'EXPLORE' })).toBeEnabled();
+    act(() => useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: false } })));
+    expect(screen.getByRole('button', { name: 'LISTA' })).toBeEnabled();
+  });
+
+  it('Wyloguj jest nieaktywny', () => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeDisabled();
+  });
+});
+
 describe('TopBar — zakładka ZESPÓŁ', () => {
   const TEAM = { name: 'ZESPÓŁ' };
 

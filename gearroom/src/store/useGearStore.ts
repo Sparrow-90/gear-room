@@ -756,7 +756,8 @@ export const useGearStore = create<GearStore>()(
               if (res.error === 'INVALID_LAYOUT' && res.issues) set({ layoutIssues: res.issues as LayoutIssue[] });
               return failed();
             }
-            set({ build: null, lastError: null, layoutChangedRemotely: false });
+            // Saved on the server; a build left and re-entered meanwhile is a new draft and stays open.
+            if (mine()) set({ build: null, lastError: null, layoutChangedRemotely: false });
             return true;
           }
           const ok = applyLocal((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);

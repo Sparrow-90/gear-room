@@ -32,6 +32,8 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const resetDemo = useGearStore((s) => s.resetDemo);
   const building = useGearStore((s) => s.build != null);
   const dirty = useGearStore((s) => s.build?.dirty ?? false);
+  // Leaving build mode mid-save would let the save's result land on a later build: those ways out wait for it.
+  const saving = useGearStore((s) => s.build?.saving ?? false);
   const signedIn = useAuthStore((s) => s.phase === 'member');
   const online = useGearStore((s) => s.mode === 'online');
   const live = useGearStore((s) => s.live);
@@ -91,6 +93,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             type="button"
             className="topbar__cell topbar__tab"
             aria-current={view === t.view ? 'page' : undefined}
+            disabled={saving && t.view !== 'explore'}
             onClick={() => changeView(t.view)}
           >
             {t.label}
@@ -127,9 +130,9 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         </label>
       )}
       {signedIn ? (
-        <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
+        <button type="button" className="topbar__cell topbar__reset" disabled={saving} onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
       ) : (
-        <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, resetDemo)}>Reset demo</button>
+        <button type="button" className="topbar__cell topbar__reset" disabled={saving} onClick={() => guarded(true, resetDemo)}>Reset demo</button>
       )}
       {profileOpen && online && <ProfileDialog onClose={() => setProfileOpen(false)} />}
     </header>

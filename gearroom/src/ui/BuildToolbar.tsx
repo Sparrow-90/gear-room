@@ -63,7 +63,8 @@ export function BuildToolbar() {
       {changedRemotely && (
         <div className="build-warning" role="alert">
           <p className="build-warning__msg">Ktoś właśnie zmienił układ pokoju — zapis może się nie udać.</p>
-          <button type="button" className="btn" onClick={discardMine}>Odrzuć moje zmiany</button>
+          {/* Disabled while saving: leaving mid-save would let the save's result land on a later build. */}
+          <button type="button" className="btn" disabled={build.saving} onClick={discardMine}>Odrzuć moje zmiany</button>
         </div>
       )}
     </>

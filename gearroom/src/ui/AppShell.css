@@ -14,6 +14,8 @@
 .topbar__dot { color: var(--accent); }
 .topbar__search-toggle { display: none; cursor: pointer; }
 .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
+/* Waiting for a layout save to finish (leaving build mode mid-save is blocked). */
+.topbar__tab:disabled, .topbar__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .search { position: relative; width: 100%; }
 .search__input { width: 100%; font: inherit; font-size: 12px; background: transparent; border: 0; color: var(--ink); padding: 4px 0; }
