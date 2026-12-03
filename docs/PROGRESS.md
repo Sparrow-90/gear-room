@@ -172,7 +172,6 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Dymek przy sprzęcie w 3D (tylko urządzenia z kursorem).
 - LISTA pogrupowana według kategorii z przyklejonymi nagłówkami; powłoka ma stałą wysokość, przewija się `.app-shell__main`.
 - E2E (`auth`, `data`, `team`, `profile`, `realtime`) dostosowane do nowych selektorów i przechodzą na świeżej bazie.
-- Do P2 (wg roadmapy `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`): następny krok po scaleniu P1.
 
 ## Następny krok
 - **P2** wg roadmapy (po scaleniu P1).
