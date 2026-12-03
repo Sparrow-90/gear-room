@@ -82,9 +82,9 @@ describe('ActionDialog', () => {
       expect(field.tagName).toBe('TEXTAREA');
       expect(dialog).toHaveTextContent('Np. dla kogo, do kiedy, kontakt. Bierzesz dla siebie? Zostaw puste.');
       expect(dialog).toHaveTextContent('0 / 200');
+      expect(document.activeElement).not.toBe(field);
       await user.type(field, 'Dla Kasi');
       expect(dialog).toHaveTextContent('8 / 200');
-      expect(document.activeElement).not.toBe(field);
     });
 
     it('fokus startowy zostaje na Potwierdź pobranie', async () => {
