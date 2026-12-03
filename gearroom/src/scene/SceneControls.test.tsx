@@ -236,3 +236,54 @@ describe('SceneControls — zapis asynchroniczny (online)', () => {
     expect(ops[2]).not.toBe(ops[1]);
   });
 });
+
+describe('SceneControls — fokus klawiatury', () => {
+  const edit = () => screen.getByRole('button', { name: 'Edytuj układ' });
+  const cancel = () => screen.getByRole('button', { name: 'Anuluj' });
+
+  it('po „Edytuj układ” fokus jest na „Anuluj” (zapis przy (0) jest nieaktywny)', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    await user.click(edit());
+    expect(saveBtn(0)).toBeDisabled();
+    expect(cancel()).toHaveFocus();
+  });
+
+  it('po udanym zapisie fokus wraca na „Edytuj układ”', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    await user.click(edit());
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(saveBtn(1));
+    expect(st().build).toBeNull();
+    expect(edit()).toHaveFocus();
+  });
+
+  it('po „Anuluj” bez zmian fokus wraca na „Edytuj układ”', async () => {
+    const user = userEvent.setup();
+    render(<AppShell scene={<SceneControls rig={rig} />} />);
+    await user.click(edit());
+    await user.click(cancel());
+    expect(edit()).toHaveFocus();
+  });
+
+  it('po „Anuluj” → „Odrzuć zmiany” fokus wraca na „Edytuj układ”', async () => {
+    const user = userEvent.setup();
+    render(<AppShell scene={<SceneControls rig={rig} />} />);
+    await user.click(edit());
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(cancel());
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(st().build).toBeNull();
+    expect(edit()).toHaveFocus();
+  });
+
+  it('zakończenie trybu budowy z zewnątrz nie zabiera fokusu z innego miejsca', () => {
+    render(<><input aria-label="inne" /><SceneControls rig={rig} /></>);
+    act(() => st().enterBuild());
+    const other = screen.getByRole('textbox', { name: 'inne' });
+    other.focus();
+    act(() => st().exitBuild());
+    expect(other).toHaveFocus();
+  });
+});

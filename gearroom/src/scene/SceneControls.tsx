@@ -1,4 +1,4 @@
-import { useContext, useRef, type RefObject } from 'react';
+import { useContext, useEffect, useRef, type RefObject } from 'react';
 import { draftChangeCount } from '../domain/draftChanges';
 import type { Fixture } from '../domain/types';
 import { uuid } from '../lib/uuid';
@@ -34,12 +34,27 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
     if (await store().saveBuild(opRef.current.id)) opRef.current = null;
   };
 
+  // Entering or leaving build mode unmounts the button that had focus: move it to the way back
+  // („Anuluj” on entry, as „Zapisz układ (0)” is disabled; „Edytuj układ” on exit). Focus elsewhere stays put.
+  const building = build != null;
+  const wasBuilding = useRef(building);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (wasBuilding.current === building) return;
+    wasBuilding.current = building;
+    const active = document.activeElement;
+    const lost = !active || active === document.body || groupRef.current?.contains(active);
+    if (lost) (building ? cancelRef : editRef).current?.focus();
+  }, [building]);
+
   const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
   // A dirty draft is discarded only after the same confirm as leaving EXPLORE.
   const cancel = () => (build?.dirty ? confirmDiscard(() => store().exitBuild()) : store().exitBuild());
 
   return (
-    <div className="scene-controls" role="group" aria-label="Kamera">
+    <div ref={groupRef} className="scene-controls" role="group" aria-label="Kamera">
       <button type="button" className="scene-controls__btn" onClick={() => rig.current?.resetView()}>
         Widok domyślny
       </button>
@@ -50,7 +65,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
         −
       </button>
       {!build && isAdmin && !isMobile && view === 'explore' && (
-        <button type="button" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
+        <button ref={editRef} type="button" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
           Edytuj układ
         </button>
       )}
@@ -68,7 +83,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       {build && (
         // On a phone (resized mid-build) only leaving is offered: editing needs the desktop scene.
         // Disabled while saving: leaving mid-save would let the save's result land on a later build.
-        <button type="button" className="scene-controls__btn" disabled={build.saving} onClick={cancel}>
+        <button ref={cancelRef} type="button" className="scene-controls__btn" disabled={build.saving} onClick={cancel}>
           Anuluj
         </button>
       )}
