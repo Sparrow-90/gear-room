@@ -63,7 +63,8 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       )}
       {build && (
         // On a phone (resized mid-build) only leaving is offered: editing needs the desktop scene.
-        <button type="button" className="scene-controls__btn" onClick={() => store().exitBuild()}>
+        // Disabled while saving: leaving mid-save would let the save's result land on a later build.
+        <button type="button" className="scene-controls__btn" disabled={build.saving} onClick={() => store().exitBuild()}>
           Anuluj
         </button>
       )}

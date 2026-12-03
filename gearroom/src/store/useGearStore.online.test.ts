@@ -230,6 +230,30 @@ describe('useGearStore — tryb online', () => {
     expect(useGearStore.getState().build!.attempt!.n).toBe(1);
   });
 
+  it('spóźniona porażka starego zapisu nie zdejmuje saving z nowego trybu budowy', async () => {
+    await goOnline();
+    const st = () => useGearStore.getState();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Pierwszy');
+    const first = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(first.promise);
+    const p1 = st().saveBuild('op-1');
+    st().exitBuild();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Drugi');
+    const second = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(second.promise);
+    const p2 = st().saveBuild('op-2');
+    expect(st().build!.saving).toBe(true);
+    first.resolve({ ok: false, error: 'NETWORK' });
+    expect(await p1).toBe(false);
+    expect(st().build!.saving).toBe(true);
+    expect(st().build!.attempt!.n).toBe(1);
+    second.resolve({ ok: false, error: 'NETWORK' });
+    expect(await p2).toBe(false);
+    expect(st().build!.saving).toBe(false);
+  });
+
   it('saveBuild, którego RPC rzuca wyjątek, zdejmuje saving', async () => {
     await goOnline();
     useGearStore.getState().enterBuild();

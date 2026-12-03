@@ -362,7 +362,9 @@ describe('tryb budowy — poprawki T5', () => {
     expect(st().build!.attempt?.n).toBe(2);
   });
 
-  it('a second saveBuild while saving is ignored', async () => {
+  // Demo mode saves synchronously: the second call finds build === null, so this does not exercise the `saving`
+  // guard (useGearStore.online.test.ts does, with an RPC in flight).
+  it('two saveBuild calls in demo mode save the layout once', async () => {
     asAdminInBuild();
     st().addDraftFixture('cabinet');
     const first = st().saveBuild();

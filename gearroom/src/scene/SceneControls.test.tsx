@@ -151,6 +151,19 @@ describe('SceneControls — zapis asynchroniczny (online)', () => {
   }
   beforeEach(() => act(() => st().enterBuild()));
 
+  it('„Anuluj” jest nieaktywny w trakcie zapisu', async () => {
+    const user = userEvent.setup();
+    const call = pending();
+    fakeSave(() => call.promise);
+    render(<SceneControls rig={rig} />);
+    act(() => { st().addDraftFixture('case'); });
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeEnabled();
+    await user.click(saveBtn(1));
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeDisabled();
+    await act(async () => call.resolve(false));
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeEnabled();
+  });
+
   it('„Zapisz układ” jest nieaktywny w trakcie zapisu; błąd sieci zostawia szkic i komunikat', async () => {
     const user = userEvent.setup();
     const call = pending();

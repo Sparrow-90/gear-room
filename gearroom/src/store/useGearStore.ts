@@ -357,7 +357,8 @@ export const useGearStore = create<GearStore>()(
       // Started by the first event of a burst: caps the debounce (LIVE_RELOAD_MAX_WAIT).
       let liveMaxTimer: ReturnType<typeof setTimeout> | null = null;
       // While our own save_layout runs, its reload must not read as someone else's layout change.
-      let savingLayout = false;
+      /** The attempt of the layout save in flight (online); only that save clears it. */
+      let savingLayout: object | null = null;
 
       const cancelLiveReload = () => {
         if (liveTimer !== null) clearTimeout(liveTimer);
@@ -717,17 +718,20 @@ export const useGearStore = create<GearStore>()(
         saveBuild: async (operationId) => {
           const { build: current, mode } = get();
           if (!current || current.saving) return false;
-          const build: BuildState = { ...current, saving: true, attempt: { draft: current.draft, n: (current.attempt?.n ?? 0) + 1 } };
+          const attempt = { draft: current.draft, n: (current.attempt?.n ?? 0) + 1 };
+          const build: BuildState = { ...current, saving: true, attempt };
           set({ build });
+          // A build left and re-entered meanwhile has its own attempt: a late result of this save must not touch it.
+          const mine = () => get().build?.attempt === attempt;
           /** Not saved: the draft (with any edits made meanwhile) stays and can be saved again. */
           const failed = () => {
-            set((s) => (s.build ? { build: { ...s.build, saving: false } } : {}));
+            if (mine()) set((s) => ({ build: { ...s.build!, saving: false } }));
             return false;
           };
           if (mode === 'online') {
             set({ layoutIssues: null });
             const gen = generation;
-            savingLayout = true;
+            savingLayout = attempt;
             let res: RpcResult;
             try {
               res = await remote('save_layout', {
@@ -739,11 +743,12 @@ export const useGearStore = create<GearStore>()(
               failed();
               throw e;
             } finally {
-              savingLayout = false;
+              if (savingLayout === attempt) savingLayout = null;
             }
             // A new session (startOnline/stopOnline) already reset the build.
             if (gen !== generation) return false;
             if (!res.ok) {
+              if (!mine()) return false;
               // Not saved: a newer layout on the server now is someone else's change (e.g. LAYOUT_CONFLICT).
               const s = get();
               if (s.build && s.data.layoutVersion > s.build.baseVersion) set({ layoutChangedRemotely: true });
