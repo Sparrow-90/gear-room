@@ -410,10 +410,10 @@ select is(has_function_privilege('anon', 'public.report_issue(uuid, text, uuid)'
 select is(has_function_privilege('anon', 'public.resolve_issue(uuid, uuid)', 'execute'), false, 'anon cannot resolve');
 select is(has_function_privilege('authenticated', 'public.return_asset(uuid, text, text, text, uuid)', 'execute'), true, 'authenticated can return');
 select is(has_function_privilege('authenticated', 'public.report_issue(uuid, text, uuid)', 'execute'), true, 'authenticated can report');
-select is(has_function_privilege('authenticated', 'public.checkout_asset(uuid, uuid)', 'execute'), true, 'authenticated can checkout');
+select is(has_function_privilege('authenticated', 'public.checkout_asset(uuid, uuid, text)', 'execute'), true, 'authenticated can checkout');
 
 -- Privileges
-select is(has_function_privilege('anon', 'public.checkout_asset(uuid, uuid)', 'execute'), false, 'anon cannot checkout');
+select is(has_function_privilege('anon', 'public.checkout_asset(uuid, uuid, text)', 'execute'), false, 'anon cannot checkout');
 select is(has_function_privilege('authenticated', 'public.resolve_issue(uuid, uuid)', 'execute'), true, 'authenticated can resolve');
 
 select * from finish();
