@@ -58,7 +58,16 @@ export interface TeamState { invitations: PendingInvitation[]; link: ActiveInvit
 const emptyTeam = (): TeamState => ({ invitations: [], link: null, status: 'idle' });
 
 /** Build-mode draft (not persisted). `baseVersion` is `data.layoutVersion` at entry; `dirty` once the draft changed. */
-export interface BuildState { draft: Fixture[]; selectedId: string | null; baseVersion: number; dirty: boolean }
+export interface BuildState {
+  draft: Fixture[];
+  selectedId: string | null;
+  baseVersion: number;
+  dirty: boolean;
+  /** A save of this draft is in flight. */
+  saving: boolean;
+  /** The draft of the latest save attempt (`n` counts attempts): its error shows only while the draft is unchanged. */
+  attempt: { draft: Fixture[]; n: number } | null;
+}
 
 export interface GearStore {
   data: GearState;
@@ -666,7 +675,14 @@ export const useGearStore = create<GearStore>()(
           }
           const { data } = get();
           set({
-            build: { draft: data.fixtures.map((f) => ({ ...f })), selectedId: null, baseVersion: data.layoutVersion, dirty: false },
+            build: {
+              draft: data.fixtures.map((f) => ({ ...f })),
+              selectedId: null,
+              baseVersion: data.layoutVersion,
+              dirty: false,
+              saving: false,
+              attempt: null,
+            },
             layoutChangedRemotely: false,
             lastError: null,
             layoutIssues: null,
@@ -699,8 +715,15 @@ export const useGearStore = create<GearStore>()(
               : null),
         selectDraftFixture: (selectedId) => set((s) => (s.build ? { build: { ...s.build, selectedId } } : {})),
         saveBuild: async (operationId) => {
-          const { build, mode } = get();
-          if (!build) return false;
+          const { build: current, mode } = get();
+          if (!current || current.saving) return false;
+          const build: BuildState = { ...current, saving: true, attempt: { draft: current.draft, n: (current.attempt?.n ?? 0) + 1 } };
+          set({ build });
+          /** Not saved: the draft (with any edits made meanwhile) stays and can be saved again. */
+          const failed = () => {
+            set((s) => (s.build ? { build: { ...s.build, saving: false } } : {}));
+            return false;
+          };
           if (mode === 'online') {
             set({ layoutIssues: null });
             const gen = generation;
@@ -715,6 +738,7 @@ export const useGearStore = create<GearStore>()(
             } finally {
               savingLayout = false;
             }
+            // A new session (startOnline/stopOnline) already reset the build.
             if (gen !== generation) return false;
             if (!res.ok) {
               // Not saved: a newer layout on the server now is someone else's change (e.g. LAYOUT_CONFLICT).
@@ -722,13 +746,13 @@ export const useGearStore = create<GearStore>()(
               if (s.build && s.data.layoutVersion > s.build.baseVersion) set({ layoutChangedRemotely: true });
               // The draft stays (also on LAYOUT_CONFLICT, where only the base data was reloaded).
               if (res.error === 'INVALID_LAYOUT' && res.issues) set({ layoutIssues: res.issues as LayoutIssue[] });
-              return false;
+              return failed();
             }
             set({ build: null, lastError: null, layoutChangedRemotely: false });
             return true;
           }
           const ok = applyLocal((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
-          if (!ok) return false;
+          if (!ok) return failed();
           // A selection on a fixture or slot the save removed would point at nothing.
           const { selection, data } = get();
           const gone = (selection?.kind === 'fixture' && !data.fixtures.some((f) => f.id === selection.id))

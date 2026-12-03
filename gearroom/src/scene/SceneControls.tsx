@@ -1,10 +1,39 @@
-import type { RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
+import { draftChangeCount } from '../domain/draftChanges';
+import type { Fixture } from '../domain/types';
+import { uuid } from '../lib/uuid';
+import { useGearStore } from '../store/useGearStore';
+import { MOBILE_QUERY } from '../styles/breakpoints';
+import { useDraftIssues } from '../ui/useDraftIssues';
+import { useMediaQuery } from '../ui/useMediaQuery';
 import type { CameraRigHandle } from './CameraRig';
 
 const ZOOM_STEP = 1.25;
 
-/** DOM overlay in the scene corner: default view and zoom buttons. */
+/**
+ * DOM overlay in the scene corner: default view and zoom, plus the way into build mode („Edytuj układ”) and,
+ * while building, „Zapisz układ (n)” and „Anuluj”.
+ */
 export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> }) {
+  const build = useGearStore((s) => s.build);
+  const fixtures = useGearStore((s) => s.data.fixtures);
+  const view = useGearStore((s) => s.view);
+  const isAdmin = useGearStore((s) => s.data.users.find((u) => u.id === s.currentUserId)?.role === 'admin');
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const issues = useDraftIssues();
+  const store = useGearStore.getState;
+  // One operationId per draft state: a retry of the same draft (e.g. after NETWORK) is idempotent on the server,
+  // a changed draft is a new operation.
+  const opRef = useRef<{ draft: Fixture[]; id: string } | null>(null);
+
+  const save = async () => {
+    if (!build) return;
+    if (opRef.current?.draft !== build.draft) opRef.current = { draft: build.draft, id: uuid() };
+    if (await store().saveBuild(opRef.current.id)) opRef.current = null;
+  };
+
+  const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
+
   return (
     <div className="scene-controls" role="group" aria-label="Kamera">
       <button type="button" className="scene-controls__btn" onClick={() => rig.current?.resetView()}>
@@ -16,6 +45,28 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       <button type="button" className="scene-controls__btn" aria-label="Oddal" onClick={() => rig.current?.zoomBy(1 / ZOOM_STEP)}>
         −
       </button>
+      {!build && isAdmin && !isMobile && view === 'explore' && (
+        <button type="button" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
+          Edytuj układ
+        </button>
+      )}
+      {build && !isMobile && (
+        <button
+          type="button"
+          className="scene-controls__btn scene-controls__btn--save"
+          // `dirty` stays set after an edit is undone by hand, so no changes left also disables saving.
+          disabled={build.saving || !build.dirty || changes === 0 || issues.length > 0}
+          onClick={() => void save()}
+        >
+          Zapisz układ ({changes})
+        </button>
+      )}
+      {build && (
+        // On a phone (resized mid-build) only leaving is offered: editing needs the desktop scene.
+        <button type="button" className="scene-controls__btn" onClick={() => store().exitBuild()}>
+          Anuluj
+        </button>
+      )}
     </div>
   );
 }

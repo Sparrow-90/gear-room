@@ -33,7 +33,6 @@ describe('BuildToolbar — zmiana układu przez kogoś innego', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(WARNING);
     expect(screen.getByRole('button', DISCARD)).toBeInTheDocument();
     expect(useGearStore.getState().build?.draft).toBe(draft);
-    expect(screen.getByRole('button', { name: 'Zapisz układ' })).toBeInTheDocument();
   });
 
   it('„Odrzuć moje zmiany” wychodzi z trybu budowy i przeładowuje dane', async () => {
@@ -45,5 +44,24 @@ describe('BuildToolbar — zmiana układu przez kogoś innego', () => {
     expect(useGearStore.getState().build).toBeNull();
     expect(useGearStore.getState().layoutChangedRemotely).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BuildToolbar — zapis jest w panelu kamery', () => {
+  it('pasek nie ma przycisków „Anuluj” ani „Zapisz układ”', () => {
+    render(<BuildToolbar />);
+    expect(screen.queryByRole('button', { name: 'Anuluj' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zapisz układ/ })).not.toBeInTheDocument();
+  });
+
+  it('błąd zapisu tego szkicu jest alertem, który znika po zmianie szkicu', () => {
+    act(() => { useGearStore.getState().addDraftFixture('case'); });
+    render(<BuildToolbar />);
+    act(() => useGearStore.setState({ lastError: 'NETWORK' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    act(() => useGearStore.setState((s) => ({ build: { ...s.build!, attempt: { draft: s.build!.draft, n: 1 } } })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    act(() => useGearStore.getState().rotateDraftFixture('F-B'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

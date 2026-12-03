@@ -186,7 +186,7 @@ describe('tryb budowy', () => {
   it('enterBuild kopiuje moduły do draftu', () => {
     asAdminInBuild();
     const { build, data } = st();
-    expect(build).toEqual({ draft: data.fixtures, selectedId: null, baseVersion: 1, dirty: false });
+    expect(build).toEqual({ draft: data.fixtures, selectedId: null, baseVersion: 1, dirty: false, saving: false, attempt: null });
     expect(build!.draft[0]).not.toBe(data.fixtures[0]);
   });
 
@@ -345,6 +345,37 @@ describe('tryb budowy — poprawki T5', () => {
     st().moveDraftFixture('F-B', 2, 0);
     expect(await st().saveBuild()).toBe(true);
     expect(st().lastError).toBeNull();
+  });
+
+  it('saveBuild records the attempt and clears saving on failure', async () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    st().moveDraftFixture('F-B', -1, -2.75);
+    const draft = st().build!.draft;
+    expect(await st().saveBuild()).toBe(false);
+    const b = st().build!;
+    expect(b.attempt?.n).toBe(1);
+    expect(b.attempt?.draft).toBe(b.draft);
+    expect(b.draft).toBe(draft);
+    expect(b.saving).toBe(false);
+    expect(await st().saveBuild()).toBe(false);
+    expect(st().build!.attempt?.n).toBe(2);
+  });
+
+  it('a second saveBuild while saving is ignored', async () => {
+    asAdminInBuild();
+    st().addDraftFixture('cabinet');
+    const first = st().saveBuild();
+    const second = st().saveBuild();
+    expect(await first).toBe(true);
+    expect(await second).toBe(false);
+    expect(st().data.layoutVersion).toBe(2);
+    expect(st().data.events.filter((e) => e.action === 'LAYOUT_SAVED')).toHaveLength(1);
+  });
+
+  it('enterBuild zeruje saving i attempt', () => {
+    asAdminInBuild();
+    expect(st().build).toMatchObject({ saving: false, attempt: null });
   });
 
   it('enterBuild w trybie budowy nic nie robi', () => {

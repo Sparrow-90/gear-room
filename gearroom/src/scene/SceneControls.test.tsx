@@ -1,0 +1,202 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGearStore } from '../store/useGearStore';
+import { MOBILE_QUERY } from '../styles/breakpoints';
+import { BuildToolbar } from '../ui/BuildToolbar';
+import type { CameraRigHandle } from './CameraRig';
+import { SceneControls } from './SceneControls';
+
+const st = () => useGearStore.getState();
+const rig = createRef<CameraRigHandle>();
+
+function stubPhone(phone: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: phone && query === MOBILE_QUERY,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+/**
+ * Replaces the store's saveBuild with `rpc`, keeping the store's own bookkeeping around it
+ * (saving flag, recorded attempt, one call at a time) so the controls behave as with a real save.
+ */
+function fakeSave(rpc: (operationId?: string) => Promise<boolean>) {
+  useGearStore.setState({
+    saveBuild: async (operationId) => {
+      const { build } = st();
+      if (!build || build.saving) return false;
+      useGearStore.setState({ build: { ...build, saving: true, attempt: { draft: build.draft, n: (build.attempt?.n ?? 0) + 1 } } });
+      const ok = await rpc(operationId);
+      useGearStore.setState((s) => (s.build ? { build: { ...s.build, saving: false } } : {}));
+      return ok;
+    },
+  });
+}
+
+const saveBtn = (n: number) => screen.getByRole('button', { name: `Zapisz układ (${n})` });
+
+beforeEach(() => {
+  localStorage.clear();
+  useGearStore.setState(useGearStore.getInitialState());
+  stubPhone(false);
+  act(() => st().setCurrentUser('u-admin'));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('SceneControls — poza trybem budowy', () => {
+  it('admin na komputerze: kamera i „Edytuj układ”, który wchodzi w tryb budowy', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    for (const name of ['Widok domyślny', 'Przybliż', 'Oddal', 'Edytuj układ']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: /Zapisz układ/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edytuj układ' }));
+    expect(st().build).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+  });
+
+  it('członek nie widzi „Edytuj układ”', () => {
+    act(() => st().setCurrentUser('u-member'));
+    render(<SceneControls rig={rig} />);
+    expect(screen.getByRole('button', { name: 'Widok domyślny' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+  });
+
+  it('na telefonie nie ma „Edytuj układ”', () => {
+    stubPhone(true);
+    render(<SceneControls rig={rig} />);
+    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+  });
+
+  it('poza widokiem EXPLORE nie ma „Edytuj układ”', () => {
+    act(() => useGearStore.setState({ view: 'list' }));
+    render(<SceneControls rig={rig} />);
+    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SceneControls — w trybie budowy', () => {
+  beforeEach(() => act(() => st().enterBuild()));
+
+  it('bez zmian „Zapisz układ (0)” jest nieaktywny; po dodaniu modułu „(1)” aktywny', () => {
+    render(<SceneControls rig={rig} />);
+    expect(saveBtn(0)).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    act(() => { st().addDraftFixture('shelf'); });
+    expect(saveBtn(1)).toBeEnabled();
+  });
+
+  it('powrót do zapisanego układu znów daje (0) i nieaktywny zapis', () => {
+    render(<SceneControls rig={rig} />);
+    act(() => { st().addDraftFixture('shelf'); });
+    act(() => st().removeDraftFixture(st().build!.selectedId!));
+    expect(saveBtn(0)).toBeDisabled();
+  });
+
+  it('„Anuluj” wychodzi z trybu budowy', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    act(() => { st().addDraftFixture('shelf'); });
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(st().build).toBeNull();
+    expect(st().data.fixtures).toHaveLength(1);
+  });
+
+  it('błąd układu w szkicu blokuje zapis', () => {
+    render(<SceneControls rig={rig} />);
+    act(() => {
+      st().addDraftFixture('cabinet');
+      st().moveDraftFixture('F-B', -1, -2.75);
+    });
+    expect(saveBtn(1)).toBeDisabled();
+  });
+
+  it('na telefonie jest „Anuluj”, a nie ma „Zapisz układ”', () => {
+    stubPhone(true);
+    render(<SceneControls rig={rig} />);
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zapisz układ/ })).not.toBeInTheDocument();
+  });
+
+  it('„Zapisz układ” zapisuje i wychodzi z trybu budowy', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(saveBtn(1));
+    expect(st().build).toBeNull();
+    expect(st().data.fixtures.map((f) => f.id)).toEqual(['F-A', 'F-B']);
+  });
+
+  it('konflikt wersji pokazuje komunikat w pasku budowy i zostawia szkic', async () => {
+    const user = userEvent.setup();
+    render(<><BuildToolbar /><SceneControls rig={rig} /></>);
+    act(() => { st().addDraftFixture('case'); });
+    act(() => useGearStore.setState((s) => ({ build: { ...s.build!, baseVersion: 0 } })));
+    await user.click(saveBtn(1));
+    expect(screen.getByRole('alert')).toHaveTextContent('Układ zmienił się w międzyczasie. Wyjdź z trybu budowy i wejdź ponownie.');
+    expect(st().build!.draft).toHaveLength(2);
+  });
+});
+
+describe('SceneControls — zapis asynchroniczny (online)', () => {
+  function pending() {
+    let resolve!: (ok: boolean) => void;
+    const promise = new Promise<boolean>((r) => { resolve = r; });
+    return { promise, resolve };
+  }
+  beforeEach(() => act(() => st().enterBuild()));
+
+  it('„Zapisz układ” jest nieaktywny w trakcie zapisu; błąd sieci zostawia szkic i komunikat', async () => {
+    const user = userEvent.setup();
+    const call = pending();
+    fakeSave(() => call.promise);
+    render(<><BuildToolbar /><SceneControls rig={rig} /></>);
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(saveBtn(1));
+    expect(saveBtn(1)).toBeDisabled();
+    await act(async () => {
+      useGearStore.setState({ lastError: 'NETWORK' });
+      call.resolve(false);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    expect(st().build!.draft).toHaveLength(2);
+    expect(saveBtn(1)).toBeEnabled();
+  });
+
+  it('INVALID_LAYOUT z serwera pokazuje problemy z layoutIssueMessage', async () => {
+    const user = userEvent.setup();
+    fakeSave(() => {
+      useGearStore.setState({ lastError: 'INVALID_LAYOUT', layoutIssues: [{ code: 'OUT_OF_ROOM', fixtureId: 'F-A' }] });
+      return Promise.resolve(false);
+    });
+    render(<><BuildToolbar /><SceneControls rig={rig} /></>);
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(saveBtn(1));
+    expect(screen.getByRole('alert')).toHaveTextContent('Układ ma błędy. Popraw je przed zapisem.');
+    expect(screen.getByRole('alert')).toHaveTextContent('REGAŁ A wychodzi poza pokój');
+  });
+
+  it('po NETWORK ponowienie bez zmian używa tego samego operationId; zmiana szkicu daje nowy', async () => {
+    const user = userEvent.setup();
+    const ops: (string | undefined)[] = [];
+    fakeSave((op) => {
+      ops.push(op);
+      useGearStore.setState({ lastError: 'NETWORK' });
+      return Promise.resolve(false);
+    });
+    render(<SceneControls rig={rig} />);
+    act(() => { st().addDraftFixture('case'); });
+    await user.click(saveBtn(1));
+    await user.click(saveBtn(1));
+    expect(ops).toHaveLength(2);
+    expect(ops[1]).toBe(ops[0]);
+    act(() => st().rotateDraftFixture('F-B'));
+    await user.click(saveBtn(1));
+    expect(ops[2]).not.toBe(ops[1]);
+  });
+});

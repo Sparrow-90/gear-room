@@ -14,9 +14,38 @@
 .scene-label--attention { background: var(--accent); color: var(--accent-ink); }
 
 .scene-controls { position: absolute; right: 12px; bottom: 12px; z-index: 30; display: flex; background: var(--panel); border: var(--line); }
-.scene-controls__btn { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink); background: transparent; border: 0; border-left: var(--line); padding: 8px 12px; min-width: 36px; cursor: pointer; }
+.scene-controls__btn {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-left: var(--line);
+  padding: 8px 12px;
+  min-width: 36px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
 .scene-controls__btn:first-child { border-left: 0; }
-.scene-controls__btn:hover, .scene-controls__btn:focus-visible { background: var(--bg); }
+.scene-controls__btn:active:not(:disabled) { transform: scale(0.97); }
+.scene-controls__btn:focus-visible { background: var(--bg); }
+/* Build mode entry: dark; save: accent. Focus is an outline so the fill (and its meaning) stays. */
+.scene-controls__btn--edit { background: var(--ink); color: var(--panel); }
+.scene-controls__btn--save { background: var(--accent); color: var(--accent-ink); }
+.scene-controls__btn--edit:focus-visible { background: var(--ink); outline: 2px solid var(--accent); outline-offset: -4px; }
+.scene-controls__btn--save:focus-visible { background: var(--accent); outline: 2px solid var(--ink); outline-offset: -4px; }
+.scene-controls__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  .scene-controls__btn:not(.scene-controls__btn--edit, .scene-controls__btn--save):hover { background: var(--bg); }
+  .scene-controls__btn--edit:hover { text-decoration: underline; }
+  .scene-controls__btn--save:hover:not(:disabled) { text-decoration: underline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-controls__btn { transition: none; }
+  .scene-controls__btn:active:not(:disabled) { transform: none; }
+}
 
 /* Mobile: the bottom sheet covers the lower edge, so camera controls move to the top. */
 @media (max-width: 760px) {
