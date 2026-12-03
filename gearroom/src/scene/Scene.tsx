@@ -15,8 +15,9 @@ import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
 import { actorName } from '../ui/actorName';
 import { LabelsReady } from './labelsReady';
-import { createHoverDelay, gearTooltip } from './gearTooltip.ts';
-import { GearTooltip } from './GearTooltip.tsx';
+import { createHoverDelay, gearTooltip } from './tooltipModel';
+import { GearTooltip } from './GearTooltip';
+import { useHoverTip } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import './Scene.css';
 
@@ -37,35 +38,17 @@ function GearModel({ assetId, category, selected, attention, onSelect }: {
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const [tip, setTip] = useState<{ instant: boolean } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const labelsReady = useContext(LabelsReady);
   const building = useGearStore((s) => s.build != null);
   const data = useGearStore((s) => s.data);
   const pointer = useMediaQuery(POINTER_QUERY);
   const invalidate = useThree((s) => s.invalidate);
   const canTip = pointer && labelsReady && !building;
+  const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
   useCursor(hovered);
   const Model = MODELS[category];
   const size = MODEL_BOUNDS[category];
 
-  const hoverIn = () => {
-    if (!canTip || timer.current !== undefined || tip) return;
-    const ms = hoverDelay.open();
-    timer.current = setTimeout(() => {
-      timer.current = undefined;
-      setTip({ instant: ms === 0 });
-    }, ms);
-  };
-  const hoverOut = () => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    if (tip) hoverDelay.close();
-    setTip(null);
-  };
-
-  // Asset moved, checked out or scene left while hovered: no tooltip state update after unmount.
-  useEffect(() => () => clearTimeout(timer.current), []);
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
   useEffect(() => invalidate(), [invalidate, tip]);
 

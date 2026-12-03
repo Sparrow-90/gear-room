@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { tooltipPlacement, type GearTooltipContent, type TooltipPlacement } from './gearTooltip.ts';
+import { tooltipPlacement, type GearTooltipContent, type TooltipPlacement } from './tooltipModel';
 
 /**
  * Tooltip DOM rendered inside a drei `<Html>` whose origin is the anchor point (top centre of the gear). The box sits

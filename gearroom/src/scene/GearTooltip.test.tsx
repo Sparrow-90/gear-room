@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { GearTooltip } from './GearTooltip.tsx';
+import { GearTooltip } from './GearTooltip';
 
 const available = { name: 'Sony FX3', meta: 'GR-0001 · A·2·1', status: 'Dostępny', checkedOut: false };
 

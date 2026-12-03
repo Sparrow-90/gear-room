@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkout } from '../domain/rules';
 import { createSeed } from '../domain/seed';
 import type { GearState } from '../domain/types';
-import { createHoverDelay, gearTooltip, tooltipPlacement } from './gearTooltip.ts';
+import { createHoverDelay, gearTooltip, tooltipPlacement } from './tooltipModel';
 
 function checkedOutByKuba(): GearState {
   let n = 0;
