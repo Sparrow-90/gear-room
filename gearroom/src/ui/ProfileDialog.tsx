@@ -37,6 +37,21 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     return () => { alive.current = false; };
   }, []);
 
+  // An untouched field follows an external change (realtime, another tab); an edited one keeps the draft.
+  const baseName = useRef(me?.name ?? '');
+  const baseKey = useRef(serverKey);
+  const serverName = me?.name ?? '';
+  useEffect(() => {
+    const prev = baseName.current;
+    baseName.current = serverName;
+    if (prev !== serverName) setName((draft) => (draft === prev ? serverName : draft));
+  }, [serverName]);
+  useEffect(() => {
+    const prev = baseKey.current;
+    baseKey.current = serverKey;
+    if (prev !== serverKey) setSelected((draft) => (draft === prev ? serverKey : draft));
+  }, [serverKey]);
+
   const nameDirty = name.trim() !== (me?.name ?? '');
   const avatarDirty = selected !== serverKey;
   const dirty = nameDirty || avatarDirty;
@@ -54,10 +69,15 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     edited();
     // Name first, then avatar; the first failure stops and leaves the rest dirty against the server state.
     let failure: string | null = null;
-    if (nameDirty && !(await store().updateProfile(name))) failure = nameError(store().lastError);
-    else if (avatarDirty && !(await store().setAvatar(selected))) failure = errorMessage[store().lastError ?? 'NETWORK'];
+    try {
+      if (nameDirty && !(await store().updateProfile(name.trim()))) failure = nameError(store().lastError);
+      else if (avatarDirty && !(await store().setAvatar(selected))) failure = errorMessage[store().lastError ?? 'NETWORK'];
+    } catch {
+      failure = errorMessage.NETWORK;
+    } finally {
+      if (alive.current) setBusy(false);
+    }
     if (!alive.current) return;
-    setBusy(false);
     if (failure) setError(failure);
     else setStatus('Zapisano.');
   };

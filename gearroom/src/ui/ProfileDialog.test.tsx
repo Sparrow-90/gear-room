@@ -168,6 +168,39 @@ describe('ProfileDialog', () => {
     await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.'));
   });
 
+  it('zewnętrzna zmiana: nieedytowane pola idą za serwerem', async () => {
+    await openProfile();
+    act(() => {
+      useGearStore.setState((s) => ({
+        data: { ...s.data, users: s.data.users.map((u) => (u.id === MAT.id ? { ...u, name: 'Zdalne', avatarKey: 'dir90' } : u)) },
+      }));
+    });
+    expect(screen.getByLabelText('Imię')).toHaveValue('Zdalne');
+    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    expect(saveBtn()).toBeDisabled();
+  });
+
+  it('zewnętrzna zmiana: edytowane pola zachowują szkic', async () => {
+    const user = await openProfile();
+    await rename(user, 'Moje');
+    await user.click(tile('Operator'));
+    act(() => {
+      useGearStore.setState((s) => ({
+        data: { ...s.data, users: s.data.users.map((u) => (u.id === MAT.id ? { ...u, name: 'Zdalne', avatarKey: 'dir90' } : u)) },
+      }));
+    });
+    expect(screen.getByLabelText('Imię')).toHaveValue('Moje');
+    expect(tile('Operator')).toHaveAttribute('aria-pressed', 'true');
+    expect(saveBtn()).toBeEnabled();
+  });
+
+  it('wysyła przycięte imię', async () => {
+    const user = await openProfile();
+    await rename(user, '  Nowe  ');
+    await user.click(saveBtn());
+    expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
+  });
+
   it('Anuluj bez zmian zamyka od razu', async () => {
     const user = await openProfile();
     await user.click(cancelBtn());
