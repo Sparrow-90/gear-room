@@ -15,6 +15,9 @@ import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
 import { actorName } from '../ui/actorName';
 import { LabelsReady } from './labelsReady';
+import { createHoverDelay, gearTooltip } from './gearTooltip.ts';
+import { GearTooltip } from './GearTooltip.tsx';
+import { useMediaQuery } from '../ui/useMediaQuery';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -22,28 +25,67 @@ const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<
   select(sel);
 };
 
-function GearModel({ category, selected, attention, onSelect }: {
+/** One delay for every gear model, so moving from one item to its neighbour shows the next tooltip at once. */
+const hoverDelay = createHoverDelay();
+const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
+
+function GearModel({ assetId, category, selected, attention, onSelect }: {
+  assetId: string;
   category: Category;
   selected: boolean;
   attention: boolean;
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [tip, setTip] = useState<{ instant: boolean } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const labelsReady = useContext(LabelsReady);
+  const building = useGearStore((s) => s.build != null);
+  const data = useGearStore((s) => s.data);
+  const pointer = useMediaQuery(POINTER_QUERY);
+  const invalidate = useThree((s) => s.invalidate);
+  const canTip = pointer && labelsReady && !building;
   useCursor(hovered);
   const Model = MODELS[category];
   const size = MODEL_BOUNDS[category];
+
+  const hoverIn = () => {
+    if (!canTip || timer.current !== undefined || tip) return;
+    const ms = hoverDelay.open();
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      setTip({ instant: ms === 0 });
+    }, ms);
+  };
+  const hoverOut = () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    if (tip) hoverDelay.close();
+    setTip(null);
+  };
+
+  // Asset moved, checked out or scene left while hovered: no tooltip state update after unmount.
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
+  useEffect(() => invalidate(), [invalidate, tip]);
+
+  const content = tip && canTip ? gearTooltip(data, assetId) : undefined;
 
   return (
     <group>
       <group
         onClick={onSelect}
-        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
-        onPointerOut={() => setHovered(false)}
+        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); hoverIn(); }}
+        onPointerOut={() => { setHovered(false); hoverOut(); }}
       >
         <Model />
       </group>
       {selected && <Highlight size={size} />}
+      {content && (
+        <Html position={[0, size[1], 0]} pointerEvents="none" zIndexRange={[30, 0]}>
+          <GearTooltip content={content} instant={tip?.instant ?? false} />
+        </Html>
+      )}
       {attention && (
         <group position={[0, size[1] + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
@@ -77,6 +119,7 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
     return (
       <group position={position} rotation={[0, rotationY, 0]}>
         <GearModel
+          assetId={asset.id}
           category={asset.category}
           selected={assetSelected}
           attention={asset.status === 'NEEDS_ATTENTION'}
