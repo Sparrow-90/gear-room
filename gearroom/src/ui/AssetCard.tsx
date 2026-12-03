@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { categoryLabel } from '../domain/categories';
 import { selectAssetView } from '../domain/selectors';
 import { uuid } from '../lib/uuid';
@@ -12,6 +12,7 @@ import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { AssetFormDialog } from './AssetFormDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { LoanNoteDialog } from './LoanNoteDialog';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
 import './AssetCard.css';
@@ -29,6 +30,8 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
 
   const [dialog, setDialog] = useState<DialogAction | null>(null);
   const [editing, setEditing] = useState(false);
+  const [editingNote, setEditingNote] = useState(false);
+  const noteLabelId = useId();
   // Fresh operationId per archive confirmation; null while the confirm is closed.
   const [archiveOp, setArchiveOp] = useState<string | null>(null);
   // The id of an archive that did not succeed: the next confirmation reuses it (idempotent retry after NETWORK).
@@ -51,6 +54,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
+  const canEditNote = !!loan && (isAdmin || loan.borrowerId === currentUserId);
   const canReport = (asset.status === 'AVAILABLE' || asset.status === 'CHECKED_OUT') && !issue;
   // Catalog actions (admin): retired gear can't be edited; gear out on loan can be edited but not archived (R5).
   const canEdit = isAdmin && asset.status !== 'ARCHIVED';
@@ -101,7 +105,39 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <Barcode value={asset.assetCode} />
 
         <div className="asset-card__actions">
-          {!dialog && !editing && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
+          {!dialog && !editing && !editingNote && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
+          {asset.status === 'CHECKED_OUT' && loan && (
+            <div className="asset-card__note" role="group" aria-labelledby={noteLabelId}>
+              <div className="asset-card__note-top">
+                <span id={noteLabelId} className="asset-card__note-label">NOTATKA</span>
+                {canEditNote && (
+                  <button
+                    type="button"
+                    className="btn btn--small"
+                    onClick={() => {
+                      store().clearError();
+                      setSuccess(null);
+                      setEditingNote(true);
+                    }}
+                  >
+                    {loan.note ? 'Edytuj notatkę' : 'Dodaj notatkę'}
+                  </button>
+                )}
+              </div>
+              {loan.note ? (
+                <>
+                  <p className="asset-card__note-text">{loan.note}</p>
+                  {loan.noteUpdatedAt && loan.noteUpdatedBy && (
+                    <span className="asset-card__note-meta">
+                      zmieniona {formatTime(loan.noteUpdatedAt)} · {actorName(data, loan.noteUpdatedBy)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <p className="asset-card__note-empty">Brak notatki.</p>
+              )}
+            </div>
+          )}
           {success && <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="asset-card__success">{success}</p>}
 
           {issue && (
@@ -223,6 +259,15 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
           setSuccess(message);
         }}
       />
+      {editingNote && (
+        <LoanNoteDialog
+          assetId={assetId}
+          onClose={() => {
+            store().clearError();
+            setEditingNote(false);
+          }}
+        />
+      )}
       <ConfirmDialog
         open={archiveOp !== null}
         title="WYCOFANIE Z UŻYTKU"
