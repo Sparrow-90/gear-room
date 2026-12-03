@@ -6,7 +6,7 @@ import './Avatar.css';
 export interface AvatarProps {
   id: string;
   name: string;
-  size: 24 | 32 | 48;
+  size: 24 | 32 | 48 | 64 | 72;
   /** 90s pixel avatar preset; null/unknown falls back to initials. */
   avatarKey?: string | null;
 }

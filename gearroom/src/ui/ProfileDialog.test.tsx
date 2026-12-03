@@ -53,6 +53,16 @@ async function openProfile() {
 const dialog = () => screen.getByRole('dialog', { name: 'PROFIL' });
 const tile = (name: string) => within(dialog()).getByRole('button', { name });
 
+const saveBtn = () => within(dialog()).getByRole('button', { name: 'Zapisz' });
+const cancelBtn = () => within(dialog()).getByRole('button', { name: 'Anuluj' });
+const setCalls = () => rpc.mock.calls.filter(([n]) => n === 'set_avatar');
+const confirmDlg = () => screen.getByRole('dialog', { name: 'NIEZAPISANE ZMIANY' });
+async function rename(user: Awaited<ReturnType<typeof openProfile>>, value: string) {
+  const input = screen.getByLabelText('Imię');
+  await user.clear(input);
+  if (value) await user.type(input, value);
+}
+
 describe('ProfileDialog', () => {
   it('otwarcie z górnego paska daje fokus na polu Imię', async () => {
     await openProfile();
@@ -60,113 +70,136 @@ describe('ProfileDialog', () => {
     expect(screen.getByLabelText('Imię')).toHaveValue(MAT.name);
   });
 
-  it('Zapisz wysyła imię i daje "Zapisano."; pasek pokazuje nowe imię', async () => {
-    const user = await openProfile();
-    const input = screen.getByLabelText('Imię');
-    await user.clear(input);
-    await user.type(input, 'Mateusz W.');
-    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
-    expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Mateusz W.' });
-    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveTextContent('Mateusz W.');
-  });
-
-  it('EMPTY_NAME i INVALID_INPUT dają polskie komunikaty, NETWORK istniejący tekst', async () => {
-    const user = await openProfile();
-    rpc.mockResolvedValueOnce({ ok: false, error: 'EMPTY_NAME' });
-    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
-    expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Podaj imię.');
-    rpc.mockResolvedValueOnce({ ok: false, error: 'INVALID_INPUT' });
-    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
-    await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('Imię może mieć najwyżej 60 znaków.'));
-    rpc.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
-    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
-    await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.'));
-  });
-
   it('siatka ma 6 kafli, wybrany ma aria-pressed', async () => {
     await openProfile();
     const group = within(screen.getByRole('group', { name: 'AVATAR' }));
     expect(group.getAllByRole('button')).toHaveLength(6);
-    for (const name of ['Operator', 'Dźwiękowiec', 'Reżyser', 'Producentka', 'Montażystka', 'Inicjały']) {
-      expect(group.getByRole('button', { name })).toBeInTheDocument();
-    }
     expect(tile('Inicjały')).toHaveAttribute('aria-pressed', 'true');
     expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('klik w avatar wywołuje set_avatar i daje "Avatar zmieniony."', async () => {
+  it('preview changes at once: nagłówek pokazuje wybór, setAvatar nie jest wołany', async () => {
     const user = await openProfile();
+    const head = dialog().querySelector('header')!;
+    expect(head.querySelector('.avatar--64 svg')).toBeNull();
     await user.click(tile('Reżyser'));
-    expect(rpc).toHaveBeenCalledWith('set_avatar', { p_key: 'dir90' });
-    expect(await within(dialog()).findByText('Avatar zmieniony.')).toHaveAttribute('role', 'status');
     expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Profil' }).querySelector('svg path')).not.toBeNull();
+    expect(head.querySelector('.avatar--64 svg path')).not.toBeNull();
+    expect(setCalls()).toHaveLength(0);
   });
 
-  it('Inicjały wysyłają set_avatar(null)', async () => {
+  it('Zapisz jest nieaktywny, dopóki coś się nie zmieni; Anuluj ma ten sam rozmiar', async () => {
     const user = await openProfile();
+    expect(saveBtn()).toBeDisabled();
+    expect(cancelBtn()).toHaveClass('btn');
+    expect(saveBtn()).toHaveClass('btn', 'btn--primary');
+    expect(cancelBtn().className).toBe('btn');
     await user.click(tile('Reżyser'));
-    await screen.findByText('Avatar zmieniony.');
+    expect(saveBtn()).toBeEnabled();
     await user.click(tile('Inicjały'));
-    await waitFor(() => expect(rpc).toHaveBeenLastCalledWith('set_avatar', { p_key: null }));
-    await waitFor(() => expect(tile('Inicjały')).toHaveAttribute('aria-pressed', 'true'));
+    expect(saveBtn()).toBeDisabled();
   });
 
-  it('szybkie klikanie: jeden zapis naraz, ostatni wybór wygrywa', async () => {
+  it('stopka wylicza niezapisane zmiany', async () => {
     const user = await openProfile();
+    expect(within(dialog()).queryByText(/Niezapisane zmiany/)).not.toBeInTheDocument();
+    await rename(user, 'Nowe');
+    await user.click(tile('Reżyser'));
+    expect(within(dialog()).getByText('Niezapisane zmiany: imię, avatar')).toBeInTheDocument();
+  });
+
+  it('Zapisz zapisuje imię i avatar razem', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    await user.click(tile('Reżyser'));
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+    expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
+    expect(rpc).toHaveBeenCalledWith('set_avatar', { p_key: 'dir90' });
+    await waitFor(() => expect(saveBtn()).toBeDisabled());
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveTextContent('Nowe');
+  });
+
+  it('Enter w polu imienia zapisuje', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe{Enter}');
+    expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
+    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+  });
+
+  it('only changed fields are sent', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    await user.click(saveBtn());
+    await within(dialog()).findByText('Zapisano.');
+    expect(setCalls()).toHaveLength(0);
+    await user.click(tile('Reżyser'));
+    await user.click(saveBtn());
+    await waitFor(() => expect(setCalls()).toHaveLength(1));
+    expect(rpc.mock.calls.filter(([n]) => n === 'update_profile')).toHaveLength(1);
+  });
+
+  it('częściowa porażka zostawia resztę niezapisaną', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    await user.click(tile('Reżyser'));
     const base = rpc.getMockImplementation()!;
-    let release!: () => void;
-    const gate = new Promise<void>((r) => { release = r; });
-    let inFlight = 0;
-    let maxInFlight = 0;
-    rpc.mockImplementation(async (name, args) => {
-      inFlight++;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      if (name === 'set_avatar' && args.p_key === 'op90') await gate;
-      const res = await base(name, args);
-      inFlight--;
-      return res;
-    });
-    await user.click(tile('Operator'));
-    await user.click(tile('Reżyser'));
-    await user.click(tile('Montażystka'));
-    expect(rpc.mock.calls.filter(([n]) => n === 'set_avatar')).toHaveLength(1);
-    expect(tile('Montażystka')).toHaveAttribute('aria-pressed', 'true');
-    release();
-    await waitFor(() => expect(server.avatarKey).toBe('edit90'));
-    await waitFor(() => expect(tile('Montażystka')).toHaveAttribute('aria-pressed', 'true'));
-    expect(maxInFlight).toBe(1);
-    expect(rpc.mock.calls.filter(([n]) => n === 'set_avatar').map(([, a]) => a)).toEqual([{ p_key: 'op90' }, { p_key: 'edit90' }]);
-    expect(tile('Operator')).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('nieudany zapis nie gubi nowszego wyboru z kolejki', async () => {
-    const user = await openProfile();
-    const base = rpc.getMockImplementation()!;
-    let fail!: () => void;
-    const gate = new Promise<void>((r) => { fail = r; });
-    rpc.mockImplementationOnce(async () => {
-      await gate;
-      return { ok: false, error: 'NETWORK' };
-    });
-    rpc.mockImplementation(base);
-    await user.click(tile('Operator'));
-    await user.click(tile('Reżyser'));
-    fail();
-    await waitFor(() => expect(server.avatarKey).toBe('dir90'));
-    await waitFor(() => expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true'));
-  });
-
-  it('błąd zapisu avatara cofa wybór i pokazuje komunikat', async () => {
-    const user = await openProfile();
-    rpc.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
-    await user.click(tile('Reżyser'));
+    rpc.mockImplementation(async (name, args) =>
+      name === 'set_avatar' ? { ok: false, error: 'NETWORK' } : base(name, args));
+    await user.click(saveBtn());
     expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
-    expect(tile('Inicjały')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dialog()).getByText('Niezapisane zmiany: avatar')).toBeInTheDocument();
+    expect(saveBtn()).toBeEnabled();
+    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Escape zamyka okno i oddaje fokus przyciskowi Profil', async () => {
+  it('błędy imienia: puste, za długie, sieć', async () => {
+    const user = await openProfile();
+    await rename(user, 'X');
+    rpc.mockResolvedValueOnce({ ok: false, error: 'EMPTY_NAME' });
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Podaj imię.');
+    rpc.mockResolvedValueOnce({ ok: false, error: 'INVALID_INPUT' });
+    await user.click(saveBtn());
+    await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('Imię może mieć najwyżej 60 znaków.'));
+    rpc.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
+    await user.click(saveBtn());
+    await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.'));
+  });
+
+  it('Anuluj bez zmian zamyka od razu', async () => {
+    const user = await openProfile();
+    await user.click(cancelBtn());
+    expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument();
+  });
+
+  it('Anuluj ze zmianami pyta; Wróć do edycji zostawia okno, Odrzuć zmiany zamyka', async () => {
+    const user = await openProfile();
+    await user.click(tile('Reżyser'));
+    await user.click(cancelBtn());
+    expect(within(confirmDlg()).getByText('Odrzucić zmiany?')).toBeInTheDocument();
+    await user.click(within(confirmDlg()).getByRole('button', { name: 'Wróć do edycji' }));
+    expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).not.toBeInTheDocument();
+    expect(dialog()).toBeInTheDocument();
+    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(cancelBtn());
+    await user.click(within(confirmDlg()).getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument();
+  });
+
+  it('Escape ze zmianami pyta, a Escape w potwierdzeniu zamyka tylko potwierdzenie', async () => {
+    const user = await openProfile();
+    await user.click(tile('Reżyser'));
+    fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+    expect(confirmDlg()).toBeInTheDocument();
+    expect(dialog()).toBeInTheDocument();
+    fireEvent(confirmDlg(), new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).not.toBeInTheDocument();
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it('Escape bez zmian zamyka okno i oddaje fokus przyciskowi Profil', async () => {
     await openProfile();
     fireEvent(dialog(), new Event('cancel', { cancelable: true }));
     expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument();
