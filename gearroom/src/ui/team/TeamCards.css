@@ -48,6 +48,10 @@
 .team-item__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .team-item__name { font-size: 13px; }
 .team-item__btn { padding: 4px 8px; }
+.team-item__note {
+  margin-top: 2px; border-left: 2px solid var(--accent); padding-left: 8px; font-size: 12px; color: var(--muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
 
 .team-history { display: grid; gap: 6px; }
 .team-history__entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }

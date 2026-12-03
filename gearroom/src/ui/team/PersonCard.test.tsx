@@ -79,6 +79,23 @@ describe('PersonCard — nagłówek, rola, MA TERAZ', () => {
     expect(s.focus?.assetId).toBe('GR-0001');
   });
 
+  it('MA TERAZ: notatka pod sprzętem (line-clamp, pełna treść w title); bez notatki nic', async () => {
+    online(PIO.id, undefined, [{ ...PIO_LOAN, note: 'Dla Kasi, do piątku' }]);
+    render(<PersonCard userId={PIO.id} />);
+    const tile = screen.getByRole('listitem', { name: 'Sony FX3' });
+    const note = within(tile).getByText('Dla Kasi, do piątku');
+    expect(note).toHaveClass('team-item__note');
+    expect(note).toHaveAttribute('title', 'Dla Kasi, do piątku');
+    await screen.findByText('Brak pobrań.');
+  });
+
+  it('MA TERAZ: sprzęt bez notatki nie ma bloku notatki', async () => {
+    online(PIO.id);
+    render(<PersonCard userId={PIO.id} />);
+    expect(screen.getByRole('listitem', { name: 'Sony FX3' }).querySelector('.team-item__note')).toBeNull();
+    await screen.findByText('Brak pobrań.');
+  });
+
   it('bez sprzętu: Nic nie ma przy sobie.', async () => {
     online(PIO.id);
     render(<PersonCard userId={MAT.id} />);

@@ -7,7 +7,8 @@ import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { Avatar } from './Avatar';
 import { actorName } from './actorName';
-import { ACTION_LABEL } from './eventLabels';
+import { noteEventLabel } from './eventLabels';
+import { EventNote } from './EventNote';
 import { formatTime } from './formatTime';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { AssetFormDialog } from './AssetFormDialog';
@@ -223,11 +224,12 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                 return (
                   <li key={e.id}>
                     <span>{formatTime(e.occurredAt)}</span>
-                    <span>{ACTION_LABEL[e.action]}</span>
+                    <span>{noteEventLabel(e)}</span>
                     <span className="asset-card__actor">
                       <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
                       {actor}
                     </span>
+                    <EventNote event={e} />
                   </li>
                 );
               })}

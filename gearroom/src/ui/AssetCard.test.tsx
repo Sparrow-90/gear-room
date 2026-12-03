@@ -448,13 +448,12 @@ describe('AssetCard — notatka', () => {
     expect(await s().returnAsset('GR-0001', { condition: 'OK' })).toBe(true);
     const { unmount } = render(<AssetCard assetId="GR-0001" />);
     expect(screen.queryByRole('group', { name: 'NOTATKA' })).toBeNull();
-    expect(screen.queryByText('Stara notatka')).toBeNull();
     unmount();
     s().setCurrentUser('u-admin');
     expect(await s().checkoutAsset('GR-0001')).toBe(true);
     render(<AssetCard assetId="GR-0001" />);
     expect(noteBlock()).toHaveTextContent('Brak notatki.');
-    expect(screen.queryByText('Stara notatka')).toBeNull();
+    expect(within(noteBlock()).queryByText('Stara notatka')).toBeNull(); // history may still show it
   });
 
   it('Edytuj notatkę otwiera okno, zapis zamyka je i karta pokazuje nową treść', async () => {
@@ -469,5 +468,30 @@ describe('AssetCard — notatka', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Zapisz' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(noteBlock()).toHaveTextContent('Dla Kasi, do piątku');
+  });
+});
+
+describe('AssetCard — historia notatek', () => {
+  it('etykiety i treści notatek w historii karty', () => {
+    const base = useGearStore.getInitialState().data;
+    const mk = (id: string, action: 'CHECKOUT' | 'LOAN_NOTE_UPDATED', payload: Record<string, unknown>) => ({
+      id, assetId: 'GR-0001', actorId: 'u-kuba', action, occurredAt: `2026-12-01T10:0${id}:00.000Z`, operationId: `op${id}`, payload,
+    });
+    useGearStore.setState({
+      data: {
+        ...base,
+        events: [
+          mk('1', 'CHECKOUT', { note: 'pierwsza' }),
+          mk('2', 'LOAN_NOTE_UPDATED', { loanId: 'l', before: 'pierwsza', after: 'druga' }),
+          mk('3', 'LOAN_NOTE_UPDATED', { loanId: 'l', before: 'druga', after: null }),
+        ],
+      },
+    });
+    const { container } = render(<AssetCard assetId="GR-0001" />);
+    const log = container.querySelector('.asset-card__log') as HTMLElement;
+    expect(log).toHaveTextContent('Zmiana notatki');
+    expect(log).toHaveTextContent('Usunięcie notatki');
+    expect(log.querySelectorAll('del')).toHaveLength(2);
+    expect(log.querySelectorAll('.note-quote').length).toBe(4);
   });
 });

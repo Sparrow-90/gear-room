@@ -170,6 +170,7 @@ function LoanTile({ loan, onShow }: { loan: TeamMember['loans'][number]; onShow(
       <div className="team-item__text">
         <b id={nameId} className="team-item__name">{loan.name}</b>
         <span>{`${loan.assetCode} · od ${dayMonth(loan.since)} (${relDays(loan.since)})`}</span>
+        {loan.note && <span className="team-item__note" title={loan.note}>{loan.note}</span>}
       </div>
       <button type="button" className="btn team-item__btn" aria-label={`Pokaż ${loan.name}`} onClick={onShow}>Pokaż</button>
     </li>
