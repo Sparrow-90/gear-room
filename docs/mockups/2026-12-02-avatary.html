@@ -1,0 +1,106 @@
+<title>Avatary ekipy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — avatar set shown for approval
+   IDEA one-bit pixel portraits of a film crew, like stamped badges on the gear labels
+   PICTURE the five portraits large, then the same pixels at the sizes the app uses
+   COLOUR app ground #d3d5d0, panel #e4e5e1, ink #0e0e0e, accent #e8743b; avatar tiles use the six avatar tokens
+   TYPE Archivo expanded 800 + JetBrains Mono
+   LAYOUT title + five portraits in one row (wraps to 2-3 on phone); below: in-app sizes and the picker */
+:root{color-scheme:light;--bg:#d3d5d0;--panel:#e4e5e1;--ink:#0e0e0e;--accent:#e8743b;--muted:#555852;--line:1px solid #0e0e0e;--a1:#d9a384;--a2:#c2b178;--a3:#9fb58a;--a4:#86b3a8;--a5:#8fa6c4;--a6:#b49bb8}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'JetBrains Mono',ui-monospace,monospace;margin:0;overflow-x:clip}
+h1,h2,h3{font-family:'Archivo',system-ui,sans-serif;font-stretch:125%;font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px;margin-bottom:12px}h3{font-size:15px}
+p{margin:0}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.lede{max-width:66ch;margin-top:10px;font-size:15px}
+.set{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
+.card{border:var(--line);background:var(--panel)}
+.card svg{display:block;width:100%;height:auto;border-bottom:var(--line)}
+.card div{padding:8px 10px}
+.card b{display:block;font-size:14px}
+.card small{color:var(--muted);font-size:12px}
+.px{shape-rendering:crispEdges}
+.ctx{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.panel{border:var(--line);background:var(--panel)}
+.bar{display:flex;border-bottom:var(--line);font-size:12px;font-weight:700;align-items:center}
+.bar span{padding:9px 11px;border-right:var(--line);white-space:nowrap}
+.bar .on{background:var(--accent)}.bar .sp{flex:1;border-right:0}
+.who{display:flex;gap:6px;align-items:center}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-bottom:var(--line)}
+.row:last-child{border-bottom:0}
+.nm b{display:block;font-size:14px}.nm small{color:var(--muted);font-size:12px}
+.tile{border:var(--line);display:block}
+.tag{font-size:12px;font-weight:700;border:var(--line);padding:1px 6px;background:var(--accent)}
+.pick{padding:14px;display:grid;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opt{border:var(--line);background:var(--bg);padding:6px;display:grid;justify-items:center;gap:4px;font-size:11px;text-align:center}
+.opt.on{outline:3px solid var(--accent);outline-offset:-1px}
+.opt.up{place-content:center;min-height:100%;font-weight:700}
+.ini{width:48px;height:48px;border:var(--line);display:grid;place-items:center;font-weight:700;background:var(--a4)}
+.btn{font:700 12px 'JetBrains Mono',monospace;border:var(--line);background:var(--accent);padding:7px 12px;text-transform:uppercase;justify-self:start}
+.q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.q div{border:var(--line);background:var(--panel);padding:12px}
+.q h3{margin-bottom:4px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+@media(max-width:900px){.set{grid-template-columns:repeat(3,minmax(0,1fr))}.ctx,.q{grid-template-columns:1fr}}
+@media(max-width:520px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bar span:not(.on):not(.sp):not(.me){display:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Pięć avatarów ekipy, do wyboru zamiast zdjęcia</h1>
+  <p class="lede">Jednobitowe portrety w stylu z Twojego zrzutu, ale własne postaci z planu zdjęciowego. Rysowane na siatce 24×24, więc są ostre w każdym rozmiarze aplikacji. Tło kafla bierze kolor z palety avatarów, kreska jest czarna jak cała aplikacja.</p>
+  <div class="set" id="set"></div>
+</div></section>
+
+<section class="band" style="padding-top:0;background:var(--panel);border-block:var(--line)"><div class="wrap" style="padding-top:clamp(22px,3vw,40px)">
+  <h2>Wariant: ekipa z lat 90.</h2>
+  <p class="lede" style="margin-top:0">Ta sama kreska i siatka, ale fryzury, czapki i ciuchy z planu sprzed trzydziestu lat: daszek do tyłu i flanela, grunge'owe włosy ze słuchawkami na szyi, kapelusz rybacki z małymi okularami, poduszki w marynarce i frotka na kucyku.</p>
+  <div class="set" id="set90"></div>
+</div></section>
+
+<section class="band"><div class="wrap ctx">
+  <div>
+    <h2>W aplikacji</h2>
+    <div class="panel">
+      <div class="bar"><span style="font-family:Archivo;font-stretch:125%;font-weight:900;font-size:16px;padding:6px 11px">gearroom<span style="color:var(--accent)">.</span></span><span>LISTA</span><span class="on">ZESPÓŁ</span><span class="sp"></span><span class="me"><span class="who" id="me"></span></span></div>
+      <div id="rows"></div>
+    </div>
+    <p class="note">Górny pasek 24 px, lista 32 px. Osoby bez wybranego avatara dalej mają inicjały.</p>
+  </div>
+  <div>
+    <h2>Wybór w oknie „Profil”</h2>
+    <div class="panel pick">
+      <h3>ZDJĘCIE</h3>
+      <div class="grid" id="grid"></div>
+      <p class="note" style="margin:0">Wybrany avatar zapisuje się od razu. Możesz też wrócić do inicjałów.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Do decyzji</h2>
+  <div class="q">
+    <div><h3>Który zestaw</h3><p>Obecny, lata 90., czy oba (10 postaci do wyboru)?</p></div>
+    <div><h3>Zdjęcie też?</h3><p>Avatary obok własnego zdjęcia (jak w makiecie) czy zamiast wgrywania zdjęć?</p></div>
+    <div><h3>Ten sam avatar</h3><p>Czy dwie osoby mogą wybrać tę samą postać? Kolor tła i tak będzie różny.</p></div>
+  </div>
+</div></section>
+
+<script>{
+const G90={"op90":["........................","......############......",".....##############.....","....#####......#####....","....####.#.##.#.####....","....#######..#######....","....#..............#....","....#..............#....","....#..###....###..#....","....#..............#....","...##..##......##..##...","...#.#.##......##.#.#...","...#.#............#.#...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#....####....#.....","......#..######..#......",".......##########.......",".......#........#.......","...#####..####..#####...","..#.#.#.#......#.#.#.#..",".#.#.#.#.##..##.#.#.#.#."],"sound90":["........................","........###..###........","......#####..#####......",".....######..######.....","....#######..#######....","...####..........####...","...###............###...","...##..............##...","...##..###....###..##...","...##..............##...","...##..##......##..##...","...##..##......##..##...","...##..............##...","...##......##......##...","...##.....####.....##...","...##..............##...","...###...######...###...","...###............###...","...####..........####...","...####.########.####...","...####..........####...","...###.##......##.###...","..#..####......####..#..",".#....##........##....#."],"dir90":["........................","......############......",".....##############.....",".....##############.....","...##################...","..#..................#..","....#..............#....","....#..............#....","....#..###....###..#....","....#..............#....","...##.####....####.##...","...#.#####.##.#####.#...","...#.#.##......##.#.#...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#....####....#.....","......#..........#......",".......##########.......",".......#........#.......","...#####........#####...","..#..................#..",".#....................#."],"prod90":["........................","......############......",".....##############.....","....################....","...####..........####...","...###............###...","...##..............##...","...##..............##...","...##..###....###..##...","...##..............##...","...##..##......##..##...","...##..##......##..##...","...##..............##...","...##......##......##...","...##.....####.....##...","...###............###...","..####...######...####..",".##.##............##.##.","#...#.#..........#.#...#",".......##########.......",".......##########.......","#######..........#######","#.....#..........#.....#","#.....#..........#.....#"],"edit90":[".........######.........","........#.#..#.#........",".........######.........","......############......",".....##############.....","....##............##....","....#..............#....","....#..............#....","...#######....#######...","...#.#...#....#...#.#...","...#.#.###.##.###.#.#...","...#.#.###....###.#.#...","...#######....#######...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#............#.....","......#..........#......",".......##########.......",".......#........#.......","...#####.#....#.#####...","..#......#....#......#..",".#.......#....#.......#."]};
+const N90=[["op90","Operator","daszek do tyłu, bródka, flanela",2],["sound90","Dźwiękowiec","długie włosy, słuchawki na szyi",3],["dir90","Reżyser","kapelusz rybacki, małe okulary",5],["prod90","Producentka","cieniowane włosy, poduszki w marynarce",6],["edit90","Montażystka","frotka, duże okulary, bluza",1]];
+const G={"operator":["........................","......############......",".....##############.....","....####.######.####....","....################....","..#..................#..","..####################..","....#..............#....","....#..###....###..#....","....#..............#....","...##..##......##..##...","...#.#.##......##.#.#...","...#.#............#.#...","....#......##......#....","....#.#...####...#.#....","....##.#........#.##....","....###..######..###....",".....###........###.....","......############......",".......##########.......",".......#........#.......","...#####.######.#####...","..#.....#......#.....#..",".#.......######.......#."],"sound":["......############......",".....##..........##.....","....#..#.#.##.#.#..#....","...#.##############.#...","...##################...","...##..............##...","..###..............###..",".####..............####.",".####..###....###..####.",".####..............####.",".####..##......##..####.",".####..##......##..####.","..###..............###..","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#............#.....","......#..........#......",".......##########.......",".......#.#....#.#.......","...#####.#....#.#####...","..#......#....#......#..",".#....................#."],"gaffer":["..........####..........","........########........","......############......",".....##############.....","....################....","....#.#.#.#..#.#.#.#....","....################....","....#..............#....","....#..###....###..#....","....#..............#....","...##..##......##..##...","...#.#.##......##.#.#...","...#.#............#.#...","....#......##......#....","....#...########...#....","....#..##########..#....",".....#.#........#.#.....",".....#............#.....","......#..........#......",".......##########.......",".......#........#.......","...#####........#####...","..#.#..#........#..#.#..",".#..#..#.##..##.#..#..#."],"director":["........................","......############......","....################....","...##################...","..####################..","..###..............###..","..##................##..","..##................##..","..##.####......####.##..","..#.#....#....#....#.#..","..#.#.##.######.##.#.#..","..#.#.##.#....#.##.#.#..","..##.####......####.##..","..##.......##.......##..","..###.....####.....###..","..####............####..","...###...######...###...",".....#............#.....","......#..........#......",".......##########.......",".......##########.......","...#####.#.##.#.#####...","..#.....########.....#..",".#....................#."],"producer":[".........######.........","........########........",".........######.........","......############......",".....##############.....","....###..........###....","...##..............##...","...##..............##...","...##..###....###..##...","...##..............##...","...##..##......##..##...","...##..##......##..##...","...##..............##...","...##......##......##...","...##.....####.....##...","...###............###...","...###...######...###...","...####..........####...","...####..........####...",".......##########.......","...#.##..........##.#...","...##..#........#..##...","..#.....#......#.....#..",".#.......######.......#."]};
+const NAMES=[["operator","Operator","czapka i broda",2],["sound","Dźwiękowiec","słuchawki",3],["gaffer","Oświetleniowiec","czapka i wąs",1],["director","Reżyserka","grzywka i okulary",4],["producer","Producentka","kok i kołnierz",5]];
+const px=(k,s,bg)=>{let r='';G[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}));return '<svg class="px tile" viewBox="0 0 24 24" width="'+s+'" height="'+s+'" style="background:var(--a'+bg+')" aria-hidden="true"><g fill="#0e0e0e">'+r+'</g></svg>'};
+document.getElementById('set').innerHTML=NAMES.map(([k,n,d,c])=>'<div class="card">'+px(k,240,c).replace('width="240" height="240"','')+'<div><b>'+n+'</b><small>'+d+'</small></div></div>').join('');
+const px90=(k,bg)=>{let r='';G90[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}));return '<svg class="px tile" viewBox="0 0 24 24" style="background:var(--a'+bg+')" aria-hidden="true"><g fill="#0e0e0e">'+r+'</g></svg>'};
+document.getElementById('set90').innerHTML=N90.map(([k,n,d,c])=>'<div class="card">'+px90(k,c)+'<div><b>'+n+'</b><small>'+d+'</small></div></div>').join('');
+document.getElementById('me').innerHTML=px('director',24,4)+'Mateusz';
+const people=[["operator","Piotrek","piotrek@studio-a.test",2,'<span class="tag">1 szt.</span>'],["sound","Albert","albert@studio-a.test",3,'—'],["director","Mateusz","mateusz@studio-a.test",4,'—']];
+document.getElementById('rows').innerHTML=people.map(([k,n,e,c,g])=>'<div class="row">'+px(k,32,c)+'<div class="nm"><b>'+n+'</b><small>'+e+'</small></div><span>'+g+'</span></div>').join('')+'<div class="row"><span class="tile" style="width:32px;height:32px;display:grid;place-items:center;font-weight:700;font-size:12px;background:var(--a1)">ZO</span><div class="nm"><b>Zosia</b><small>bez avatara · inicjały</small></div><span>—</span></div>';
+document.getElementById('grid').innerHTML=NAMES.map(([k,n,d,c],i)=>'<div class="opt'+(i===3?' on':'')+'">'+px(k,48,c)+n+'</div>').join('')+'<div class="opt"><span class="ini">MA</span>Inicjały</div><div class="opt up">+ Wgraj<br>zdjęcie</div>';
+}</script>

@@ -1,0 +1,162 @@
+<title>Poprawki UX P1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — UX fixes shown for approval, in the app's own look
+   IDEA the real Gear Room screens, before/after where it matters
+   PICTURE the new top bar full width, then scene panel with tooltip, profile dialog, grouped list
+   COLOUR app tokens: ground #d3d5d0, panel #e4e5e1, ink #0e0e0e, accent #e8743b, ok #2f8f4e, danger-ink #a12d22
+   TYPE Archivo expanded 800 + JetBrains Mono
+   LAYOUT stacked bands: nav (before/after + phone), scene+profile side by side, list full width */
+:root{color-scheme:light;--bg:#d3d5d0;--panel:#e4e5e1;--ink:#0e0e0e;--accent:#e8743b;--muted:#555852;--ok:#2f8f4e;--dng:#a12d22;--line:1px solid #0e0e0e;--a4:#86b3a8;--a3:#9fb58a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'JetBrains Mono',monospace;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:21px;margin-bottom:10px}h3{font-size:14px}
+p{margin:0}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.lede{max-width:70ch;margin-top:10px}
+.tag{font-size:11px;font-weight:700;border:var(--line);padding:1px 6px;background:var(--panel);margin-right:6px}
+.tag.new{background:var(--accent)}
+.lbl{font-size:12px;color:var(--muted);margin:14px 0 6px}
+.bar{display:flex;align-items:stretch;border:var(--line);background:var(--panel);font-size:12px;font-weight:700;overflow:hidden}
+.bar>*{padding:10px 12px;border-right:var(--line);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.bar .logo{font-family:Archivo;font-stretch:125%;font-weight:900;font-size:17px}
+.bar .on{background:var(--accent)}
+.bar .srch{flex:1;color:var(--muted);font-weight:400}
+.bar .bld{background:var(--ink);color:var(--panel)}
+.bar .me{gap:10px}
+.bar .out{border-right:0}
+.av{position:relative;display:inline-block;border:var(--line);background:var(--a4);line-height:0}
+.av svg{display:block}
+.dot{position:absolute;right:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--panel)}
+.dot.off{border-radius:0;background:var(--dng)}
+.hint{font-size:11px;color:var(--muted);margin-top:6px}
+.phone{max-width:375px;border:var(--line);background:var(--bg)}
+.pbar{display:grid;grid-template-columns:auto 1fr auto auto;border-bottom:var(--line);background:var(--panel);font-size:12px;font-weight:700}
+.pbar>*{padding:9px 10px;border-right:var(--line);display:flex;align-items:center;gap:8px}
+.pbar>:last-child{border-right:0}
+.ptabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:var(--line);font-size:11px;font-weight:700;text-align:center}
+.ptabs span{padding:9px 4px;border-right:var(--line)}.ptabs span:last-child{border-right:0}.ptabs .on{background:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.scene{position:relative;border:var(--line);background:#cfd1cc;height:360px;overflow:hidden}
+.scene svg.room{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;left:30%;top:12%;background:var(--panel);border:var(--line);padding:8px 10px;font-size:12px;box-shadow:3px 3px 0 var(--ink);min-width:190px}
+.tip b{display:block;font-size:13px}
+.tip::after{content:'';position:absolute;left:44px;bottom:-7px;width:12px;height:12px;background:var(--panel);border-right:var(--line);border-bottom:var(--line);transform:rotate(45deg)}
+.tip .st{display:inline-block;margin-top:4px;font-weight:700;border:var(--line);padding:0 5px;background:var(--accent)}
+.ctr{position:absolute;right:12px;bottom:12px;display:flex;border:var(--line);background:var(--panel);font-size:12px;font-weight:700}
+.ctr span{padding:8px 11px;border-right:var(--line);white-space:nowrap}.ctr span:last-child{border-right:0}
+.ctr .edit{background:var(--ink);color:var(--panel)}
+.ctr .save{background:var(--accent)}
+.dlg{border:var(--line);background:var(--panel);max-width:440px}
+.dlg header{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:var(--line)}
+.dlg header small{color:var(--muted)}
+.dlg .body{padding:14px;display:grid;gap:10px}
+.inp{border:var(--line);background:var(--bg);padding:7px 9px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{border:var(--line);background:var(--bg);padding:10px 6px;display:grid;justify-items:center;gap:6px;font-size:12px}
+.opt.on{outline:3px solid var(--accent);outline-offset:-1px}
+.ini{width:72px;height:72px;font-size:20px;border:var(--line);display:grid;place-items:center;font-weight:700;background:var(--a4)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 14px;border-top:var(--line)}
+.dlg footer small{margin-right:auto;color:var(--muted)}
+.btn{font:700 12px/1.2 'JetBrains Mono',monospace;border:var(--line);background:var(--panel);padding:9px 14px;text-transform:uppercase;white-space:nowrap;display:inline-flex;align-items:center;min-height:36px}
+.btn.acc{background:var(--accent)}
+.list{border:var(--line);background:var(--panel)}
+.gh{display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg);border-bottom:var(--line);font-family:Archivo;font-stretch:115%;font-weight:800;font-size:13px}
+.gh span{font-family:'JetBrains Mono';font-weight:400;color:var(--muted);font-size:12px}
+.row{display:grid;grid-template-columns:90px minmax(0,1fr) 120px 110px;gap:10px;padding:8px 12px;border-bottom:var(--line);font-size:13px;align-items:center}
+.row .st{font-size:11px;font-weight:700;border:var(--line);padding:0 5px;justify-self:start}
+.row .st.out{background:var(--accent)}
+.muted{color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.notes div{border:var(--line);background:var(--panel);padding:12px}
+@media(max-width:900px){.two,.notes{grid-template-columns:1fr}}
+@media(max-width:640px){.bar .tabs-extra,.bar .srch{display:none}.row{grid-template-columns:76px minmax(0,1fr) auto}.row>:nth-child(3){display:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Szybkie poprawki UX (P1)</h1>
+  <p class="lede">Nawigacja, tryb budowy, okno profilu, podpowiedzi w 3D i lista według kategorii, pokazane w wyglądzie aplikacji. Pomarańczowa etykieta „nowe” oznacza zmianę względem dzisiaj.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>1. Górny pasek</h2>
+  <p class="lbl">DZIŚ</p>
+  <div class="bar"><span class="logo">gearroom<span style="color:var(--accent)">.</span></span><span class="on">EXPLORE</span><span class="tabs-extra">LISTA</span><span class="tabs-extra">AKTYWNOŚĆ</span><span class="tabs-extra">ZESPÓŁ</span><span class="srch">SZUKAJ: NAZWA, KOD, SERIA</span><span class="me"><span id="av24"></span>Mateusz <span style="font-weight:400;color:var(--ok)">● Na żywo</span></span><span class="bld">TRYB BUDOWY</span><span class="out">WYLOGUJ</span></div>
+  <p class="lbl"><span class="tag new">nowe</span>PROPOZYCJA</p>
+  <div class="bar"><span class="logo">gearroom<span style="color:var(--accent)">.</span></span><span class="on">EXPLORE</span><span class="tabs-extra">LISTA</span><span class="tabs-extra">AKTYWNOŚĆ</span><span class="tabs-extra">ZESPÓŁ</span><span class="srch">SZUKAJ: NAZWA, KOD, SERIA</span><span class="me" style="padding-block:6px"><span id="av32" class="av"></span>Mateusz</span><span class="out">WYLOGUJ</span></div>
+  <p class="hint">Avatar 32 px z kropką stanu w rogu: zielona = na żywo, kwadrat w kolorze ostrzegawczym = brak połączenia (dodatkowo pasek pod nawigacją, jak dziś). Kliknięcie avatara lub imienia otwiera Profil. „Wyloguj” stoi tuż obok. „Tryb budowy” przenosi się do sceny (punkt 2).</p>
+  <p class="lbl"><span class="tag new">nowe</span>TELEFON · BRAK POŁĄCZENIA</p>
+  <div class="phone"><div class="pbar"><span style="font-family:Archivo;font-stretch:125%;font-weight:900;font-size:16px">gearroom<span style="color:var(--accent)">.</span></span><span></span><span id="avph" class="av"></span><span>WYLOGUJ</span></div><div class="ptabs"><span class="on">EXPLORE</span><span>LISTA</span><span>AKTYW.</span><span>ZESPÓŁ</span></div><div style="padding:8px 10px;font-size:12px;font-weight:700;background:var(--dng);color:#fff">Brak połączenia — dane mogą być nieaktualne.</div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>2. Scena: tryb budowy i podpowiedź</h2>
+    <div class="scene">
+      <svg class="room" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <polygon points="0,90 300,0 600,90 600,360 0,360" fill="#b5b7b2"/><polygon points="0,250 300,170 600,250 300,360" fill="#dcddd9"/>
+        <polygon points="190,120 330,70 390,95 390,260 250,310 190,285" fill="#eceee9" stroke="#0e0e0e" stroke-width="1.5"/>
+        <polyline points="190,165 330,115 390,140" fill="none" stroke="#0e0e0e"/><polyline points="190,215 330,165 390,190" fill="none" stroke="#0e0e0e"/>
+        <rect x="236" y="128" width="30" height="22" fill="#1a1a1a"/><circle cx="240" cy="140" r="9" fill="#1a1a1a"/>
+        <rect x="300" y="128" width="14" height="24" fill="#1a1a1a"/>
+      </svg>
+      <div class="tip"><b>Sony FX3</b>GR-0001 · A·2·1<br><span class="st">Pobrany</span> przez Piotrka</div>
+      <div class="ctr"><span>Widok domyślny</span><span>+</span><span>−</span><span class="edit">Edytuj układ</span></div>
+    </div>
+    <p class="hint">Po najechaniu na sprzęt pojawia się sam dymek (bez pomarańczowego obrysu — obrys zostaje tylko dla zaznaczonego sprzętu) z nazwą, kodem, miejscem i stanem. Kliknięcie dalej otwiera kartę. Na dotyku dymka nie ma. „Edytuj układ” (tylko admin, komputer) stoi przy sterowaniu kamerą. W trybie budowy w tym miejscu są <b>Zapisz układ</b> / <b>Anuluj</b>:</p>
+    <div class="ctr" style="position:static;display:inline-flex;margin-top:8px"><span>Widok domyślny</span><span>+</span><span>−</span><span class="save">Zapisz układ (2)</span><span>Anuluj</span></div>
+    <p class="hint">Bez zmian „Zapisz układ” jest nieaktywny. Dymek: pierwszy po ~0,3 s, kolejne od razu; zakotwiczony tuż nad sprzętem (ok. 8 px odstępu, mała strzałka wskazuje sprzęt), a przy krawędzi ekranu przeskakuje pod lub obok, żeby się nie uciął.</p>
+  </div>
+  <div>
+    <h2>3. Okno profilu: jeden zapis</h2>
+    <div class="dlg" style="max-width:480px">
+      <header><span id="av64" class="av"></span><div><h3 style="font-size:20px">PROFIL</h3><small>Podgląd zmienia się od razu, zapis po kliknięciu „Zapisz”.</small></div></header>
+      <div class="body">
+        <label>Imię</label><div class="inp">Mateusz W.</div>
+        <label>Avatar</label><div class="grid" id="grid"></div>
+      </div>
+      <footer><small>Niezapisane zmiany: imię, avatar</small><span class="btn">Anuluj</span><span class="btn acc">Zapisz</span></footer>
+    </div>
+    <p class="hint">Imię i avatar to wersja robocza. Jeden przycisk zapisuje wszystko naraz i jest aktywny tylko wtedy, gdy coś się zmieniło. Anuluj i Escape przy niezapisanych zmianach pytają: „Odrzucić zmiany?”.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>4. Lista według kategorii</h2>
+  <div class="list">
+    <div class="gh">Kamera <span>1</span></div>
+    <div class="row"><b>GR-0001</b><span>Sony FX3</span><span class="muted">A·2·1</span><span class="st out">Pobrany</span></div>
+    <div class="gh">Obiektyw <span>1</span></div>
+    <div class="row"><b>GR-0002</b><span>Sony FE 24-70 GM II</span><span class="muted">A·2·2</span><span class="st">Dostępny</span></div>
+    <div class="gh">Mikrofon <span>1</span></div>
+    <div class="row"><b>GR-0003</b><span>Rode NTG5</span><span class="muted">A·1·3</span><span class="st">Dostępny</span></div>
+    <div class="gh">Lampa <span>2</span></div>
+    <div class="row"><b>GR-0005</b><span>Aputure 300d</span><span class="muted">B·1·1</span><span class="st">Dostępny</span></div>
+    <div class="row"><b>GR-0004</b><span>Lampa E2E</span><span class="muted">B·2·1</span><span class="st">Dostępny</span></div>
+  </div>
+  <p class="hint">Nagłówek kategorii przykleja się u góry podczas przewijania. Nagłówki w kolejności kategorii aplikacji, liczba sztuk po prawej. W grupie sprzęt jest posortowany po nazwie. Wyszukiwanie i „Pokaż wycofane” działają jak dziś, a puste kategorie się nie pokazują.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Do decyzji</h2>
+  <div class="notes">
+    <div><h3>Akcept całości</h3><p>Czy wszystkie 4 elementy wchodzą tak, jak są pokazane? Poprawki z przeglądu UX są już naniesione: cichy „Wyloguj”, licznik zmian, podgląd avatara, przyklejone nagłówki.</p></div>
+    <div><h3>Wyloguj</h3><p>Osobny przycisk obok użytkownika (jak wyżej) czy w menu po kliknięciu avatara (Profil / Wyloguj)?</p></div>
+    <div><h3>Podpowiedź w 3D</h3><p>Pokazywać też, czyje miejsce jest puste (np. „Miejsce na: Sony FX3”), gdy sprzęt jest pobrany?</p></div>
+  </div>
+</div></section>
+
+<script>{
+const G={"op90":["........................","......############......",".....##############.....","....#####......#####....","....####.#.##.#.####....","....#######..#######....","....#..............#....","....#..............#....","....#..###....###..#....","....#..............#....","...##..##......##..##...","...#.#.##......##.#.#...","...#.#............#.#...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#....####....#.....","......#..######..#......",".......##########.......",".......#........#.......","...#####..####..#####...","..#.#.#.#......#.#.#.#..",".#.#.#.#.##..##.#.#.#.#."],"sound90":["........................","........###..###........","......#####..#####......",".....######..######.....","....#######..#######....","...####..........####...","...###............###...","...##..............##...","...##..###....###..##...","...##..............##...","...##..##......##..##...","...##..##......##..##...","...##..............##...","...##......##......##...","...##.....####.....##...","...##..............##...","...###...######...###...","...###............###...","...####..........####...","...####.########.####...","...####..........####...","...###.##......##.###...","..#..####......####..#..",".#....##........##....#."],"dir90":["........................","......############......",".....##############.....",".....##############.....","...##################...","..#..................#..","....#..............#....","....#..............#....","....#..###....###..#....","....#..............#....","...##.####....####.##...","...#.#####.##.#####.#...","...#.#.##......##.#.#...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#....####....#.....","......#..........#......",".......##########.......",".......#........#.......","...#####........#####...","..#..................#..",".#....................#."],"prod90":["........................","......############......",".....##############.....","....################....","...####..........####...","...###............###...","...##..............##...","...##..............##...","...##..###....###..##...","...##..............##...","...##..##......##..##...","...##..##......##..##...","...##..............##...","...##......##......##...","...##.....####.....##...","...###............###...","..####...######...####..",".##.##............##.##.","#...#.#..........#.#...#",".......##########.......",".......##########.......","#######..........#######","#.....#..........#.....#","#.....#..........#.....#"],"edit90":[".........######.........","........#.#..#.#........",".........######.........","......############......",".....##############.....","....##............##....","....#..............#....","....#..............#....","...#######....#######...","...#.#...#....#...#.#...","...#.#.###.##.###.#.#...","...#.#.###....###.#.#...","...#######....#######...","....#......##......#....","....#.....####.....#....","....#..............#....",".....#...######...#.....",".....#............#.....","......#..........#......",".......##########.......",".......#........#.......","...#####.#....#.#####...","..#......#....#......#..",".#.......#....#.......#."]};
+const pathFor=k=>{let d='';G[k].forEach((row,y)=>{let x=0;while(x<24){if(row[x]==='#'){let s=x;while(x<24&&row[x]==='#')x++;d+='M'+s+' '+y+'h'+(x-s)+'v1h-'+(x-s)+'z';}else x++;}});return d};
+const svg=(k,s)=>'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0e0e0e" d="'+pathFor(k)+'"/></svg>';
+document.getElementById('av24').innerHTML='<span class="av">'+svg('dir90',24)+'</span>';
+document.getElementById('av32').innerHTML=svg('dir90',32)+'<span class="dot" title="Na żywo"></span>';
+document.getElementById('avph').innerHTML=svg('dir90',28)+'<span class="dot off" title="Offline"></span>';
+document.getElementById('av64').innerHTML=svg('sound90',64);
+const N=[['op90','Operator'],['sound90','Dźwiękowiec'],['dir90','Reżyser'],['prod90','Producentka'],['edit90','Montażystka']];
+document.getElementById('grid').innerHTML=N.map(([k,n])=>'<div class="opt'+(k==='sound90'?' on':'')+'"><span class="av">'+svg(k,72)+'</span>'+n+'</div>').join('')+'<div class="opt"><span class="ini">MW</span>Inicjały</div>';
+}</script>
