@@ -1,6 +1,6 @@
 # P2 — notatka przy pobraniu: projekt
 
-**Status:** projekt do akceptu, po recenzji wykonawcy (makieta zaakceptowana 2026-12-03 z jedną zmianą: bez kodu kreskowego w oknie „Pobierz”).
+**Status:** wdrożone na `feat/p2-external-loans` (makieta zaakceptowana 2026-12-03 z jedną zmianą: bez kodu kreskowego w oknie „Pobierz”; E2E `e2e:notes`).
 **Makieta:** `docs/mockups/2026-12-03-p2-notatka.html` (artifact https://claude.ai/artifact/QtUMbnU3hwsV7gEM3NwCDK).
 **Gałąź:** `feat/p2-external-loans` (od `feat/ux-quick-wins`, czyli z P1).
 
