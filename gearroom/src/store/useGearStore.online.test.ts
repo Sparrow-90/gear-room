@@ -230,6 +230,15 @@ describe('useGearStore — tryb online', () => {
     expect(useGearStore.getState().build!.attempt!.n).toBe(1);
   });
 
+  it('saveBuild, którego RPC rzuca wyjątek, zdejmuje saving', async () => {
+    await goOnline();
+    useGearStore.getState().enterBuild();
+    useGearStore.getState().renameDraftFixture('F-A', 'Mój regał');
+    rpc.mockRejectedValueOnce(new Error('x'));
+    await expect(useGearStore.getState().saveBuild('op-1')).rejects.toThrow('x');
+    expect(useGearStore.getState().build!.saving).toBe(false);
+  });
+
   it('saveBuild z LAYOUT_CONFLICT: draft zostaje, dane się przeładowują', async () => {
     await goOnline();
     useGearStore.getState().enterBuild();

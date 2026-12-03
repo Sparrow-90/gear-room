@@ -735,6 +735,9 @@ export const useGearStore = create<GearStore>()(
                 p_expected_version: build.baseVersion,
                 p_operation_id: operationId ?? uuid(),
               });
+            } catch (e) {
+              failed();
+              throw e;
             } finally {
               savingLayout = false;
             }
