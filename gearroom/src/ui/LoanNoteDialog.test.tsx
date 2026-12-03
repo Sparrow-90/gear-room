@@ -143,17 +143,55 @@ describe('LoanNoteDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('NO_ACTIVE_LOAN (zwrot w trakcie edycji): alert i okno zostaje', async () => {
+  it('zwrot w trakcie edycji: komunikat NO_ACTIVE_LOAN, tekst zostaje, Zapisz nieaktywny', async () => {
     const { user, onClose } = await openWith('Dla Kasi');
     await user.type(field(), '!');
     await act(async () => {
       expect(await store().returnAsset('GR-0001', { condition: 'OK' })).toBe(true);
     });
     expect(dialog()).toBeInTheDocument();
-    await user.click(saveBtn());
     expect(within(dialog()).getByRole('alert')).toHaveTextContent('Ten sprzęt nie jest aktualnie wypożyczony.');
+    expect(saveBtn()).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
     expect(field()).toHaveValue('Dla Kasi!');
+  });
+
+  it('zwrot i ponowne pobranie przez kogoś innego: okno nie śledzi nowego wypożyczenia', async () => {
+    const calls: string[] = [];
+    const { user } = await openWith('Dla Kasi');
+    await act(async () => {
+      expect(await store().returnAsset('GR-0001', { condition: 'OK' })).toBe(true);
+      store().setCurrentUser('u-admin');
+      expect(await store().checkoutAsset('GR-0001', { note: 'Nowa notatka Oli' })).toBe(true);
+    });
+    useGearStore.setState({
+      setLoanNote: (_id, note) => {
+        calls.push(note);
+        return Promise.resolve(true);
+      },
+    });
+    expect(field()).toHaveValue('Dla Kasi');
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Ten sprzęt nie jest aktualnie wypożyczony.');
+    expect(saveBtn()).toBeDisabled();
+    await user.type(field(), '!');
+    expect(saveBtn()).toBeDisabled();
+    fireEvent.submit(field().closest('form')!);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('Escape w trakcie zapisu nic nie robi (bez pytania, okno zostaje)', async () => {
+    let resolve: (ok: boolean) => void = () => {};
+    const { user, onClose } = await openWith('Dla Kasi');
+    useGearStore.setState({ setLoanNote: () => new Promise<boolean>((r) => { resolve = r; }) });
+    await user.type(field(), '!');
+    await user.click(saveBtn());
+    expect(saveBtn()).toBeDisabled();
+    fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).toBeNull();
+    expect(dialog()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => resolve(true));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('NOT_BORROWER: własny tekst okna', async () => {

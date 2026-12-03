@@ -16,17 +16,20 @@ const noteError = (code: StoreError | null): string =>
 /**
  * Edits the note of the asset's active loan (borrower or admin). „Zapisz” is active only after a change (compared
  * after normalization); an empty field removes the note. Cancel and Escape ask before discarding a change.
- * If the loan ends meanwhile (realtime), the dialog stays open and a save shows the server's error.
+ * If the loan it was opened for ends meanwhile (realtime), the dialog stays open, keeps the text and disables saving.
  */
 export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(): void }) {
   const titleId = useId();
   const fieldId = useId();
   const store = useGearStore.getState;
   const asset = useGearStore((s) => s.data.assets.find((a) => a.id === assetId));
-  const loanNote = useGearStore((s) => {
-    const loan = activeLoan(s.data, assetId);
-    return loan ? (loan.note ?? '') : null;
-  });
+  const loanId = useGearStore((s) => activeLoan(s.data, assetId)?.id ?? null);
+  const liveNote = useGearStore((s) => activeLoan(s.data, assetId)?.note ?? '');
+  // The dialog belongs to the loan that was active when it opened. If that loan ends (even if someone checks the
+  // asset out again meanwhile), it stops tracking the asset: the last text stays, saving is off, a notice explains.
+  const [openLoanId] = useState(loanId);
+  const ended = openLoanId === null || loanId !== openLoanId;
+  const loanNote = ended ? null : liveNote;
 
   // The last known asset and note: if the loan (or asset) disappears meanwhile, the dialog keeps showing them.
   const [shown, setShown] = useState(() => ({ name: asset?.name ?? '', code: asset?.assetCode ?? '' }));
@@ -62,12 +65,17 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
   const tooLong = length > NOTE_MAX;
   const dirty = normalized !== (normalizeNote(base) ?? '');
 
-  const requestClose = () => (dirty ? setConfirming(true) : onClose());
+  const requestClose = () => {
+    // Mid-save, Escape and a backdrop click do nothing (no „Odrzucić zmiany?” over a running request).
+    if (busy) return;
+    if (dirty) setConfirming(true);
+    else onClose();
+  };
   const { dialogProps, focusFirst } = useModalDialog(requestClose);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy || !dirty || tooLong) return;
+    if (busy || !dirty || tooLong || ended) return;
     setBusy(true);
     setError(null);
     if (op.current?.note !== normalized) op.current = { note: normalized, id: uuid() };
@@ -115,10 +123,14 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
               />
               <p id={`${fieldId}-hint`} className="action-dialog__hint">Puste pole usuwa notatkę. Zmiana trafi do historii.</p>
             </div>
-            {error && <p key={error} role="alert" className="action-dialog__error">{error}</p>}
+            {ended ? (
+              <p role="alert" className="action-dialog__error">{errorMessage.NO_ACTIVE_LOAN}</p>
+            ) : (
+              error && <p key={error} role="alert" className="action-dialog__error">{error}</p>
+            )}
             <div className="action-dialog__actions">
               <button type="button" className="btn" disabled={busy} onClick={requestClose}>Anuluj</button>
-              <button type="submit" className="btn btn--primary" disabled={!dirty || tooLong || busy}>Zapisz</button>
+              <button type="submit" className="btn btn--primary" disabled={!dirty || tooLong || busy || ended}>Zapisz</button>
             </div>
           </div>
         </form>
