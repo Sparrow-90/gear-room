@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
-import { LIVE_LABEL, TopBar } from './TopBar';
+import { LIVE_LABEL } from './liveLabels';
+import { TopBar } from './TopBar';
 
 const stubMatchMedia = (matches: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -150,7 +151,6 @@ describe('TopBar — stan połączenia', () => {
     goOnline('live');
     const { container } = render(<TopBar />);
     const dot = screen.getByRole('img', { name: 'Na żywo' });
-    expect(dot).toHaveAttribute('title', 'Na żywo');
     expect(dot).toHaveAttribute('data-live', 'live');
     expect(screen.queryByText('Na żywo')).toBeNull();
     expect(screen.getByRole('button', { name: 'Profil' }).querySelector('.avatar')).toHaveClass('avatar--32');
@@ -163,6 +163,25 @@ describe('TopBar — stan połączenia', () => {
     render(<TopBar />);
     expect(screen.getByRole('img', { name: label })).toHaveAttribute('data-live', live);
     expect(screen.queryByText(label)).toBeNull();
+  });
+
+  // The dot ignores the pointer (it overlaps the avatar), so the hint sits on the element actually hovered.
+  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Profil button carries the hint "Profil · %s"', (live, label) => {
+    goOnline(live as keyof typeof LIVE_LABEL);
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Profil · ${label}`);
+    expect(screen.getByRole('img', { name: label })).not.toHaveAttribute('title');
+  });
+
+  it('demo: the Profil hint has no status', () => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Profil');
   });
 
   it('marks the offline dot with a distinct shape', () => {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
-import { useGearStore, type LiveStatus, type View } from '../store/useGearStore';
+import { useGearStore, type View } from '../store/useGearStore';
 import { Avatar } from './Avatar';
+import { LIVE_LABEL } from './liveLabels';
 import { ProfileDialog } from './ProfileDialog';
 import { SearchBox } from './SearchBox';
 
@@ -18,9 +19,6 @@ export interface TopBarProps {
   /** Asks before an action would discard an unsaved build draft; calls `proceed` once confirmed. */
   confirmDiscard?: (proceed: () => void) => void;
 }
-
-/** Realtime connection labels: shown only as the status dot's accessible name and tooltip. */
-export const LIVE_LABEL: Record<Exclude<LiveStatus, 'off'>, string> = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Brak połączenia' };
 
 const proceedAtOnce = (proceed: () => void) => proceed();
 
@@ -106,6 +104,8 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             type="button"
             className="topbar__account"
             aria-label="Profil"
+            // The status dot ignores the pointer (it overlaps the avatar): its hint sits on the hovered button.
+            title={online && live !== 'off' ? `Profil · ${LIVE_LABEL[live]}` : 'Profil'}
             disabled={!online}
             onClick={() => setProfileOpen(true)}
           >
@@ -113,7 +113,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             <span className="topbar__account-name">{displayName}</span>
           </button>
           {online && live !== 'off' && (
-            <span className="topbar__live-dot" role="img" aria-label={LIVE_LABEL[live]} title={LIVE_LABEL[live]} data-live={live} />
+            <span className="topbar__live-dot" role="img" aria-label={LIVE_LABEL[live]} data-live={live} />
           )}
         </div>
       ) : (
