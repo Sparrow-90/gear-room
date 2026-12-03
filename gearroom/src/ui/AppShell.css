@@ -12,17 +12,7 @@
 .topbar__user select { font: inherit; background: transparent; border: 0; color: inherit; text-transform: none; }
 .topbar__reset { cursor: pointer; border-right: 0; margin-left: auto; }
 .topbar__dot { color: var(--accent); }
-.topbar__build { cursor: pointer; background: var(--ink); color: var(--panel); }
-.topbar__build:hover { background: var(--accent); color: var(--accent-ink); }
-.topbar__build-note { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
 .topbar__search-toggle { display: none; cursor: pointer; }
-/* Realtime connection: dot + label next to the name (the phone shows the dot only, labelled by aria-label). */
-.topbar__live { gap: 8px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
-.topbar__live-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; background: var(--ok); }
-.topbar__live[data-live='connecting'] .topbar__live-dot { background: transparent; border: 2px solid var(--muted); }
-.topbar__live[data-live='connecting'] { color: var(--muted); }
-.topbar__live[data-live='offline'] .topbar__live-dot { background: var(--danger-ink); border-radius: 0; } /* square: not colour alone */
-.topbar__live[data-live='offline'] { color: var(--danger-ink); }
 .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
 
 .search { position: relative; width: 100%; }
@@ -71,21 +61,22 @@
 @media (max-width: 760px) {
   .app-shell { min-height: 100dvh; }
   .topbar__cell { padding: 10px 12px; }
-  /* Row 1: logo + search icon. Row 2 (when open): search. Row 3: tabs. Row 4: demo controls. */
-  .topbar__logo { order: 1; flex: 1 1 auto; font-size: 20px; }
+  /* Row 1: logo, search icon, avatar with status dot, WYLOGUJ. Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
+  .topbar__logo { order: 1; flex: 1 1 auto; min-width: 0; font-size: 20px; }
   .topbar__search-toggle { order: 2; display: flex; justify-content: center; width: 48px; border-right: 0; }
   .topbar[data-search-open='true'] .topbar__search-toggle { background: var(--ink); color: var(--panel); }
-  .topbar__search { order: 3; display: none; flex: 1 1 100%; border-right: 0; border-top: var(--line); }
+  .topbar__search { order: 5; display: none; flex: 1 1 100%; border-right: 0; border-top: var(--line); }
   .topbar[data-search-open='true'] .topbar__search { display: flex; }
   .search__dropdown { left: -12px; right: -12px; min-width: 0; }
-  .topbar__tabs { order: 4; flex: 1 1 100%; border-top: var(--line); }
+  .topbar__tabs { order: 6; flex: 1 1 100%; border-top: var(--line); }
   .topbar__tab { flex: 1 1 0; justify-content: center; padding-left: 4px; padding-right: 4px; }
   .topbar__tab:last-child { border-right: 0; }
-  .topbar__user { order: 5; flex: 1 1 auto; min-width: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
+  .topbar__user { order: 7; flex: 1 1 100%; min-width: 0; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
   .topbar__user select { width: 100%; min-width: 0; }
-  .topbar__build-note { order: 7; flex: 1 1 100%; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
-  .topbar__live { order: 5; flex: none; justify-content: center; min-width: 44px; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
-  .topbar__reset { order: 6; margin-left: 0; border-top: var(--line); padding-top: 6px; padding-bottom: 6px; }
+  .topbar__user-group { order: 3; flex: none; }
+  .topbar__user-group .topbar__live-dot { left: 38px; }
+  .topbar__account-name { display: none; }
+  .topbar__reset { order: 4; margin-left: 0; }
 
   /* List at 360 px: KOD, NAZWA, SLOT and STATUS fit without horizontal scrolling. */
   .list-table__opt { display: none; }
@@ -100,5 +91,12 @@
   .app-shell[data-sheet-open='true'] .list-view,
   .app-shell[data-sheet-open='true'] .activity { padding-bottom: 88px; }
 }
-.topbar__account { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; }
+.topbar__user-group { position: relative; }
+.topbar__account { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; transition: transform 120ms ease-out; }
+.topbar__account:disabled { cursor: default; }
+.topbar__account:not(:disabled):active { transform: scale(0.97); }
+/* Realtime status: a dot on the avatar's lower right corner (a sibling of the profile button, so it survives the button being disabled). */
+.topbar__live-dot { position: absolute; left: 40px; top: calc(50% + 10px); width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--panel); background: var(--ok); pointer-events: none; }
+.topbar__live-dot[data-live='connecting'] { background: var(--muted); }
+.topbar__live-dot[data-live='offline'] { background: var(--danger-ink); border-radius: 0; } /* square: not colour alone */
 .topbar__account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

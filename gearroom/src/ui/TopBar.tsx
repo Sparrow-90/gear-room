@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type LiveStatus, type View } from '../store/useGearStore';
-import { MOBILE_QUERY } from '../styles/breakpoints';
 import { Avatar } from './Avatar';
 import { ProfileDialog } from './ProfileDialog';
 import { SearchBox } from './SearchBox';
-import { useMediaQuery } from './useMediaQuery';
 
 const TABS: { view: View; label: string }[] = [
   { view: 'explore', label: 'EXPLORE' },
@@ -21,8 +19,8 @@ export interface TopBarProps {
   confirmDiscard?: (proceed: () => void) => void;
 }
 
-/** Realtime connection labels (the phone shows only the dot, labelled with the same text). */
-const LIVE_LABEL: Record<Exclude<LiveStatus, 'off'>, string> = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Offline' };
+/** Realtime connection labels: shown only as the status dot's accessible name and tooltip. */
+export const LIVE_LABEL: Record<Exclude<LiveStatus, 'off'>, string> = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Brak połączenia' };
 
 const proceedAtOnce = (proceed: () => void) => proceed();
 
@@ -46,8 +44,6 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const displayName = teamName ?? profileName;
   const avatarKey = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.avatarKey : undefined));
   const signOut = useAuthStore((s) => s.signOut);
-  const isAdmin = users.find((u) => u.id === currentUserId)?.role === 'admin';
-  const isMobile = useMediaQuery(MOBILE_QUERY);
   const store = useGearStore.getState;
 
   /** Runs `action`, first asking to discard the draft when it is dirty. */
@@ -105,16 +101,21 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       </nav>
       <div id="topbar-search" className="topbar__cell topbar__search"><SearchBox inputRef={searchInput} onChoose={() => setSearchOpen(false)} /></div>
       {signedIn ? (
-        <button
-          type="button"
-          className="topbar__cell topbar__user topbar__account"
-          aria-label="Profil"
-          disabled={!online}
-          onClick={() => setProfileOpen(true)}
-        >
-          <Avatar id={profileId} name={displayName} size={24} avatarKey={avatarKey} />
-          <span className="topbar__account-name">{displayName}</span>
-        </button>
+        <div className="topbar__cell topbar__user-group">
+          <button
+            type="button"
+            className="topbar__account"
+            aria-label="Profil"
+            disabled={!online}
+            onClick={() => setProfileOpen(true)}
+          >
+            <Avatar id={profileId} name={displayName} size={32} avatarKey={avatarKey} />
+            <span className="topbar__account-name">{displayName}</span>
+          </button>
+          {online && live !== 'off' && (
+            <span className="topbar__live-dot" role="img" aria-label={LIVE_LABEL[live]} title={LIVE_LABEL[live]} data-live={live} />
+          )}
+        </div>
       ) : (
         <label className="topbar__cell topbar__user">
           <span className="visually-hidden">Użytkownik</span>
@@ -124,29 +125,6 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             ))}
           </select>
         </label>
-      )}
-      {online && live !== 'off' && (
-        isMobile
-          ? (
-            <span className="topbar__cell topbar__live" data-live={live} role="img" aria-label={LIVE_LABEL[live]}>
-              <span className="topbar__live-dot" aria-hidden="true" />
-            </span>
-          )
-          : (
-            <span className="topbar__cell topbar__live" data-live={live}>
-              <span className="topbar__live-dot" aria-hidden="true" />
-              {LIVE_LABEL[live]}
-            </span>
-          )
-      )}
-      {isAdmin && view === 'explore' && !building && (
-        isMobile
-          ? <span className="topbar__cell topbar__build-note">Tryb budowy jest dostępny na komputerze</span>
-          : (
-            <button type="button" className="topbar__cell topbar__build" onClick={() => store().enterBuild()}>
-              TRYB BUDOWY
-            </button>
-          )
       )}
       {signedIn ? (
         <button type="button" className="topbar__cell topbar__reset" onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
