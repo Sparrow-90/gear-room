@@ -28,6 +28,11 @@ dialog.action-dialog {
 .action-dialog__field { display: flex; flex-direction: column; gap: 4px; border: 0; margin: 0; padding: 0; }
 .action-dialog__field textarea, .action-dialog__field select { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
 .action-dialog__field textarea:focus-visible, .action-dialog__field select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.action-dialog__labelrow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.action-dialog__count { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.action-dialog__count--over { color: var(--danger-ink); font-weight: 700; }
+.action-dialog__field textarea[aria-invalid='true'] { border-color: var(--danger-ink); outline: 2px solid var(--danger-ink); outline-offset: -2px; }
+.action-dialog__hint { margin: 0; color: var(--muted); font-size: 11px; }
 .action-dialog__notice { margin: 0; border: var(--line); border-left: 6px solid var(--accent); padding: 6px 8px; font-weight: 700; }
 .action-dialog__notice:empty { display: none; }
 .action-dialog__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }

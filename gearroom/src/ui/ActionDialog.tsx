@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { NOTE_MAX, noteLength, normalizeNote } from '../domain/loanNote';
 import { isAdmin as isAdminIn } from '../domain/ruleHelpers';
 import { activeLoan, openIssue } from '../domain/rules';
 import { selectAssetView } from '../domain/selectors';
@@ -6,7 +7,6 @@ import type { GearState, ReturnCondition } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
-import { Barcode } from './Barcode';
 import { StatusBadge } from './StatusBadge';
 import { useModalDialog } from './useModalDialog';
 import './shared.css';
@@ -65,6 +65,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [note, setNote] = useState('');
   const [slotId, setSlotId] = useState(() => selectAssetView(data, assetId)?.homeSlot?.id ?? '');
   const [report, setReport] = useState('');
+  const [checkoutNote, setCheckoutNote] = useState('');
+  const noteId = useId();
 
   const { dialogProps, focusFirst } = useModalDialog(onClose);
 
@@ -87,6 +89,9 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
   const { asset, homeSlot, fixture, loan } = view;
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
+  const normalizedCheckoutNote = normalizeNote(checkoutNote);
+  const checkoutNoteLength = noteLength(normalizedCheckoutNote ?? '');
+  const checkoutNoteTooLong = checkoutNoteLength > NOTE_MAX;
   const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
 
   // The same opId is reused on retry (e.g. after NETWORK), so a request that did reach the server is not repeated.
@@ -120,8 +125,6 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
           {action === 'return' && <div><dt>TRZYMA</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>}
         </dl>
 
-        {action === 'checkout' && <div className="action-dialog__barcode"><Barcode value={asset.assetCode} /></div>}
-
         <div className="action-dialog__body">
           {action === 'return' && (
             <>
@@ -147,6 +150,32 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
             </>
           )}
 
+          {action === 'checkout' && (
+            <div className="action-dialog__field">
+              <div className="action-dialog__labelrow">
+                <label htmlFor={`${noteId}-input`}>Notatka (opcjonalnie)</label>
+                <span
+                  id={`${noteId}-count`}
+                  className={checkoutNoteTooLong ? 'action-dialog__count action-dialog__count--over' : 'action-dialog__count'}
+                >
+                  {checkoutNoteLength} / {NOTE_MAX}
+                  {checkoutNoteTooLong && ' · za długa'}
+                </span>
+              </div>
+              <textarea
+                id={`${noteId}-input`}
+                value={checkoutNote}
+                onChange={(e) => setCheckoutNote(e.target.value)}
+                rows={3}
+                aria-invalid={checkoutNoteTooLong}
+                aria-describedby={`${noteId}-hint ${noteId}-count`}
+              />
+              <p id={`${noteId}-hint`} className="action-dialog__hint">
+                Np. dla kogo, do kiedy, kontakt. Bierzesz dla siebie? Zostaw puste.
+              </p>
+            </div>
+          )}
+
           {action === 'report' && (
             <label className="action-dialog__field">
               Opis
@@ -163,8 +192,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                 ref={focusFirst}
                 type="button"
                 className="btn btn--primary"
-                disabled={busy || changed}
-                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, undefined, opId))}
+                disabled={busy || changed || checkoutNoteTooLong}
+                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, { note: normalizedCheckoutNote }, opId))}
               >
                 Potwierdź pobranie
               </button>
