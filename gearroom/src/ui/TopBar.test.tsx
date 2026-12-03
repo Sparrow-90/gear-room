@@ -153,3 +153,56 @@ describe('TopBar — zakładka ZESPÓŁ', () => {
     expect(useGearStore.getState().view).toBe('team');
   });
 });
+
+describe('TopBar — stan połączenia', () => {
+  const LABELS = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Offline' } as const;
+  const goOnline = (live: 'live' | 'connecting' | 'offline') => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live });
+  };
+  afterEach(() => useAuthStore.getState().reset());
+
+  it.each(Object.entries(LABELS))('komputer: %s → kropka z podpisem „%s” obok imienia', (live, label) => {
+    stubMatchMedia(false);
+    goOnline(live as keyof typeof LABELS);
+    const { container } = render(<TopBar />);
+    const indicator = container.querySelector('.topbar__live');
+    expect(indicator).toHaveTextContent(label);
+    expect(indicator).toHaveAttribute('data-live', live);
+    expect(indicator?.querySelector('.topbar__live-dot')).toHaveAttribute('aria-hidden', 'true');
+    // Right next to the account button.
+    expect(container.querySelector('.topbar__account')?.nextElementSibling).toBe(indicator);
+    for (const other of Object.values(LABELS).filter((l) => l !== label)) expect(screen.queryByText(other)).not.toBeInTheDocument();
+  });
+
+  it.each(Object.entries(LABELS))('telefon: %s → sama kropka z aria-label „%s”', (live, label) => {
+    stubMatchMedia(true);
+    goOnline(live as keyof typeof LABELS);
+    const { container } = render(<TopBar />);
+    expect(screen.getByRole('img', { name: label })).toHaveAttribute('data-live', live);
+    expect(container.querySelector('.topbar__live')).toHaveTextContent('');
+  });
+
+  it('zmiana statusu w store odświeża wskaźnik', () => {
+    stubMatchMedia(false);
+    goOnline('connecting');
+    render(<TopBar />);
+    expect(screen.getByText('Łączenie…')).toBeInTheDocument();
+    act(() => useGearStore.setState({ live: 'live' }));
+    expect(screen.getByText('Na żywo')).toBeInTheDocument();
+    expect(screen.queryByText('Łączenie…')).not.toBeInTheDocument();
+  });
+
+  it('w demo nie ma wskaźnika', () => {
+    stubMatchMedia(false);
+    const { container } = render(<TopBar />);
+    expect(useGearStore.getState().live).toBe('off');
+    expect(container.querySelector('.topbar__live')).toBeNull();
+    for (const label of Object.values(LABELS)) expect(screen.queryByText(label)).not.toBeInTheDocument();
+  });
+});

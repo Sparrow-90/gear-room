@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { isAdmin as isAdminIn } from '../domain/ruleHelpers';
+import { activeLoan, openIssue } from '../domain/rules';
 import { selectAssetView } from '../domain/selectors';
-import type { ReturnCondition } from '../domain/types';
+import type { GearState, ReturnCondition } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
@@ -24,6 +26,21 @@ const TITLE: Record<DialogAction, string> = {
   return: 'ZWROT',
   report: 'ZGŁOSZENIE USTERKI',
 };
+
+/** Shown when a live reload made the open action invalid (someone else acted on the asset meanwhile). */
+export const CHANGED_NOTICE = 'Ktoś właśnie zmienił stan tego sprzętu.';
+
+/** Whether `action` is still allowed on the asset in `d` (the same conditions as the domain rules). */
+function actionAllowed(d: GearState, action: DialogAction, assetId: string, userId: string): boolean {
+  const asset = d.assets.find((a) => a.id === assetId);
+  if (!asset) return false;
+  if (action === 'checkout') return asset.status === 'AVAILABLE' && !openIssue(d, assetId);
+  if (action === 'return') {
+    const loan = activeLoan(d, assetId);
+    return !!loan && (loan.borrowerId === userId || isAdminIn(d, userId));
+  }
+  return asset.status !== 'ARCHIVED' && !openIssue(d, assetId);
+}
 
 /** Modal card for checkout, return and issue report. `action === null` means closed. */
 export function ActionDialog({ action, assetId, onClose, onDone }: ActionDialogProps): JSX.Element | null {
@@ -56,8 +73,17 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     store().clearError();
   }, [store]);
 
-  const view = selectAssetView(data, assetId);
+  // The last view of the asset: if it disappears (a live reload), the dialog keeps showing it with the notice.
+  const current = selectAssetView(data, assetId);
+  const [kept, setKept] = useState(() => ({ data, view: current }));
+  if (current && kept.data !== data) setKept({ data, view: current });
+  // Only a change after opening counts (and never the result of this dialog's own action).
+  const [allowedAtOpen] = useState(() => actionAllowed(data, action, assetId, currentUserId));
+  const [succeeded, setSucceeded] = useState(false);
+  const view = current ?? kept.view;
   if (!view) return null;
+  const gone = !current;
+  const changed = allowedAtOpen && !busy && !succeeded && !actionAllowed(data, action, assetId, currentUserId);
 
   const { asset, homeSlot, fixture, loan } = view;
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
@@ -70,7 +96,10 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     setBusy(true);
     setAttempts((n) => n + 1);
     try {
-      if (await call()) onDone(message);
+      if (await call()) {
+        setSucceeded(true);
+        onDone(message);
+      }
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -125,6 +154,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
             </label>
           )}
 
+          <p role="status" className="action-dialog__notice">{changed ? CHANGED_NOTICE : ''}</p>
           {attempts > 0 && lastError && <p key={attempts} role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
 
           <div className="action-dialog__actions">
@@ -133,7 +163,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                 ref={focusFirst}
                 type="button"
                 className="btn btn--primary"
-                disabled={busy}
+                disabled={busy || changed}
                 onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, opId))}
               >
                 Potwierdź pobranie
@@ -143,7 +173,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
               <button
                 type="button"
                 className="btn btn--primary"
-                disabled={busy}
+                disabled={busy || changed}
                 onClick={() =>
                   run('Zwrot zapisany.', () =>
                     store().returnAsset(
@@ -165,13 +195,13 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
               <button
                 type="button"
                 className="btn btn--primary"
-                disabled={busy || !report.trim()}
+                disabled={busy || changed || !report.trim()}
                 onClick={() => run('Zgłoszenie wysłane.', () => store().reportIssue(assetId, report, opId))}
               >
                 Wyślij zgłoszenie
               </button>
             )}
-            <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
+            <button type="button" className="btn" disabled={busy} onClick={onClose}>{gone ? 'Zamknij' : 'Anuluj'}</button>
           </div>
         </div>
       </div>

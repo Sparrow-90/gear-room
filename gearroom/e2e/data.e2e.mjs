@@ -99,7 +99,7 @@ async function scenario(name, fn) {
 }
 
 const STUDIO_A_NAMES = ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5', 'Regał A', 'Mateusz', 'Piotrek', 'Albert']
-let mateusz, albert, piotrek
+let mateusz, albert, albertStale, piotrek
 
 await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', async () => {
   mateusz = await newPage('mateusz')
@@ -113,12 +113,23 @@ await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', 
   await dialog(mateusz).getByRole('button', { name: 'Anuluj' }).click()
   if (await mateusz.getByText(/Tryb przejściowy/).count()) throw new Error('transitional banner still present')
   await shots(mateusz, 'a-studio-a')
-  // Albert loads the old view now (before Piotrek's checkout) for scenario 3.
+  // Two Albert windows open the FX3 checkout now (before Piotrek's), for scenario 3:
+  // - `albert` is live (Realtime): his dialog must react to Piotrek's checkout;
+  // - `albertStale` has its Realtime WebSocket blocked (routeWebSocket without a server), so his view really stays stale
+  //   and confirming exercises the server's NOT_AVAILABLE and the refresh after it.
   albert = await newPage('albert')
-  await login(albert, 'albert@studio-a.test')
-  await goList(albert)
-  await row(albert, 'Sony FX3').first().waitFor()
-  await row(albert, 'Sony FX3').getByText('Dostępny').waitFor()
+  albertStale = await newPage('albert-stale')
+  await albertStale.routeWebSocket(/\/realtime\/v1\/websocket/, () => {})
+  for (const p of [albert, albertStale]) {
+    await login(p, 'albert@studio-a.test')
+    await goList(p)
+    await row(p, 'Sony FX3').first().waitFor()
+    await row(p, 'Sony FX3').getByText('Dostępny').waitFor()
+    await openAsset(p, 'Sony FX3')
+    await card(p, 'GR-0001').getByRole('button', { name: 'Pobierz', exact: true }).click()
+    await dialog(p).getByRole('button', { name: 'Potwierdź pobranie' }).waitFor()
+  }
+  await albert.locator('.topbar__live[data-live="live"]').waitFor({ timeout: 15000 })
 })
 
 await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async () => {
@@ -134,12 +145,19 @@ await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async 
   await c.getByText('Piotrek').first().waitFor({ timeout: 5000 })
 })
 
-await scenario('3 Albert on a stale view gets NOT_AVAILABLE, state refreshes', async () => {
-  await checkout(albert, 'Sony FX3', 'GR-0001')
-  await dialog(albert).getByRole('alert').filter({ hasText: 'Ten sprzęt nie jest teraz dostępny.' }).waitFor({ timeout: 10000 })
+await scenario('3 FX3 taken while Albert\'s checkout dialog is open: live notice and disabled confirm; a stale view gets NOT_AVAILABLE and refreshes', async () => {
+  // Live window: the dialog reacts to Piotrek's checkout (scenario 2) without any click.
+  await dialog(albert).getByRole('status').filter({ hasText: 'Ktoś właśnie zmienił stan tego sprzętu.' }).waitFor({ timeout: 10000 })
+  if (await dialog(albert).getByRole('button', { name: 'Potwierdź pobranie' }).isEnabled()) throw new Error('confirm still enabled')
   await dialog(albert).getByRole('button', { name: 'Anuluj' }).click()
   await row(albert, 'Sony FX3').getByText('Pobrany').waitFor({ timeout: 10000 })
-  await card(albert, 'GR-0001').getByText('Piotrek').first().waitFor({ timeout: 5000 })
+  // Stale window (no Realtime): still shows FX3 available, confirming hits the server's NOT_AVAILABLE, then the refresh.
+  if (!(await row(albertStale, 'Sony FX3').getByText('Dostępny').isVisible())) throw new Error('the stale view was refreshed before the confirm')
+  await dialog(albertStale).getByRole('button', { name: 'Potwierdź pobranie' }).click()
+  await dialog(albertStale).getByRole('alert').filter({ hasText: 'Ten sprzęt nie jest teraz dostępny.' }).waitFor({ timeout: 10000 })
+  await dialog(albertStale).getByRole('button', { name: 'Anuluj' }).click()
+  await row(albertStale, 'Sony FX3').getByText('Pobrany').waitFor({ timeout: 10000 })
+  await card(albertStale, 'GR-0001').getByText('Piotrek').first().waitFor({ timeout: 5000 })
 })
 
 await scenario('4 Ania sees only her own cabinet and 2 devices', async () => {

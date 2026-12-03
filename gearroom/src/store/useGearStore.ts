@@ -18,6 +18,7 @@ import { uuid } from '../lib/uuid';
 import { callRpc, type RpcResult } from '../data/rpc';
 import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
+import { subscribeWorkspace, type ChannelStatus } from '../data/realtime';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
 
 /** `team` exists only online (the tab is hidden in demo). */
@@ -44,6 +45,13 @@ const isAdminTeamSelection = (sel: Selection): boolean =>
 export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
 export type DataMode = 'demo' | 'online';
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
+/** Realtime connection (online): `off` in demo, `connecting` until the channel joins, `offline` after it dropped. */
+export type LiveStatus = 'off' | 'connecting' | 'live' | 'offline';
+
+/** Debounce of the reload after Realtime events: a burst (e.g. a layout save writing many slots) reloads once. */
+export const LIVE_RELOAD_DELAY = 300;
+/** A burst that never pauses (events keep coming) still reloads at most this long after its first event. */
+export const LIVE_RELOAD_MAX_WAIT = 2000;
 
 /** Admin-only team data (online): pending invitations and the active invite link. */
 export interface TeamState { invitations: PendingInvitation[]; link: ActiveInviteLink | null; status: DataStatus }
@@ -67,6 +75,9 @@ export interface GearStore {
   /** Layout problems the server reported with `INVALID_LAYOUT` (online); null when none. */
   layoutIssues: LayoutIssue[] | null;
   team: TeamState;
+  live: LiveStatus;
+  /** Build mode only: a reload brought a higher `layoutVersion` than `build.baseVersion` (someone else saved a layout). */
+  layoutChangedRemotely: boolean;
   /** Reloads invitations and the invite link. No-op in demo and for non-admins (RLS would return nothing anyway). */
   reloadTeam(): Promise<void>;
   createInvitation(email: string, role: Role): Promise<boolean>;
@@ -331,6 +342,61 @@ export const useGearStore = create<GearStore>()(
       // Only the latest reload may apply its result (an older one finishing later would show stale data).
       let reloadSeq = 0;
       let teamSeq = 0;
+      // Realtime (online): the channel of the current session and the pending debounced reload.
+      let unsubscribe: (() => void) | null = null;
+      let liveTimer: ReturnType<typeof setTimeout> | null = null;
+      // Started by the first event of a burst: caps the debounce (LIVE_RELOAD_MAX_WAIT).
+      let liveMaxTimer: ReturnType<typeof setTimeout> | null = null;
+      // While our own save_layout runs, its reload must not read as someone else's layout change.
+      let savingLayout = false;
+
+      const cancelLiveReload = () => {
+        if (liveTimer !== null) clearTimeout(liveTimer);
+        if (liveMaxTimer !== null) clearTimeout(liveMaxTimer);
+        liveTimer = null;
+        liveMaxTimer = null;
+      };
+      /** Closes the channel and drops a pending reload (stopOnline, account switch). */
+      const stopLive = () => {
+        cancelLiveReload();
+        unsubscribe?.();
+        unsubscribe = null;
+      };
+      /** Reload after a Realtime signal: the workspace, then the team data (no request for a non-admin). */
+      const liveReload = async (gen: number) => {
+        cancelLiveReload();
+        if (gen !== generation) return;
+        await get().reloadWorkspace();
+        if (gen !== generation) return;
+        await get().reloadTeam();
+      };
+      /** Opens the workspace channel once per session (after the first successful load). */
+      const startLive = (workspaceId: string) => {
+        if (unsubscribe) return;
+        const gen = generation;
+        // After a failed first load the status was `offline`: the channel is joining now.
+        set({ live: 'connecting' });
+        unsubscribe = subscribeWorkspace(workspaceId, {
+          onChange: () => {
+            if (gen !== generation) return;
+            if (liveTimer !== null) clearTimeout(liveTimer);
+            liveTimer = setTimeout(() => void liveReload(gen), LIVE_RELOAD_DELAY);
+            liveMaxTimer ??= setTimeout(() => void liveReload(gen), LIVE_RELOAD_MAX_WAIT);
+          },
+          onStatus: (status: ChannelStatus) => {
+            if (gen !== generation) return;
+            if (status !== 'SUBSCRIBED') {
+              // No reload while the channel is down: the rejoin reloads whatever was missed.
+              cancelLiveReload();
+              set({ live: 'offline' });
+              return;
+            }
+            set({ live: 'live' });
+            // First join: catches changes made between the load and the join. Rejoin: whatever was missed offline.
+            void liveReload(gen);
+          },
+        });
+      };
 
       const applyLocal = (op: (ctx: OpContext, data: GearState) => RuleResult, operationId?: string): boolean => {
         const { data, currentUserId } = get();
@@ -422,6 +488,8 @@ export const useGearStore = create<GearStore>()(
         dataStatus: 'idle',
         layoutIssues: null,
         team: emptyTeam(),
+        live: 'off',
+        layoutChangedRemotely: false,
         reloadTeam: async () => {
           const { mode, workspaceId, team } = get();
           if (mode !== 'online' || !workspaceId) return;
@@ -459,6 +527,7 @@ export const useGearStore = create<GearStore>()(
         startOnline: async (userId, workspaceId) => {
           generation++;
           teamSeq++;
+          stopLive();
           // One set: the mode flips together with the data swap, so persist never sees org data in demo mode.
           set({
             mode: 'online',
@@ -473,6 +542,8 @@ export const useGearStore = create<GearStore>()(
             lastError: null,
             layoutIssues: null,
             team: emptyTeam(),
+            live: 'connecting',
+            layoutChangedRemotely: false,
           });
           await get().reloadWorkspace();
         },
@@ -486,16 +557,26 @@ export const useGearStore = create<GearStore>()(
           const res = await loadWorkspace(workspaceId);
           if (gen !== generation || seq !== reloadSeq) return false;
           if (!res.ok) {
-            if (get().dataStatus !== 'ready') set({ dataStatus: 'error' });
+            // A failed first load (or retry of it): no channel yet, so the connection status is `offline`, not `connecting`.
+            if (get().dataStatus !== 'ready') set({ dataStatus: 'error', ...(unsubscribe ? {} : { live: 'offline' as const }) });
             return false;
           }
-          set((s) => ({ data: res.state, dataStatus: 'ready', ...pruneSelection(s, res.state) }));
+          set((s) => ({
+            data: res.state,
+            dataStatus: 'ready',
+            ...pruneSelection(s, res.state),
+            ...(s.build && !savingLayout && res.state.layoutVersion > s.build.baseVersion ? { layoutChangedRemotely: true } : {}),
+          }));
+          startLive(workspaceId);
           return true;
         },
         stopOnline: () => {
           generation++;
           teamSeq++;
+          stopLive();
           set({
+            live: 'off',
+            layoutChangedRemotely: false,
             team: emptyTeam(),
             mode: 'demo',
             workspaceId: null,
@@ -586,11 +667,12 @@ export const useGearStore = create<GearStore>()(
           const { data } = get();
           set({
             build: { draft: data.fixtures.map((f) => ({ ...f })), selectedId: null, baseVersion: data.layoutVersion, dirty: false },
+            layoutChangedRemotely: false,
             lastError: null,
             layoutIssues: null,
           });
         },
-        exitBuild: () => set({ build: null, lastError: null, layoutIssues: null }),
+        exitBuild: () => set({ build: null, lastError: null, layoutIssues: null, layoutChangedRemotely: false }),
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
@@ -622,18 +704,27 @@ export const useGearStore = create<GearStore>()(
           if (mode === 'online') {
             set({ layoutIssues: null });
             const gen = generation;
-            const res = await remote('save_layout', {
-              p_fixtures: build.draft,
-              p_expected_version: build.baseVersion,
-              p_operation_id: operationId ?? uuid(),
-            });
+            savingLayout = true;
+            let res: RpcResult;
+            try {
+              res = await remote('save_layout', {
+                p_fixtures: build.draft,
+                p_expected_version: build.baseVersion,
+                p_operation_id: operationId ?? uuid(),
+              });
+            } finally {
+              savingLayout = false;
+            }
             if (gen !== generation) return false;
             if (!res.ok) {
+              // Not saved: a newer layout on the server now is someone else's change (e.g. LAYOUT_CONFLICT).
+              const s = get();
+              if (s.build && s.data.layoutVersion > s.build.baseVersion) set({ layoutChangedRemotely: true });
               // The draft stays (also on LAYOUT_CONFLICT, where only the base data was reloaded).
               if (res.error === 'INVALID_LAYOUT' && res.issues) set({ layoutIssues: res.issues as LayoutIssue[] });
               return false;
             }
-            set({ build: null, lastError: null });
+            set({ build: null, lastError: null, layoutChangedRemotely: false });
             return true;
           }
           const ok = applyLocal((ctx, d) => saveLayout(d, build.draft, build.baseVersion, ctx), operationId);
@@ -642,7 +733,7 @@ export const useGearStore = create<GearStore>()(
           const { selection, data } = get();
           const gone = (selection?.kind === 'fixture' && !data.fixtures.some((f) => f.id === selection.id))
             || (selection?.kind === 'slot' && !data.slots.some((sl) => sl.id === selection.id));
-          set({ build: null, lastError: null, ...(gone ? { selection: null } : {}) });
+          set({ build: null, lastError: null, layoutChangedRemotely: false, ...(gone ? { selection: null } : {}) });
           return true;
         },
         createAsset: (input, operationId) =>

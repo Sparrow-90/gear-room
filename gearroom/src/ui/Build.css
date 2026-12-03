@@ -6,6 +6,8 @@
 .build-toolbar__msg { margin: 0; font-weight: 700; }
 .build-toolbar__msg:empty { display: none; }
 .build-toolbar__note { font-weight: 400; color: var(--muted); }
+.build-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; border-bottom: var(--line); border-left: 6px solid var(--danger); background: var(--panel); font-family: var(--font-mono); font-size: 12px; }
+.build-warning__msg { margin: 0; flex: 1 1 240px; font-weight: 700; }
 .build-toolbar__msg--error { border: var(--line); border-left-width: 6px; padding: 4px 8px; }
 
 .build-panel { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }

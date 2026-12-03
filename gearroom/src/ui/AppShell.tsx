@@ -22,6 +22,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   const view = scene == null && storedView === 'explore' ? 'list' : storedView;
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const online = useGearStore((s) => s.mode === 'online');
+  const offline = useGearStore((s) => s.mode === 'online' && s.live === 'offline');
   useRefreshOnFocus(online);
   const showTeam = view === 'team' && online;
   const isAdmin = useGearStore((s) => s.data.users.find((u) => u.id === s.currentUserId)?.role === 'admin');
@@ -50,6 +51,8 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
     <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
       <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
       {notice && <p className="app-shell__notice" role="status">{notice}</p>}
+      {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
+      {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
       {building && view === 'explore' && <BuildToolbar />}
       <div className="app-shell__body">
         <main className="app-shell__main">

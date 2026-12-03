@@ -17,6 +17,7 @@ export function BuildToolbar() {
   const lastError = useGearStore((s) => s.lastError);
   const serverIssues = useGearStore((s) => s.layoutIssues);
   const data = useGearStore((s) => s.data);
+  const changedRemotely = useGearStore((s) => s.layoutChangedRemotely);
   const issues = useDraftIssues();
   // The draft a failed add was tried on: „Brak wolnego miejsca” holds only until the draft changes.
   const [noRoomDraft, setNoRoomDraft] = useState<Fixture[] | null>(null);
@@ -52,41 +53,55 @@ export function BuildToolbar() {
     }
   };
 
+  // Someone else saved a layout meanwhile: saving this draft will likely fail. The draft stays until the user decides.
+  const discardMine = () => {
+    store().exitBuild();
+    void store().reloadWorkspace();
+  };
+
   return (
-    <div className="build-toolbar" role="toolbar" aria-label="Tryb budowy">
-      <span className="build-toolbar__title">TRYB BUDOWY</span>
-      {isMobile ? (
-        // Resized to a phone mid-build: editing needs the desktop scene, so only leaving is offered (the draft is kept).
-        <p className="build-toolbar__msg build-toolbar__note">Tryb budowy jest dostępny na komputerze</p>
-      ) : (
-        <div className="build-toolbar__group" role="group" aria-label="Dodaj moduł">
-          {TYPES.map((t) => (
-            <button key={t} type="button" className="btn" onClick={() => add(t)}>{FIXTURE_TYPES[t].label}</button>
-          ))}
+    <>
+      <div className="build-toolbar" role="toolbar" aria-label="Tryb budowy">
+        <span className="build-toolbar__title">TRYB BUDOWY</span>
+        {isMobile ? (
+          // Resized to a phone mid-build: editing needs the desktop scene, so only leaving is offered (the draft is kept).
+          <p className="build-toolbar__msg build-toolbar__note">Tryb budowy jest dostępny na komputerze</p>
+        ) : (
+          <div className="build-toolbar__group" role="group" aria-label="Dodaj moduł">
+            {TYPES.map((t) => (
+              <button key={t} type="button" className="btn" onClick={() => add(t)}>{FIXTURE_TYPES[t].label}</button>
+            ))}
+          </div>
+        )}
+        <p className="build-toolbar__msg" role="status">{noRoomDraft === build.draft ? 'Brak wolnego miejsca w pokoju' : ''}</p>
+        {attempts > 0 && lastError && savedDraft === build.draft && (
+          <p key={attempts} className="build-toolbar__msg build-toolbar__msg--error" role="alert">
+            {errorMessage[lastError]}
+            {lastError === 'INVALID_LAYOUT' && serverIssues?.map((issue, i) => (
+              <span key={i} className="build-toolbar__issue"> {layoutIssueMessage(issue, data, build.draft)}</span>
+            ))}
+          </p>
+        )}
+        <div className="build-toolbar__group build-toolbar__end">
+          <button type="button" className="btn" onClick={() => store().exitBuild()}>Anuluj</button>
+          {!isMobile && (
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy || !build.dirty || issues.length > 0}
+              onClick={() => void save()}
+            >
+              Zapisz układ
+            </button>
+          )}
+        </div>
+      </div>
+      {changedRemotely && (
+        <div className="build-warning" role="alert">
+          <p className="build-warning__msg">Ktoś właśnie zmienił układ pokoju — zapis może się nie udać.</p>
+          <button type="button" className="btn" onClick={discardMine}>Odrzuć moje zmiany</button>
         </div>
       )}
-      <p className="build-toolbar__msg" role="status">{noRoomDraft === build.draft ? 'Brak wolnego miejsca w pokoju' : ''}</p>
-      {attempts > 0 && lastError && savedDraft === build.draft && (
-        <p key={attempts} className="build-toolbar__msg build-toolbar__msg--error" role="alert">
-          {errorMessage[lastError]}
-          {lastError === 'INVALID_LAYOUT' && serverIssues?.map((issue, i) => (
-            <span key={i} className="build-toolbar__issue"> {layoutIssueMessage(issue, data, build.draft)}</span>
-          ))}
-        </p>
-      )}
-      <div className="build-toolbar__group build-toolbar__end">
-        <button type="button" className="btn" onClick={() => store().exitBuild()}>Anuluj</button>
-        {!isMobile && (
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={busy || !build.dirty || issues.length > 0}
-            onClick={() => void save()}
-          >
-            Zapisz układ
-          </button>
-        )}
-      </div>
-    </div>
+    </>
   );
 }

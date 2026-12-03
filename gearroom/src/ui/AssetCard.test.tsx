@@ -87,10 +87,12 @@ describe('AssetCard', () => {
     const user = userEvent.setup();
     render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Pobierz' }));
-    act(() => {
-      useGearStore.getState().setCurrentUser('u-admin');
-      useGearStore.getState().checkoutAsset('GR-0001');
-      useGearStore.getState().setCurrentUser('u-member');
+    // The server refuses (a race the client could not see yet; a visible change disables the button instead).
+    useGearStore.setState({
+      checkoutAsset: async () => {
+        useGearStore.setState({ lastError: 'NOT_AVAILABLE' });
+        return false;
+      },
     });
     await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -158,14 +160,18 @@ describe('AssetCard', () => {
     const user = userEvent.setup();
     render(<AssetCard assetId="GR-0001" />);
     await user.click(screen.getByRole('button', { name: 'Pobierz' }));
-    act(() => {
-      useGearStore.getState().setCurrentUser('u-admin');
-      useGearStore.getState().checkoutAsset('GR-0001');
-      useGearStore.getState().setCurrentUser('u-member');
+    // The server refuses (a race the client could not see yet; a visible change disables the button instead).
+    useGearStore.setState({
+      checkoutAsset: async () => {
+        useGearStore.setState({ lastError: 'NOT_AVAILABLE' });
+        return false;
+      },
     });
     await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pobrano.')).not.toBeInTheDocument();
+    // No status message with text (the dialog's live-change region stays empty).
+    expect(screen.queryAllByRole('status').filter((el) => el.textContent)).toEqual([]);
   });
   it('disables sending an issue report while the description is blank', async () => {
     const user = userEvent.setup();
