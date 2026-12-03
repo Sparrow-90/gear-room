@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { AppShell } from '../ui/AppShell';
 import { BuildToolbar } from '../ui/BuildToolbar';
 import type { CameraRigHandle } from './CameraRig';
 import { SceneControls } from './SceneControls';
@@ -98,11 +99,33 @@ describe('SceneControls — w trybie budowy', () => {
     expect(saveBtn(0)).toBeDisabled();
   });
 
-  it('„Anuluj” wychodzi z trybu budowy', async () => {
+  it('„Anuluj” bez zmian wychodzi z trybu budowy od razu', async () => {
     const user = userEvent.setup();
-    render(<SceneControls rig={rig} />);
+    render(<AppShell scene={<SceneControls rig={rig} />} />);
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(st().build).toBeNull();
+  });
+
+  it('„Anuluj” z niezapisanymi zmianami pyta; „Wróć do edycji” zostawia szkic', async () => {
+    const user = userEvent.setup();
+    render(<AppShell scene={<SceneControls rig={rig} />} />);
     act(() => { st().addDraftFixture('shelf'); });
     await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('NIEZAPISANE ZMIANY');
+    expect(dialog).toHaveTextContent('Masz niezapisane zmiany układu. Odrzucić je?');
+    await user.click(screen.getByRole('button', { name: 'Wróć do edycji' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(st().build?.draft).toHaveLength(2);
+  });
+
+  it('„Anuluj” z niezapisanymi zmianami, potem „Odrzuć zmiany” wychodzi z trybu budowy', async () => {
+    const user = userEvent.setup();
+    render(<AppShell scene={<SceneControls rig={rig} />} />);
+    act(() => { st().addDraftFixture('shelf'); });
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    await user.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
     expect(st().build).toBeNull();
     expect(st().data.fixtures).toHaveLength(1);
   });

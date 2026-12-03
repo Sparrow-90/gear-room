@@ -1,9 +1,10 @@
-import { useRef, type RefObject } from 'react';
+import { useContext, useRef, type RefObject } from 'react';
 import { draftChangeCount } from '../domain/draftChanges';
 import type { Fixture } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { ConfirmDiscardContext } from '../ui/discardConfirm';
 import { useDraftIssues } from '../ui/useDraftIssues';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import type { CameraRigHandle } from './CameraRig';
@@ -22,6 +23,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const issues = useDraftIssues();
   const store = useGearStore.getState;
+  const confirmDiscard = useContext(ConfirmDiscardContext);
   // One operationId per draft state: a retry of the same draft (e.g. after NETWORK) is idempotent on the server,
   // a changed draft is a new operation.
   const opRef = useRef<{ draft: Fixture[]; id: string } | null>(null);
@@ -33,6 +35,8 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   };
 
   const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
+  // A dirty draft is discarded only after the same confirm as leaving EXPLORE.
+  const cancel = () => (build?.dirty ? confirmDiscard(() => store().exitBuild()) : store().exitBuild());
 
   return (
     <div className="scene-controls" role="group" aria-label="Kamera">
@@ -64,7 +68,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       {build && (
         // On a phone (resized mid-build) only leaving is offered: editing needs the desktop scene.
         // Disabled while saving: leaving mid-save would let the save's result land on a later build.
-        <button type="button" className="scene-controls__btn" disabled={build.saving} onClick={() => store().exitBuild()}>
+        <button type="button" className="scene-controls__btn" disabled={build.saving} onClick={cancel}>
           Anuluj
         </button>
       )}
