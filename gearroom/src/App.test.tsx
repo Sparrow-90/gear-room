@@ -21,13 +21,13 @@ describe('App without WebGL', () => {
     const tabs = screen.getByRole('navigation', { name: 'Widoki' });
     expect(within(tabs).queryByRole('button', { name: 'EXPLORE' })).not.toBeInTheDocument();
     expect(within(tabs).getByRole('button', { name: 'LISTA' })).toHaveAttribute('aria-current', 'page');
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(7);
     expect(useGearStore.getState().view).toBe('list');
   });
 
   it('renders the list immediately when the store still says explore (no empty frame)', () => {
     render(<AppShell scene={null} />);
     expect(useGearStore.getState().view).toBe('explore');
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(7);
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { categoryLabel } from '../domain/categories';
+import { groupByCategory } from '../domain/groupByCategory';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
@@ -17,6 +18,7 @@ export function ListView() {
   const [adding, setAdding] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const assets = showArchived ? data.assets : data.assets.filter((a) => a.status !== 'ARCHIVED');
+  const groups = groupByCategory(assets);
 
   return (
     <div className="list-view">
@@ -50,30 +52,38 @@ export function ListView() {
             <th className="list-table__opt">TRZYMA</th>
           </tr>
         </thead>
-        <tbody>
-          {assets.map((a) => {
-            const v = selectAssetView(data, a.id);
-            const pick = () => select({ kind: 'asset', id: a.id });
-            return (
-              <tr
-                key={a.id}
-                tabIndex={0}
-                aria-current={selection?.kind === 'asset' && selection.id === a.id ? 'true' : undefined}
-                onClick={pick}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') pick();
-                }}
-              >
-                <td>{a.assetCode}</td>
-                <td className="list-table__name">{a.name}</td>
-                <td className="list-table__opt">{categoryLabel(a.category)}</td>
-                <td>{v?.homeSlot?.label ?? '—'}</td>
-                <td><StatusBadge status={a.status} /></td>
-                <td className="list-table__opt">{v?.loan ? actorName(data, v.loan.borrowerId) : '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
+        {groups.map((g) => (
+          <tbody key={g.category}>
+            <tr className="list-table__group">
+              <th colSpan={6} scope="colgroup">
+                {g.label}
+                <span className="list-table__count">{g.items.length}</span>
+              </th>
+            </tr>
+            {g.items.map((a) => {
+              const v = selectAssetView(data, a.id);
+              const pick = () => select({ kind: 'asset', id: a.id });
+              return (
+                <tr
+                  key={a.id}
+                  tabIndex={0}
+                  aria-current={selection?.kind === 'asset' && selection.id === a.id ? 'true' : undefined}
+                  onClick={pick}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') pick();
+                  }}
+                >
+                  <td>{a.assetCode}</td>
+                  <td className="list-table__name">{a.name}</td>
+                  <td className="list-table__opt">{categoryLabel(a.category)}</td>
+                  <td>{v?.homeSlot?.label ?? '—'}</td>
+                  <td><StatusBadge status={a.status} /></td>
+                  <td className="list-table__opt">{v?.loan ? actorName(data, v.loan.borrowerId) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
       </table>
       <AssetFormDialog
         mode={adding ? 'create' : null}

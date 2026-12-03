@@ -1,6 +1,6 @@
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.app-shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 100vw; overflow-x: hidden; }
+.app-shell { display: flex; flex-direction: column; height: 100vh; max-width: 100vw; overflow-x: hidden; }
 
 .topbar { display: flex; flex-wrap: wrap; border-bottom: var(--line); background: var(--panel); }
 .topbar__cell { font: inherit; color: var(--ink); background: transparent; border: 0; border-right: var(--line); padding: 10px 14px; display: flex; align-items: center; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; font-weight: 700; }
@@ -39,17 +39,22 @@
 .app-shell__offline:empty { display: none; }
 .app-shell__notice { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--accent); color: var(--accent-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 
-.list-view { overflow-x: auto; }
 .list-view__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-bottom: var(--line); font-size: 12px; }
 .list-view__toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .list-view__toggle input { accent-color: var(--ink); }
 .list-view__msg { margin: 0; font-weight: 700; }
 .list-view__msg:empty { display: none; }
-.list-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.list-table { --list-head-h: 37px; width: 100%; border-collapse: collapse; font-size: 12px; }
 .list-table th, .list-table td { text-align: left; padding: 10px 14px; border-bottom: var(--line); white-space: nowrap; }
 .list-table th { font-weight: 700; letter-spacing: 0.06em; background: var(--panel); }
 .list-table tbody tr { cursor: pointer; }
-.list-table tbody tr:hover { background: var(--panel); }
+@media (hover: hover) and (pointer: fine) {
+  .list-table tbody tr:not(.list-table__group):hover { background: var(--panel); }
+}
+.list-table thead th { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: var(--list-head-h); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--ink); }
+.list-table tbody tr.list-table__group { cursor: default; }
+.list-table__group th { position: sticky; top: var(--list-head-h); z-index: 1; background: var(--bg); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--ink); text-transform: uppercase; }
+.list-table__count { float: right; font-family: var(--font-mono); }
 .list-table tbody tr[aria-current='true'] { background: var(--accent); }
 
 .activity { padding: 16px; }
@@ -59,7 +64,7 @@
 
 /* Mobile: same query as MOBILE_QUERY in styles/breakpoints.ts. Details move to the BottomSheet. */
 @media (max-width: 760px) {
-  .app-shell { min-height: 100dvh; }
+  .app-shell { height: 100dvh; }
   .topbar__cell { padding: 10px 12px; }
   /* Row 1: logo, search icon, avatar with status dot, WYLOGUJ. Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
   .topbar__logo { order: 1; flex: 1 1 auto; min-width: 0; font-size: 20px; }

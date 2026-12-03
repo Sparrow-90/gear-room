@@ -12,7 +12,7 @@ beforeEach(() => {
 describe('ListView', () => {
   it('renders a row per asset', () => {
     render(<ListView />);
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(7);
   });
 
   it('selects an asset on click', async () => {
@@ -36,6 +36,40 @@ describe('ListView', () => {
     await user.click(screen.getByText('Rode NTG5'));
     expect(screen.getByRole('row', { name: /Rode NTG5/ })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('row', { name: /Sony FX3/ })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('ListView — grupy kategorii', () => {
+  it('each category is its own tbody with a labelled header and a count', () => {
+    render(<ListView />);
+    const bodies = within(screen.getByRole('table')).getAllByRole('rowgroup').filter((g) => g.tagName === 'TBODY');
+    expect(bodies).toHaveLength(3);
+    const header = within(bodies[0]).getByRole('columnheader');
+    expect(header).toHaveTextContent('Kamera');
+    expect(header).toHaveTextContent('1');
+    expect(within(bodies[0]).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('click and Enter in a row of the second group select the asset', async () => {
+    const user = userEvent.setup();
+    render(<ListView />);
+    await user.click(screen.getByText('Sony FE 24-70 GM II'));
+    expect(screen.getByRole('row', { name: /Sony FE 24-70/ })).toHaveAttribute('aria-current', 'true');
+    screen.getByRole('row', { name: /Rode NTG5/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('row', { name: /Rode NTG5/ })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('a category with only archived gear is hidden until „Pokaż wycofane”', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().archiveAsset('GR-0003');
+    });
+    render(<ListView />);
+    expect(screen.queryByRole('columnheader', { name: /Mikrofon/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
+    expect(screen.getByRole('columnheader', { name: /Mikrofon/ })).toBeInTheDocument();
   });
 });
 
