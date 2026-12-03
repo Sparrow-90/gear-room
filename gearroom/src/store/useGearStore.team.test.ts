@@ -321,4 +321,16 @@ describe('useGearStore — zespół', () => {
       expect(useGearStore.getState().selection).toBeNull();
     });
   });
+
+  it('teamOf przenosi notatkę wypożyczenia', async () => {
+    load.mockResolvedValueOnce({
+      ok: true,
+      state: { ...state(), loans: [{ id: 'l1', assetId: 'GR-0001', borrowerId: 'u-member', checkedOutAt: SINCE, note: 'dla Piotrka' }] },
+    });
+    loadTeam.mockResolvedValue(emptyTeam);
+    await useGearStore.getState().startOnline('u-admin', WS);
+    const rows = teamOf(useGearStore.getState());
+    expect(rows[1].loans[0].note).toBe('dla Piotrka');
+    expect('note' in rows[0]).toBe(false);
+  });
 });

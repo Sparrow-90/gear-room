@@ -115,4 +115,16 @@ describe('mapWorkspace', () => {
     expect(s.loans[0]).toMatchObject({ returnedAt: 't2', returnSlotId: 'A-1-1' })
     expect(s.events[0]).toMatchObject({ assetId: 'a1', payload: { k: 1 } })
   })
+
+  it('maps loan note columns; null → no field', () => {
+    const rows = seedRows()
+    const base = { workspace_id: W, asset_id: 'a1', borrower_id: 'u', checked_out_at: 't', returned_at: null, return_slot_id: null }
+    rows.loans = [
+      { ...base, id: 'l1', note: 'dla Piotrka', note_updated_at: 't2', note_updated_by: 'admin' },
+      { ...base, id: 'l2', note: null, note_updated_at: null, note_updated_by: null },
+    ]
+    const s = mapWorkspace(rows)
+    expect(s.loans[0]).toMatchObject({ note: 'dla Piotrka', noteUpdatedAt: 't2', noteUpdatedBy: 'admin' })
+    expect('note' in s.loans[1] || 'noteUpdatedAt' in s.loans[1] || 'noteUpdatedBy' in s.loans[1]).toBe(false)
+  })
 })

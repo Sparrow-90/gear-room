@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { checkout, reportIssue, resolveIssue, returnAsset } from '../domain/rules';
+import { normalizeNote } from '../domain/loanNote';
+import { checkout, reportIssue, resolveIssue, returnAsset, setLoanNote } from '../domain/rules';
 import {
   archiveAsset as archiveAssetRule,
   createAsset as createAssetRule,
@@ -105,7 +106,9 @@ export interface GearStore {
   reloadWorkspace(): Promise<boolean>;
   /** Leaves online mode: drops all workspace data and returns to a fresh demo seed. */
   stopOnline(): void;
-  checkoutAsset(assetId: string, operationId?: string): Promise<boolean>;
+  checkoutAsset(assetId: string, opts?: { note?: string }, operationId?: string): Promise<boolean>;
+  /** Sets or clears (empty text) the note of the active loan; borrower or admin. */
+  setLoanNote(assetId: string, note: string, operationId?: string): Promise<boolean>;
   returnAsset(
     assetId: string,
     opts: { condition: ReturnCondition; note?: string; slotId?: string },
@@ -133,7 +136,7 @@ export interface GearStore {
   archiveAsset(assetId: string, operationId?: string): Promise<boolean>;
 }
 
-export interface TeamMember { user: User; loans: { assetId: string; name: string; assetCode: string; since: string }[] }
+export interface TeamMember { user: User; loans: { assetId: string; name: string; assetCode: string; since: string; note?: string }[] }
 
 /** Members (admins first, then by name) with the gear each currently has checked out. */
 export function teamOf(s: Pick<GearStore, 'data'>): TeamMember[] {
@@ -145,7 +148,7 @@ export function teamOf(s: Pick<GearStore, 'data'>): TeamMember[] {
         .filter((l) => l.borrowerId === user.id && !l.returnedAt)
         .flatMap((l) => {
           const a = assets.find((x) => x.id === l.assetId);
-          return a ? [{ assetId: a.id, name: a.name, assetCode: a.assetCode, since: l.checkedOutAt }] : [];
+          return a ? [{ assetId: a.id, name: a.name, assetCode: a.assetCode, since: l.checkedOutAt, ...(l.note !== undefined ? { note: l.note } : {}) }] : [];
         }),
     }))
     .sort((a, b) =>
@@ -601,10 +604,18 @@ export const useGearStore = create<GearStore>()(
             layoutIssues: null,
           });
         },
-        checkoutAsset: (assetId, operationId) =>
+        checkoutAsset: (assetId, opts, operationId) => {
+          const note = normalizeNote(opts?.note);
+          return run(
+            (ctx, d) => checkout(d, assetId, ctx, note),
+            (op) => ['checkout_asset', { p_asset_id: assetId, p_operation_id: op, ...(note !== undefined ? { p_note: note } : {}) }],
+            operationId,
+          );
+        },
+        setLoanNote: (assetId, note, operationId) =>
           run(
-            (ctx, d) => checkout(d, assetId, ctx),
-            (op) => ['checkout_asset', { p_asset_id: assetId, p_operation_id: op }],
+            (ctx, d) => setLoanNote(d, assetId, note, ctx),
+            (op) => ['set_loan_note', { p_asset_id: assetId, p_note: note, p_operation_id: op }],
             operationId,
           ),
         returnAsset: (assetId, opts, operationId) =>

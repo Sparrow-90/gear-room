@@ -1,3 +1,4 @@
+import { NOTE_MAX, noteLength, normalizeNote } from './loanNote';
 import { occupiedSlotIds } from './occupancy';
 import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
 import type { GearState, Issue, Loan, OpContext, ReturnCondition, RuleResult } from './types';
@@ -10,21 +11,48 @@ export function openIssue(s: GearState, assetId: string): Issue | undefined {
   return s.issues.find((i) => i.assetId === assetId && i.status === 'OPEN');
 }
 
-export function checkout(s: GearState, assetId: string, ctx: OpContext): RuleResult {
+export function checkout(s: GearState, assetId: string, ctx: OpContext, rawNote?: string): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
+  const note = normalizeNote(rawNote);
+  if (note !== undefined && noteLength(note) > NOTE_MAX) return fail('INVALID_INPUT');
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
   if (asset.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
   if (openIssue(s, assetId)) return fail('OPEN_ISSUE');
   if (asset.status !== 'AVAILABLE') return fail('NOT_AVAILABLE');
-  const loan: Loan = { id: ctx.newId(), assetId, borrowerId: ctx.actorId, checkedOutAt: ctx.now };
+  const loan: Loan = {
+    id: ctx.newId(), assetId, borrowerId: ctx.actorId, checkedOutAt: ctx.now,
+    ...(note !== undefined ? { note, noteUpdatedAt: ctx.now, noteUpdatedBy: ctx.actorId } : {}),
+  };
   return {
     ok: true,
     state: {
       ...s,
       assets: patchAsset(s, assetId, { status: 'CHECKED_OUT', lastSlotId: null }),
       loans: [...s.loans, loan],
-      events: [...s.events, event(ctx, 'CHECKOUT', assetId)],
+      events: [...s.events, event(ctx, 'CHECKOUT', assetId, note !== undefined ? { note } : undefined)],
+    },
+  };
+}
+
+/** Sets or clears (empty text) the note of the asset's active loan; borrower or admin. Same check order as the RPC. */
+export function setLoanNote(s: GearState, assetId: string, rawNote: string, ctx: OpContext): RuleResult {
+  const note = normalizeNote(rawNote);
+  if (note !== undefined && noteLength(note) > NOTE_MAX) return fail('INVALID_INPUT');
+  if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
+  if (!s.assets.some((a) => a.id === assetId)) return fail('UNKNOWN_ASSET');
+  const loan = activeLoan(s, assetId);
+  if (!loan) return fail('NO_ACTIVE_LOAN');
+  if (loan.borrowerId !== ctx.actorId && !isAdmin(s, ctx.actorId)) return fail('NOT_BORROWER');
+  if (loan.note === note) return { ok: true, state: s };
+  const { note: _old, ...rest } = loan;
+  const updated: Loan = { ...rest, ...(note !== undefined ? { note } : {}), noteUpdatedAt: ctx.now, noteUpdatedBy: ctx.actorId };
+  return {
+    ok: true,
+    state: {
+      ...s,
+      loans: s.loans.map((l) => (l.id === loan.id ? updated : l)),
+      events: [...s.events, event(ctx, 'LOAN_NOTE_UPDATED', assetId, { loanId: loan.id, before: loan.note ?? null, after: note ?? null })],
     },
   };
 }

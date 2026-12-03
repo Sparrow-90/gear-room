@@ -164,7 +164,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                 type="button"
                 className="btn btn--primary"
                 disabled={busy || changed}
-                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, opId))}
+                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, undefined, opId))}
               >
                 Potwierdź pobranie
               </button>
