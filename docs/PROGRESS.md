@@ -165,7 +165,17 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
   - komunikat o kolizjach jest ogłaszany przez czytniki ekranu przy każdym ruchu;
   - „pierwsze wolne miejsce” jest szukane tylko bez obrotu.
 
+## P1 — szybkie poprawki UX (gałąź `feat/ux-quick-wins`, 2026-12-03) — gotowe
+- Górny pasek: kropka stanu połączenia w rogu avatara (bez napisu), `Profil` i `Wyloguj`; na telefonie logo, lupa, avatar z kropką, `WYLOGUJ`, zakładki pod spodem.
+- Tryb budowy przeniesiony do narożnika sceny: `Edytuj układ` → `Zapisz układ (n)` i `Anuluj` w grupie `Kamera`.
+- Okno profilu z jednym zapisem (imię + avatar), podglądem i pytaniem „Odrzucić zmiany?”.
+- Dymek przy sprzęcie w 3D (tylko urządzenia z kursorem).
+- LISTA pogrupowana według kategorii z przyklejonymi nagłówkami; powłoka ma stałą wysokość, przewija się `.app-shell__main`.
+- E2E (`auth`, `data`, `team`, `profile`, `realtime`) dostosowane do nowych selektorów i przechodzą na świeżej bazie.
+- Do P2 (wg roadmapy `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`): następny krok po scaleniu P1.
+
 ## Następny krok
+- **P2** wg roadmapy (po scaleniu P1).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

@@ -72,6 +72,8 @@ async function login(page, email) {
   await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 }
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
+/** Asset rows only: the per-category group header rows are `tr.list-table__group`. */
+const assetRows = (page) => page.locator('tbody tr:not(.list-table__group)')
 const row = (page, text) => page.getByRole('row').filter({ hasText: text })
 const card = (page, code) => page.getByRole('region', { name: `Karta ${code}` })
 const dialog = (page) => page.getByRole('dialog')
@@ -106,7 +108,7 @@ await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', 
   await login(mateusz, 'mateusz@studio-a.test')
   await goList(mateusz)
   for (const n of ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5']) await row(mateusz, n).first().waitFor({ timeout: 10000 })
-  if ((await mateusz.getByRole('row').count()) !== 4) throw new Error('expected header + 3 asset rows')
+  if ((await assetRows(mateusz).count()) !== 3) throw new Error('expected 3 asset rows')
   // The module label is offered in the slot picker of the add-asset dialog.
   await mateusz.getByRole('button', { name: '+ DODAJ SPRZĘT' }).click()
   await dialog(mateusz).locator('optgroup[label="REGAŁ A"]').waitFor({ state: 'attached', timeout: 5000 })
@@ -129,7 +131,7 @@ await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', 
     await card(p, 'GR-0001').getByRole('button', { name: 'Pobierz', exact: true }).click()
     await dialog(p).getByRole('button', { name: 'Potwierdź pobranie' }).waitFor()
   }
-  await albert.locator('.topbar__live[data-live="live"]').waitFor({ timeout: 15000 })
+  await albert.locator('.topbar__live-dot[data-live="live"]').waitFor({ timeout: 15000 })
 })
 
 await scenario('2 Piotrek checks out FX3, Mateusz sees it after refresh', async () => {
@@ -164,7 +166,7 @@ await scenario('4 Ania sees only her own cabinet and 2 devices', async () => {
   const ania = await newPage('ania')
   await login(ania, 'ania@studio-b.test')
   await goList(ania)
-  if ((await ania.getByRole('row').count()) !== 3) throw new Error('expected header + 2 asset rows')
+  if ((await assetRows(ania).count()) !== 2) throw new Error('expected 2 asset rows')
   const body = await ania.locator('body').innerText()
   for (const n of STUDIO_A_NAMES) if (body.includes(n)) throw new Error(`Studio A name visible: ${n}`)
   await shots(ania, 'b-ania')
@@ -172,10 +174,11 @@ await scenario('4 Ania sees only her own cabinet and 2 devices', async () => {
 
 await scenario('5 Mateusz adds a cabinet in build mode, then "Lampa E2E" (GR-0004)', async () => {
   await mateusz.getByRole('button', { name: 'EXPLORE' }).click()
-  await mateusz.getByRole('button', { name: 'TRYB BUDOWY' }).click()
+  const camera = mateusz.getByRole('group', { name: 'Kamera' })
+  await camera.getByRole('button', { name: 'Edytuj układ' }).click()
   const bar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
   await bar.getByRole('button', { name: 'Szafa', exact: true }).click()
-  await bar.getByRole('button', { name: 'Zapisz układ' }).click()
+  await camera.getByRole('button', { name: /^Zapisz układ/ }).click()
   await bar.waitFor({ state: 'detached', timeout: 15000 })
   await shots(mateusz, 'c-po-zapisie-ukladu')
   await mateusz.reload()
@@ -234,12 +237,12 @@ await scenario('7 account switch in one tab: Ania never sees Studio A data, even
   await mateusz.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
   await mateusz.screenshot({ path: `${SHOTS}/d-po-zalogowaniu-ani.png` })
   await goList(mateusz)
-  // Ania's two asset rows (header + 2) are rendered before the leak check.
-  await mateusz.getByRole('row').nth(2).waitFor({ timeout: 10000 })
+  // Ania's two asset rows are rendered before the leak check.
+  await assetRows(mateusz).nth(1).waitFor({ timeout: 10000 })
   await mateusz.waitForTimeout(500)
   const leaks = await mateusz.evaluate(() => { window.__check(); return [...window.__leaks] })
   if (leaks.length) throw new Error(`Studio A names visible for Ania: ${leaks.join(', ')}`)
-  if ((await mateusz.getByRole('row').count()) !== 3) throw new Error('expected header + 2 asset rows for Ania')
+  if ((await assetRows(mateusz).count()) !== 2) throw new Error('expected 2 asset rows for Ania')
 })
 
 await browser.close()
