@@ -100,7 +100,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
                 ref={focusFirst}
                 className="profile-dialog__input"
                 value={name}
-                maxLength={80}
+                maxLength={60}
                 onChange={(e) => { setName(e.target.value); edited(); }}
               />
             </label>

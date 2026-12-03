@@ -70,6 +70,12 @@ describe('ProfileDialog', () => {
     expect(screen.getByLabelText('Imię')).toHaveValue(MAT.name);
   });
 
+  it('pole Imię przyjmuje najwyżej 60 znaków (limit serwera)', async () => {
+    const user = await openProfile();
+    await rename(user, 'x'.repeat(70));
+    expect(screen.getByLabelText('Imię')).toHaveValue('x'.repeat(60));
+  });
+
   it('siatka ma 6 kafli, wybrany ma aria-pressed', async () => {
     await openProfile();
     const group = within(screen.getByRole('group', { name: 'AVATAR' }));
