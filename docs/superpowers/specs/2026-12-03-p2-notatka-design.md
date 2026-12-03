@@ -1,6 +1,6 @@
 # P2 — notatka przy pobraniu: projekt
 
-**Status:** projekt do akceptu (makieta zaakceptowana 2026-12-03 z jedną zmianą: bez kodu kreskowego w oknie „Pobierz”).
+**Status:** projekt do akceptu, po recenzji wykonawcy (makieta zaakceptowana 2026-12-03 z jedną zmianą: bez kodu kreskowego w oknie „Pobierz”).
 **Makieta:** `docs/mockups/2026-12-03-p2-notatka.html` (artifact https://claude.ai/artifact/QtUMbnU3hwsV7gEM3NwCDK).
 **Gałąź:** `feat/p2-external-loans` (od `feat/ux-quick-wins`, czyli z P1).
 
@@ -40,20 +40,23 @@ Sprzęt czasem trafia do osoby spoza zespołu, która nie ma konta. Użytkownik 
 ### Dane
 - `loans.note text null`: aktualna notatka wypożyczenia. Brak notatki to `null`, nigdy pusty tekst.
 - Normalizacja przy każdym zapisie: obcięcie spacji z początku i końca. Pusty wynik daje `null`. Limit **200 znaków** po obcięciu. Dłuższy tekst daje błąd `INVALID_INPUT`.
-- Domena (`src/domain/types.ts`): `Loan.note?: string`.
+- `loans.note_updated_at timestamptz null` i `loans.note_updated_by uuid null` (references `profiles`): kto i kiedy ostatnio ustawił notatkę. Ustawiają je `checkout_asset` (gdy jest notatka) i `set_loan_note` (przy każdej zmianie, także przy usunięciu). Podpis w karcie bierze się z tych kolumn, a nie ze zdarzeń, bo historia wczytuje ograniczoną liczbę zdarzeń. *(Decyzja wykonawcza po recenzji projektu.)*
+- Domena (`src/domain/types.ts`): `Loan.note?: string`, `Loan.noteUpdatedAt?: string`, `Loan.noteUpdatedBy?: string`.
 
 ### Zdarzenia
 - `CHECKOUT`: `payload.note` z notatką z chwili pobrania. Gdy notatki nie ma, nie ma też klucza.
 - Nowa akcja **`LOAN_NOTE_UPDATED`** z `payload: { loanId, before: string | null, after: string | null }`. Aktorem jest osoba zmieniająca, która nie musi być tą, która pobrała.
 - Zapis notatki identycznej z obecną (po normalizacji) nie tworzy zdarzenia. Zwracany jest wtedy sukces bez zmian.
+- **Zasięg historii (decyzja użytkownika, wersja A):** zmiany notatek trafiają do AKTYWNOŚĆ jak każde zdarzenie, z tym samym limitem wczytywania (`EVENT_LIMIT = 500`, historia osoby w Zespole: `HISTORY_LIMIT`). W bazie zostają wszystkie. Bez osobnej „Historii notatki” w karcie.
+- Migracja dopisuje `LOAN_NOTE_UPDATED` do ograniczenia CHECK kolumny `activity_events.action`.
 
 ### Serwer (Supabase)
 - `checkout_asset(p_asset_id, p_operation_id, p_note text default null)`: nowy, opcjonalny parametr, z tą samą normalizacją i limitem. Stare wywołania bez notatki działają jak dziś.
 - Nowe RPC `set_loan_note(p_asset_id uuid, p_note text, p_operation_id uuid)`, w stylu istniejących RPC (membership `for share`, idempotencja po `operation_id`, blokada wiersza):
-  - błędy: `NOT_MEMBER`, `INVALID_INPUT` (brak `operation_id` albo notatka > 200), `UNKNOWN_ASSET`, `NOT_CHECKED_OUT` (brak aktywnego wypożyczenia), `FORBIDDEN` (ani pobierający, ani admin);
-  - kody błędów z istniejącego zestawu, jeśli pasują; nowy kod dodać do `errorMessage` w sklepie z polskim tekstem.
+  - błędy (istniejące kody): `NOT_MEMBER`, `INVALID_INPUT` (brak `operation_id` albo notatka > 200), `UNKNOWN_ASSET`, `NO_ACTIVE_LOAN` (brak aktywnego wypożyczenia), `NOT_BORROWER` (ani pobierający, ani admin).
+- `checkout_asset` zmienia sygnaturę: drop + create w nowej migracji, z zachowaniem uprawnień `grant execute`.
+- Realtime: istniejące sygnały na `loans` i `activity_events` już obejmują zmianę; nic nowego nie trzeba.
 - Lustro w trybie demo: `src/domain/rules.ts` z tą samą kolejnością sprawdzeń i tymi samymi kodami, jak przy istniejących akcjach.
-- Realtime: zmiana notatki ma dotrzeć do innych tak samo jak pobranie (mechanizm sygnałów z etapu 4).
 - Testy pgTAP dla nowego RPC i nowego parametru: uprawnienia, normalizacja, limit, idempotencja, brak zdarzenia przy braku zmiany.
 
 ### Interfejs
@@ -63,7 +66,7 @@ Sprzęt czasem trafia do osoby spoza zespołu, która nie ma konta. Użytkownik 
   - podpowiedź „Np. dla kogo, do kiedy, kontakt. Bierzesz dla siebie? Zostaw puste.”;
   - fokus startowy zostaje na „Potwierdź pobranie”, więc pobranie dla siebie to dalej jedno kliknięcie albo Enter.
 - **Karta sprzętu pobranego** (`AssetCard`):
-  - blok `NOTATKA` z treścią (z zachowaniem nowych linii) i podpisem „zmieniona {czas} · {imię}” (z ostatniego zdarzenia notatki albo z pobrania);
+  - blok `NOTATKA` z treścią (z zachowaniem nowych linii) i podpisem „zmieniona {czas} · {imię}” (z `noteUpdatedAt` / `noteUpdatedBy`);
   - przycisk `Edytuj notatkę`, a bez notatki „Brak notatki.” i przycisk `Dodaj notatkę`;
   - przyciski tylko dla pobierającego i admina.
 - **Okno zmiany notatki:**
@@ -85,7 +88,7 @@ Sprzęt czasem trafia do osoby spoza zespołu, która nie ma konta. Użytkownik 
 ## Pozostawione wykonawcy
 - Dokładny podział na pliki i komponenty okna notatki (np. reużycie `ActionDialog` albo osobny komponent).
 - Odmiana czasownika w historii („zmienił/zmieniła”). Obecny kod historii ma już swoją konwencję i trzeba się jej trzymać.
-- Kształt sygnału realtime, zgodnie z istniejącym mechanizmem.
+- Mapowanie nowych kolumn w warstwie danych (`mapRows` / `loadWorkspace`).
 
 ## Weryfikacja
 - `npm test && npm run lint && npm run build`, testy pgTAP (`npm run db:test`).
