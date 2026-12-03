@@ -55,9 +55,10 @@ export function ListView() {
         {groups.map((g) => (
           <tbody key={g.category}>
             <tr className="list-table__group">
-              <th colSpan={6} scope="colgroup">
+              <th colSpan={6} scope="rowgroup">
                 {g.label}
-                <span className="list-table__count">{g.items.length}</span>
+                <span className="visually-hidden">{`, sztuk: ${g.items.length}`}</span>
+                <span className="list-table__count" aria-hidden="true">{g.items.length}</span>
               </th>
             </tr>
             {g.items.map((a) => {

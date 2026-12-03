@@ -44,10 +44,19 @@ describe('ListView — grupy kategorii', () => {
     render(<ListView />);
     const bodies = within(screen.getByRole('table')).getAllByRole('rowgroup').filter((g) => g.tagName === 'TBODY');
     expect(bodies).toHaveLength(3);
-    const header = within(bodies[0]).getByRole('columnheader');
-    expect(header).toHaveTextContent('Kamera');
-    expect(header).toHaveTextContent('1');
+    const header = within(bodies[0]).getByRole('rowheader');
+    expect(header).toHaveAccessibleName('Kamera, sztuk: 1');
+    expect(header.querySelector('.list-table__count')).toHaveTextContent('1');
     expect(within(bodies[0]).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('shows the number of items when a category has several', () => {
+    act(() => useGearStore.getState().setCurrentUser('u-admin'));
+    useGearStore.setState((st) => ({ data: { ...st.data, assets: [...st.data.assets, { ...st.data.assets[0], id: 'GR-0010', assetCode: 'GR-0010', name: 'Sony FX6' }] } }));
+    render(<ListView />);
+    const header = screen.getByRole('rowheader', { name: /Kamera/ });
+    expect(header.querySelector('.list-table__count')).toHaveTextContent('2');
+    expect(header).toHaveAccessibleName('Kamera, sztuk: 2');
   });
 
   it('click and Enter in a row of the second group select the asset', async () => {
@@ -67,9 +76,9 @@ describe('ListView — grupy kategorii', () => {
       useGearStore.getState().archiveAsset('GR-0003');
     });
     render(<ListView />);
-    expect(screen.queryByRole('columnheader', { name: /Mikrofon/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('rowheader', { name: /Mikrofon/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
-    expect(screen.getByRole('columnheader', { name: /Mikrofon/ })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: /Mikrofon/ })).toBeInTheDocument();
   });
 });
 
