@@ -46,10 +46,16 @@ export const COLORS = {
 };
 
 /**
- * Bounding box [w, h, d] of each stylised model, origin at the bottom. Highlight is centred on the origin, so w and d are
+ * Bounding box [w, h, d] of each stylised model, origin at the bottom (shelf models) or at the top (hanging models). Highlight is centred on the origin, so w and d are
  * the SYMMETRIC extent 2·max(|min|, |max|) of the model on x and z (not max − min), h is the top. Rounded up to 0.01 m;
  * Highlight adds another 0.02 m on every side. The gallery (?gallery) measures and flags any model that exceeds these.
- * Every model fits the tightest slot of any fixture type (cabinet: 0.47 m between walls, 0.42 m clear height).
+ * Every shelf model fits the tightest slot of any shelf-mount fixture type (cabinet: 0.47 m between walls, 0.42 m clear
+ * height).
+ *
+ * Hanging models (mount `hook`, e.g. the light stand): the origin is the suspension point (the top of the hanger bar),
+ * the model extends DOWN, and h is its drop below the origin. A spigot may rise at most 0.02 m above the origin (inside
+ * the Highlight margin). The outline, tooltip and checked-out ghost are placed from the origin down (`hangsDown`).
+ * w fits the hanger's hook pitch (0.25 m) and d its depth (0.3 m).
  */
 export const MODEL_BOUNDS = {
   camera: [0.31, 0.22, 0.35],
@@ -58,6 +64,7 @@ export const MODEL_BOUNDS = {
   wireless: [0.3, 0.28, 0.23],
   headphones: [0.31, 0.06, 0.29],
   light: [0.24, 0.29, 0.32],
+  light_stand: [0.13, 0.99, 0.12],
   tripod: [0.43, 0.1, 0.13],
   battery: [0.27, 0.21, 0.08],
   recorder: [0.16, 0.05, 0.27],

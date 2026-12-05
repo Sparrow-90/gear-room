@@ -38,7 +38,9 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
   useCursor(interactive && hovered);
   const [w, h, d] = fixtureBounds(fixture.type);
   const colors = useMemo(
-    () => (tint ? { main: blend(COLORS.shelf, tint), back: blend(COLORS.shelfBack, tint) } : { main: COLORS.shelf, back: COLORS.shelfBack }),
+    () => (tint
+      ? { main: blend(COLORS.shelf, tint), back: blend(COLORS.shelfBack, tint), metal: blend(COLORS.gearSoft, tint) }
+      : { main: COLORS.shelf, back: COLORS.shelfBack, metal: COLORS.gearSoft }),
     [tint],
   );
 

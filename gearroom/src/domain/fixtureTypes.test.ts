@@ -11,6 +11,16 @@ describe('FIXTURE_TYPES', () => {
     expect(FIXTURE_TYPES.case).toMatchObject({ width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35] });
     for (const spec of Object.values(FIXTURE_TYPES)) expect(spec.levelHeights).toHaveLength(spec.levels);
   });
+
+  it('wieszak: listwa 1,5 m na 1,9 m, wysięg 0,3 m, 6 haczyków', () => {
+    expect(FIXTURE_TYPES.hanger).toMatchObject({
+      type: 'hanger', label: 'Wieszak', width: 1.5, depth: 0.3, levels: 1, slotsPerLevel: 6, levelHeights: [1.9], mount: 'hook',
+    });
+  });
+
+  it('pozostałe typy mają miejsca-półki', () => {
+    for (const t of ['shelf', 'cabinet', 'table', 'case'] as const) expect(FIXTURE_TYPES[t].mount, t).toBe('shelf');
+  });
 });
 
 describe('footprint', () => {
@@ -43,6 +53,11 @@ describe('slotsFor', () => {
     expect(slots).toHaveLength(8);
     expect(slots.at(-1)).toEqual({ id: 'B-4-2', fixtureId: 'F-B', label: 'B·4·2', level: 4, slotIndex: 2 });
   });
+
+  it('wieszak ma 6 slotów na jednym poziomie', () => {
+    const slots = slotsFor({ id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 });
+    expect(slots.map((s) => s.id)).toEqual(['H-1-1', 'H-1-2', 'H-1-3', 'H-1-4', 'H-1-5', 'H-1-6']);
+  });
 });
 
 describe('nextPrefix', () => {
@@ -55,11 +70,11 @@ describe('nextPrefix', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('ma 10 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
-    expect(CATEGORIES.length).toBe(10);
-    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'headphones', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
+  it('ma 11 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
+    expect(CATEGORIES.length).toBe(11);
+    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'headphones', 'light', 'light_stand', 'tripod', 'battery', 'recorder', 'accessory']);
     expect(categoryLabel('wireless')).toBe('Mikroport');
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Słuchawki', 'Lampa', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Słuchawki', 'Lampa', 'Statyw oświetleniowy', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
     expect(categoryLabel('battery')).toBe('Akumulator');
     expect(categoryLabel('accessory')).toBe('Akcesoria');
   });
@@ -68,5 +83,11 @@ describe('CATEGORIES', () => {
     const values = CATEGORIES.map((c) => c.value as string);
     expect(values.indexOf('headphones')).toBe(values.indexOf('wireless') + 1);
     expect(categoryLabel('headphones')).toBe('Słuchawki');
+  });
+
+  it('statyw oświetleniowy jest zaraz po lampie, z etykietą „Statyw oświetleniowy”', () => {
+    const values = CATEGORIES.map((c) => c.value as string);
+    expect(values.indexOf('light_stand')).toBe(values.indexOf('light') + 1);
+    expect(categoryLabel('light_stand' as never)).toBe('Statyw oświetleniowy');
   });
 });

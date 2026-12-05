@@ -1,6 +1,9 @@
-import type { Fixture, FixtureType, Slot } from './types';
+import type { Fixture, FixtureType, Mount, Slot } from './types';
 
-/** Catalogue entry of a fixture type. Units: metres; `levelHeights[i]` is the top of level i+1's board. */
+/**
+ * Catalogue entry of a fixture type. Units: metres; `levelHeights[i]` is the top of level i+1's board (for a hanger:
+ * the top of the bar the gear hangs from). `mount` is the kind of every slot of the type.
+ */
 export interface FixtureTypeSpec {
   type: FixtureType;
   label: string;
@@ -10,13 +13,16 @@ export interface FixtureTypeSpec {
   levels: number;
   slotsPerLevel: number;
   levelHeights: number[];
+  mount: Mount;
 }
 
 export const FIXTURE_TYPES: Record<FixtureType, FixtureTypeSpec> = {
-  shelf: { type: 'shelf', label: 'Regał', width: 2, depth: 0.5, height: 2.1, levels: 3, slotsPerLevel: 3, levelHeights: [0.35, 1.0, 1.65] },
-  cabinet: { type: 'cabinet', label: 'Szafa', width: 1, depth: 0.5, height: 2.0, levels: 4, slotsPerLevel: 2, levelHeights: [0.1, 0.55, 1.0, 1.45] },
-  table: { type: 'table', label: 'Stół', width: 1.5, depth: 1, height: 0.75, levels: 1, slotsPerLevel: 3, levelHeights: [0.75] },
-  case: { type: 'case', label: 'Walizka', width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35] },
+  shelf: { type: 'shelf', label: 'Regał', width: 2, depth: 0.5, height: 2.1, levels: 3, slotsPerLevel: 3, levelHeights: [0.35, 1.0, 1.65], mount: 'shelf' },
+  cabinet: { type: 'cabinet', label: 'Szafa', width: 1, depth: 0.5, height: 2.0, levels: 4, slotsPerLevel: 2, levelHeights: [0.1, 0.55, 1.0, 1.45], mount: 'shelf' },
+  table: { type: 'table', label: 'Stół', width: 1.5, depth: 1, height: 0.75, levels: 1, slotsPerLevel: 3, levelHeights: [0.75], mount: 'shelf' },
+  case: { type: 'case', label: 'Walizka', width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35], mount: 'shelf' },
+  // Wall rack for light stands: a notched bar on two L-brackets; the footprint is the floor strip under the hanging stands.
+  hanger: { type: 'hanger', label: 'Wieszak', width: 1.5, depth: 0.3, height: 2.0, levels: 1, slotsPerLevel: 6, levelHeights: [1.9], mount: 'hook' },
 };
 
 /** Floor grid step (m). Footprint edges of a placed fixture lie on this grid. */
