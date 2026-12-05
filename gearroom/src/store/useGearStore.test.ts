@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { snapCenter } from '../domain/fixtureTypes';
 import type { Fixture } from '../domain/types';
 import { createSeed } from '../domain/seed';
-import { draftIssues, layoutIssueMessage, useGearStore } from './useGearStore';
+import { draftIssues, errorMessage, layoutIssueMessage, useGearStore } from './useGearStore';
 
 const first = () => useGearStore.getState().data.assets[0];
 
@@ -473,6 +473,12 @@ describe('layoutIssueMessage', () => {
   });
   it('OUT_OF_ROOM', () => {
     expect(layoutIssueMessage({ code: 'OUT_OF_ROOM', fixtureId: 'F-C' }, data(), [table])).toBe('Stół C wychodzi poza pokój');
+  });
+  it('NOT_ON_WALL', () => {
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-H' }, data())).toBe('Wieszak musi wisieć na tylnej albo lewej ścianie.');
+  });
+  it('SLOT_MOUNT_MISMATCH ma polski komunikat', () => {
+    expect(errorMessage.SLOT_MOUNT_MISMATCH).toBe('Ten sprzęt nie pasuje do tego miejsca.');
   });
   it('EMPTY_NAME używa typu i litery', () => {
     expect(layoutIssueMessage({ code: 'EMPTY_NAME', fixtureId: 'F-B' }, data(), [{ ...cabinet, label: ' ' }]))

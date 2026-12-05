@@ -183,6 +183,8 @@ export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: F
       return `${name(issue.fixtureIds[0])} nachodzi na ${name(issue.fixtureIds[1])}`;
     case 'OUT_OF_ROOM':
       return `${name(issue.fixtureId)} wychodzi poza pokój`;
+    case 'NOT_ON_WALL':
+      return 'Wieszak musi wisieć na tylnej albo lewej ścianie.';
     case 'EMPTY_NAME':
       return `${name(issue.fixtureId)} nie ma nazwy`;
     case 'DUPLICATE_NAME':
@@ -239,6 +241,7 @@ export const errorMessage: Record<StoreError, string> = {
   INVALID_LAYOUT: 'Układ ma błędy. Popraw je przed zapisem.',
   EMPTY_NAME: 'Nazwa nie może być pusta.',
   UNKNOWN_SLOT: 'Nie znaleziono takiego miejsca.',
+  SLOT_MOUNT_MISMATCH: 'Ten sprzęt nie pasuje do tego miejsca.',
   SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
   INVALID_INPUT: 'Nieprawidłowe dane.',
   NOT_MEMBER: 'Nie należysz już do tej organizacji.',

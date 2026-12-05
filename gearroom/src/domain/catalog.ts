@@ -1,4 +1,5 @@
 import { CATEGORIES } from './categories';
+import { slotAccepts } from './mounts';
 import { occupiedSlotIds } from './occupancy';
 import { activeLoan, openIssue } from './rules';
 import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
@@ -18,9 +19,13 @@ export function nextAssetCode(s: GearState): string {
 
 const isCategory = (c: unknown): c is Category => CATEGORIES.some((x) => x.value === c);
 
-/** Target slot must exist and be free (home/last of no other non-ARCHIVED asset). */
-function checkSlot(s: GearState, slotId: string | null, exceptAssetId?: string): RuleError | undefined {
+/**
+ * Target slot must exist, be of a kind `category` may sit in, and be free (home/last of no other non-ARCHIVED asset).
+ * Order (mirrored by the RPCs): UNKNOWN_SLOT → SLOT_MOUNT_MISMATCH → SLOT_OCCUPIED.
+ */
+function checkSlot(s: GearState, slotId: string | null, category: Category, exceptAssetId?: string): RuleError | undefined {
   if (!slotId || !s.slots.some((sl) => sl.id === slotId)) return 'UNKNOWN_SLOT';
+  if (!slotAccepts(s, slotId, category)) return 'SLOT_MOUNT_MISMATCH';
   if (occupiedSlotIds(s, exceptAssetId).has(slotId)) return 'SLOT_OCCUPIED';
   return undefined;
 }
@@ -31,7 +36,7 @@ export function createAsset(s: GearState, input: NewAsset, ctx: OpContext): Rule
   if (!isCategory(input.category)) return fail('INVALID_INPUT');
   const name = input.name.trim();
   if (!name) return fail('EMPTY_NAME');
-  const slotError = checkSlot(s, input.homeSlotId);
+  const slotError = checkSlot(s, input.homeSlotId, input.category);
   if (slotError) return fail(slotError);
 
   const serial = input.serial?.trim();
@@ -49,7 +54,11 @@ export function createAsset(s: GearState, input: NewAsset, ctx: OpContext): Rule
   };
 }
 
-/** Edits name, category, serial and home slot. An empty serial removes it. Moving home also moves `lastSlotId` unless checked out. */
+/**
+ * Edits name, category, serial and home slot. An empty serial removes it. Moving home also moves `lastSlotId` unless
+ * checked out. A moved home is checked against the new category (`checkSlot`); a category change that keeps the home
+ * slot fails with SLOT_MOUNT_MISMATCH when that slot does not take the new category.
+ */
 export function updateAsset(s: GearState, assetId: string, patch: AssetPatch, ctx: OpContext): RuleResult {
   if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   if (!isAdmin(s, ctx.actorId)) return fail('NOT_ADMIN');
@@ -70,10 +79,14 @@ export function updateAsset(s: GearState, assetId: string, patch: AssetPatch, ct
     else delete next.serial;
   }
   if (patch.homeSlotId !== undefined && patch.homeSlotId !== asset.homeSlotId) {
-    const slotError = checkSlot(s, patch.homeSlotId, assetId);
+    const slotError = checkSlot(s, patch.homeSlotId, next.category, assetId);
     if (slotError) return fail(slotError);
     next.homeSlotId = patch.homeSlotId;
     if (asset.status !== 'CHECKED_OUT') next.lastSlotId = patch.homeSlotId;
+  } else if (next.category !== asset.category && asset.homeSlotId && !slotAccepts(s, asset.homeSlotId, next.category)) {
+    // Every category has one mount kind, so lastSlotId (home's or, after an admin return, another slot of the same
+    // kind) fits whenever home does.
+    return fail('SLOT_MOUNT_MISMATCH');
   }
 
   const changes = (['name', 'category', 'serial', 'homeSlotId'] as const).filter((k) => next[k] !== asset[k]);

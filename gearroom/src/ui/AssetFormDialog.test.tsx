@@ -135,7 +135,7 @@ describe('AssetFormDialog — dodawanie', () => {
       },
     });
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
-    expect(screen.getByText('Brak wolnych miejsc — dodaj moduł w trybie budowy')).toBeInTheDocument();
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Nazwa'), 'Y');
     expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
   });
@@ -153,6 +153,90 @@ describe('AssetFormDialog — dodawanie', () => {
   it('mode null nic nie renderuje', () => {
     render(<AssetFormDialog mode={null} onClose={() => {}} onDone={() => {}} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+/** Adds a saved hanger F-H (6 hooks) on the back wall. */
+function addHanger() {
+  const hanger: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 };
+  const d = st().data;
+  useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, hanger], slots: [...d.slots, ...slotsFor(hanger)], nextFixturePrefix: 'I' } });
+}
+
+describe('AssetFormDialog — rodzaj miejsca', () => {
+  it('kamera nie widzi haczyków; po wyborze „Statyw oświetleniowy” lista tylko z wieszaka i wybrany pierwszy haczyk', async () => {
+    const user = userEvent.setup();
+    addHanger();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    const slot = screen.getByLabelText('Miejsce');
+    expect(groups(slot).map((g) => g.label)).toEqual(['REGAŁ A']);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    expect(groups(slot)).toEqual([{ label: 'WIESZAK H', options: ['H·1·1', 'H·1·2', 'H·1·3', 'H·1·4', 'H·1·5', 'H·1·6'] }]);
+    expect(slot).toHaveValue('H-1-1');
+    await user.selectOptions(slot, 'H-1-3');
+    // Back to a shelf category: the hook no longer fits, the first free shelf slot is chosen.
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'camera');
+    expect(slot).toHaveValue('A-1-1');
+  });
+
+  it('otwarty z wolnego haczyka: rodzaj „Statyw oświetleniowy” i ten haczyk', () => {
+    addHanger();
+    render(<AssetFormDialog mode="create" presetSlotId="H-1-4" onClose={() => {}} onDone={() => {}} />);
+    expect(screen.getByLabelText('Rodzaj')).toHaveValue('light_stand');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('H-1-4');
+  });
+
+  it('dodaje statyw oświetleniowy na haczyk', async () => {
+    const user = userEvent.setup();
+    addHanger();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.type(screen.getByLabelText('Nazwa'), 'Manfrotto 1004');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    await user.selectOptions(screen.getByLabelText('Miejsce'), 'H-1-2');
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt' }));
+    expect(st().data.assets.at(-1)).toMatchObject({ category: 'light_stand', homeSlotId: 'H-1-2' });
+  });
+
+  it('statyw bez wolnego haczyka: komunikat o wieszaku i zablokowany zapis', async () => {
+    const user = userEvent.setup();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.type(screen.getByLabelText('Nazwa'), 'Manfrotto 1004');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'camera');
+    expect(screen.queryByText(/Brak wolnego miejsca/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeEnabled();
+  });
+
+  it('kamera, gdy wolne są tylko haczyki: ogólny komunikat i zablokowany zapis', async () => {
+    const user = userEvent.setup();
+    addHanger();
+    const d = st().data;
+    const shelfSlots = d.slots.filter((s) => s.fixtureId === 'F-A');
+    useGearStore.setState({
+      data: {
+        ...d,
+        assets: shelfSlots.map((s, i) => ({
+          id: `X${i}`, assetCode: `GR-${String(i + 1).padStart(4, '0')}`, name: `X${i}`, category: 'camera' as const,
+          homeSlotId: s.id, lastSlotId: s.id, status: 'AVAILABLE' as const, version: 1,
+        })),
+      },
+    });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.type(screen.getByLabelText('Nazwa'), 'Y');
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
+  });
+
+  it('edycja: zmiana kategorii na statyw przenosi wybór na haczyk i zapisuje', async () => {
+    const user = userEvent.setup();
+    addHanger();
+    render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('H-1-1');
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(st().data.assets[0]).toMatchObject({ category: 'light_stand', homeSlotId: 'H-1-1' });
   });
 });
 

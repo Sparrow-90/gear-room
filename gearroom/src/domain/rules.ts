@@ -1,4 +1,5 @@
 import { NOTE_MAX, noteLength, normalizeNote } from './loanNote';
+import { slotAccepts } from './mounts';
 import { occupiedSlotIds } from './occupancy';
 import { event, fail, isAdmin, isDuplicate, patchAsset } from './ruleHelpers';
 import type { GearState, Issue, Loan, OpContext, ReturnCondition, RuleResult } from './types';
@@ -73,8 +74,10 @@ export function returnAsset(
   const slotId = opts.slotId ?? asset.homeSlotId;
   if (slotId !== asset.homeSlotId) {
     if (!admin) return fail('SLOT_CHANGE_REQUIRES_ADMIN');
-    // Ruling R3: a different return slot must exist and be free (home/last of no other non-ARCHIVED asset).
+    // Ruling R3: a different return slot must exist, take the asset's category and be free (home/last of no other
+    // non-ARCHIVED asset). Order as in catalog's checkSlot: UNKNOWN_SLOT → SLOT_MOUNT_MISMATCH → SLOT_OCCUPIED.
     if (!slotId || !s.slots.some((sl) => sl.id === slotId)) return fail('UNKNOWN_SLOT');
+    if (!slotAccepts(s, slotId, asset.category)) return fail('SLOT_MOUNT_MISMATCH');
     if (occupiedSlotIds(s, assetId).has(slotId)) return fail('SLOT_OCCUPIED');
   }
 

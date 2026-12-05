@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { NOTE_MAX, noteLength, normalizeNote } from '../domain/loanNote';
+import { slotAccepts } from '../domain/mounts';
 import { isAdmin as isAdminIn } from '../domain/ruleHelpers';
 import { activeLoan, openIssue } from '../domain/rules';
 import { selectAssetView } from '../domain/selectors';
@@ -92,7 +93,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const normalizedCheckoutNote = normalizeNote(checkoutNote);
   const checkoutNoteLength = noteLength(normalizedCheckoutNote ?? '');
   const checkoutNoteTooLong = checkoutNoteLength > NOTE_MAX;
-  const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
+  // Slots of the home fixture that take the asset's category (the return rule's SLOT_MOUNT_MISMATCH).
+  const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id && slotAccepts(data, s.id, asset.category)) : [];
 
   // The same opId is reused on retry (e.g. after NETWORK), so a request that did reach the server is not repeated.
   // This holds for checkout even if the note text was edited before the retry: a fresh id after a lost-reply success would hit NOT_AVAILABLE.

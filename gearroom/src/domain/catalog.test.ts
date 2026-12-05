@@ -3,7 +3,8 @@ import { createSeed } from './seed';
 import { checkout, openIssue, reportIssue, resolveIssue } from './rules';
 import { archiveAsset, createAsset, nextAssetCode, updateAsset } from './catalog';
 import { occupiedSlotIds } from './occupancy';
-import type { GearState, OpContext, RuleResult } from './types';
+import { slotsFor } from './fixtureTypes';
+import type { Fixture, GearState, OpContext, RuleResult } from './types';
 
 function ctx(actorId: string, opId: string): OpContext {
   let n = 0;
@@ -163,5 +164,61 @@ describe('archiveAsset', () => {
   it('nextAssetCode liczy też wycofany sprzęt', () => {
     const s = ok(archiveAsset(createSeed(), 'GR-0003', admin('op-1')));
     expect(nextAssetCode(s)).toBe('GR-0004');
+  });
+});
+
+describe('rodzaj miejsca (SLOT_MOUNT_MISMATCH)', () => {
+  /** Seed + a hanger F-H (slots H-1-1…H-1-6) on the back wall; GR-0009 is a light stand on H-1-1. */
+  function withHanger(): GearState {
+    const s = createSeed();
+    const hanger: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 };
+    const stand = { id: 'GR-0009', assetCode: 'GR-0009', name: 'Manfrotto 1004', category: 'light_stand' as const, homeSlotId: 'H-1-1', lastSlotId: 'H-1-1', status: 'AVAILABLE' as const, version: 1 };
+    return { ...s, fixtures: [...s.fixtures, hanger], slots: [...s.slots, ...slotsFor(hanger)], assets: [...s.assets, stand], nextFixturePrefix: 'I' };
+  }
+
+  it('createAsset: statyw na haczyk ok, na półkę → SLOT_MOUNT_MISMATCH; kamera na haczyk → SLOT_MOUNT_MISMATCH', () => {
+    const s = withHanger();
+    expect(ok(createAsset(s, { name: 'Statyw', category: 'light_stand', homeSlotId: 'H-1-2' }, admin('op-1'))).assets.at(-1)!.homeSlotId).toBe('H-1-2');
+    expect(createAsset(s, { name: 'Statyw', category: 'light_stand', homeSlotId: 'A-3-1' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(createAsset(s, { name: 'Kamera', category: 'camera', homeSlotId: 'H-1-2' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(s).toEqual(withHanger());
+  });
+
+  it('createAsset: kolejność UNKNOWN_SLOT → SLOT_MOUNT_MISMATCH → SLOT_OCCUPIED', () => {
+    const s = withHanger();
+    expect(createAsset(s, { name: 'X', category: 'light_stand', homeSlotId: 'Z-9-9' }, admin('op-1'))).toEqual({ ok: false, error: 'UNKNOWN_SLOT' });
+    // A-2-1 is occupied and a shelf: the mount check comes first.
+    expect(createAsset(s, { name: 'X', category: 'light_stand', homeSlotId: 'A-2-1' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(createAsset(s, { name: 'X', category: 'light_stand', homeSlotId: 'H-1-1' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_OCCUPIED' });
+  });
+
+  it('updateAsset: zmiana kategorii bez zmiany miejsca na niepasującą → SLOT_MOUNT_MISMATCH, stan bez zmian', () => {
+    const s = withHanger();
+    expect(updateAsset(s, 'GR-0001', { category: 'light_stand' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    // The form always sends the (unchanged) home slot.
+    expect(updateAsset(s, 'GR-0001', { category: 'light_stand', homeSlotId: 'A-2-1' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(updateAsset(s, 'GR-0009', { category: 'camera' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(s).toEqual(withHanger());
+  });
+
+  it('updateAsset: zmiana kategorii razem z przeniesieniem na pasujące wolne miejsce → ok', () => {
+    const r = ok(updateAsset(withHanger(), 'GR-0001', { category: 'light_stand', homeSlotId: 'H-1-3' }, admin('op-1')));
+    expect(asset(r)).toMatchObject({ category: 'light_stand', homeSlotId: 'H-1-3', lastSlotId: 'H-1-3' });
+    const back = ok(updateAsset(withHanger(), 'GR-0009', { category: 'tripod', homeSlotId: 'A-3-1' }, admin('op-1')));
+    expect(asset(back, 'GR-0009')).toMatchObject({ category: 'tripod', homeSlotId: 'A-3-1' });
+  });
+
+  it('updateAsset: zmiana miejsca sprawdza nową kategorię; kolejność UNKNOWN_SLOT → SLOT_MOUNT_MISMATCH → SLOT_OCCUPIED', () => {
+    const s = withHanger();
+    expect(updateAsset(s, 'GR-0001', { homeSlotId: 'H-1-2' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(updateAsset(s, 'GR-0001', { category: 'light_stand', homeSlotId: 'Z-9-9' }, admin('op-1'))).toEqual({ ok: false, error: 'UNKNOWN_SLOT' });
+    expect(updateAsset(s, 'GR-0001', { category: 'light_stand', homeSlotId: 'A-2-2' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    const second = ok(createAsset(s, { name: 'S2', category: 'light_stand', homeSlotId: 'H-1-2' }, admin('op-0')));
+    expect(updateAsset(second, 'GR-0001', { category: 'light_stand', homeSlotId: 'H-1-2' }, admin('op-1'))).toEqual({ ok: false, error: 'SLOT_OCCUPIED' });
+    expect(s).toEqual(withHanger());
+  });
+
+  it('updateAsset: zmiana kategorii w obrębie półki → ok', () => {
+    expect(asset(ok(updateAsset(withHanger(), 'GR-0001', { category: 'tripod' }, admin('op-1')))).category).toBe('tripod');
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
 import { nextAssetCode } from '../domain/catalog';
 import { CATEGORIES } from '../domain/categories';
+import { CATEGORY_MOUNTS, slotAccepts, slotMount } from '../domain/mounts';
 import { occupiedSlotIds } from '../domain/occupancy';
 import type { Category, Fixture, GearState, Slot } from '../domain/types';
 import { uuid } from '../lib/uuid';
@@ -18,12 +19,30 @@ export interface AssetFormDialogProps {
   onDone(message: string): void;
 }
 
-/** Free slots grouped by fixture (fixtures without a free slot are left out). `exceptAssetId`'s own slots count as free. */
-function freeSlotGroups(data: GearState, exceptAssetId?: string): { fixture: Fixture; slots: Slot[] }[] {
+/**
+ * Free slots that take `category`, grouped by fixture (fixtures without such a slot are left out). `exceptAssetId`'s
+ * own slots count as free.
+ */
+function freeSlotGroups(data: GearState, category: Category, exceptAssetId?: string): { fixture: Fixture; slots: Slot[] }[] {
   const occupied = occupiedSlotIds(data, exceptAssetId);
   return data.fixtures
-    .map((fixture) => ({ fixture, slots: data.slots.filter((s) => s.fixtureId === fixture.id && !occupied.has(s.id)) }))
+    .map((fixture) => ({
+      fixture,
+      slots: data.slots.filter((s) => s.fixtureId === fixture.id && !occupied.has(s.id) && slotAccepts(data, s.id, category)),
+    }))
     .filter((g) => g.slots.length > 0);
+}
+
+/** Note shown when no free slot takes the chosen category. */
+const noRoomNote = (category: Category): string =>
+  category === 'light_stand'
+    ? 'Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.'
+    : 'Brak wolnego miejsca dla tej kategorii.';
+
+/** Starting category of a new asset: the first one, or (opened from a hook) the first one that hangs there. */
+function initialCategory(data: GearState, presetSlotId?: string): Category {
+  const mount = presetSlotId ? slotMount(data, presetSlotId) : undefined;
+  return CATEGORIES.find((c) => mount && CATEGORY_MOUNTS[c.value].includes(mount))?.value ?? CATEGORIES[0].value;
 }
 
 /** Catalog form „NOWY SPRZĘT” / „EDYCJA SPRZĘTU” (admin). `mode === null` means closed. */
@@ -47,11 +66,11 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
   // The store error is global; only show it once this dialog has submitted, never a stale one on open.
   const [attempts, setAttempts] = useState(0);
   const [name, setName] = useState(editing?.name ?? '');
-  const [category, setCategory] = useState<Category>(editing?.category ?? CATEGORIES[0].value);
+  const [category, setCategory] = useState<Category>(() => editing?.category ?? initialCategory(data, presetSlotId));
   const [serial, setSerial] = useState(editing?.serial ?? '');
   const [slotId, setSlotId] = useState(() => {
     if (editing) return editing.homeSlotId ?? '';
-    const free = freeSlotGroups(data).flatMap((g) => g.slots);
+    const free = freeSlotGroups(data, initialCategory(data, presetSlotId)).flatMap((g) => g.slots);
     return free.find((s) => s.id === presetSlotId)?.id ?? free[0]?.id ?? '';
   });
 
@@ -63,9 +82,10 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
 
   if (mode === 'edit' && !editing) return null;
 
-  const groups = freeSlotGroups(data, editing?.id);
+  const groups = freeSlotGroups(data, category, editing?.id);
   const free = groups.flatMap((g) => g.slots);
-  // If the chosen slot was taken meanwhile, show and submit the same (first free) slot, never a hidden stale one.
+  // If the chosen slot was taken meanwhile or does not take the chosen category, show and submit the same (first
+  // fitting free) slot, never a hidden stale one.
   const chosen = free.some((s) => s.id === slotId) ? slotId : (free[0]?.id ?? '');
   const noRoom = free.length === 0;
 
@@ -123,7 +143,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
               ))}
             </select>
           </label>
-          {noRoom && <p className="asset-form__note">Brak wolnych miejsc — dodaj moduł w trybie budowy</p>}
+          {noRoom && <p className="asset-form__note">{noRoomNote(category)}</p>}
 
           {attempts > 0 && lastError && <p key={attempts} role="alert" className="action-dialog__error">{errorMessage[lastError]}</p>}
 
