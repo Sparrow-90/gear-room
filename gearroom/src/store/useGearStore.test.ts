@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { snapCenter } from '../domain/fixtureTypes';
+import { slotsFor, snapCenter } from '../domain/fixtureTypes';
+import { onWall } from '../domain/mounts';
 import type { Fixture } from '../domain/types';
 import { createSeed } from '../domain/seed';
 import { draftIssues, errorMessage, layoutIssueMessage, useGearStore } from './useGearStore';
@@ -323,6 +324,109 @@ describe('tryb budowy', () => {
     asAdminInBuild();
     st().resetDemo();
     expect(st().build).toBeNull();
+  });
+});
+
+describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
+  const hangerOf = () => st().build!.draft.find((f) => f.type === 'hanger')!;
+
+  it('addDraftFixture(hanger) → pierwsze wolne miejsce na tylnej ścianie, bez problemów', () => {
+    asAdminInBuild();
+    expect(st().addDraftFixture('hanger')).toBe(true);
+    const h = hangerOf();
+    expect(h).toMatchObject({ id: 'F-B', prefix: 'B', label: 'Wieszak B', rotation: 0, x: -3.25 });
+    expect(h.z).toBeCloseTo(-2.85);
+    expect(st().build!.selectedId).toBe('F-B');
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('addDraftFixture(hanger) bez miejsca na ścianach → false (komunikat „Brak wolnego miejsca w pokoju”)', () => {
+    asAdminInBuild();
+    let added = 0;
+    while (st().addDraftFixture('hanger') && added < 100) added++;
+    expect(added).toBe(6);
+    const before = st().build!.draft;
+    expect(st().addDraftFixture('hanger')).toBe(false);
+    expect(st().build!.draft).toBe(before);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('przeciągnięcie wieszaka gdziekolwiek → na ścianie, bez OUT_OF_ROOM i NOT_ON_WALL', () => {
+    asAdminInBuild();
+    st().addDraftFixture('hanger');
+    for (const [x, z] of [[0, 0], [3.9, 2.9], [-4.4, 3.4], [2.6, -3.3], [-3.3, -0.2], [-4, -3]]) {
+      st().moveDraftFixture('F-B', x, z);
+      const h = hangerOf();
+      expect(onWall(h)).toBe(true);
+      const codes = draftIssues(st()).map((i) => i.code);
+      expect(codes).not.toContain('OUT_OF_ROOM');
+      expect(codes).not.toContain('NOT_ON_WALL');
+    }
+  });
+
+  it('przeciągnięcie do lewej ściany ustawia obrót 90°, z powrotem do tylnej — 0°', () => {
+    asAdminInBuild();
+    st().addDraftFixture('hanger');
+    st().moveDraftFixture('F-B', -3.6, 1.1);
+    expect(hangerOf()).toMatchObject({ rotation: 90, z: 1.25 });
+    expect(hangerOf().x).toBeCloseTo(-3.85);
+    st().moveDraftFixture('F-B', 1.1, -2.4);
+    expect(hangerOf()).toMatchObject({ rotation: 0, x: 1.25 });
+    expect(hangerOf().z).toBeCloseTo(-2.85);
+  });
+
+  it('rotateDraftFixture przenosi wieszak na drugą ścianę przy narożniku i z powrotem', () => {
+    asAdminInBuild();
+    st().addDraftFixture('hanger');
+    st().moveDraftFixture('F-B', 2.3, -2.9);
+    st().rotateDraftFixture('F-B');
+    expect(hangerOf()).toMatchObject({ rotation: 90, z: -2.25 });
+    expect(hangerOf().x).toBeCloseTo(-3.85);
+    expect(onWall(hangerOf())).toBe(true);
+    st().rotateDraftFixture('F-B');
+    expect(hangerOf()).toMatchObject({ rotation: 0, x: -3.25 });
+    expect(onWall(hangerOf())).toBe(true);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('rotacja na zajęte miejsce i tak przenosi (jak obrót mebla podłogowego) → OVERLAP', () => {
+    asAdminInBuild();
+    st().addDraftFixture('hanger'); // F-B in the back-left corner
+    st().addDraftFixture('hanger'); // F-C right of the seed shelf
+    st().rotateDraftFixture('F-C');
+    expect(st().build!.draft.find((f) => f.id === 'F-C')).toMatchObject({ rotation: 90, z: -2.25 });
+    expect(draftIssues(st())).toEqual([{ code: 'OVERLAP', fixtureIds: ['F-B', 'F-C'] }]);
+  });
+
+  it('meble podłogowe bez zmian: przesunięcie i obrót tylko przyciągają do siatki', () => {
+    asAdminInBuild();
+    st().addDraftFixture('table');
+    st().moveDraftFixture('F-B', 1.1, 1.2);
+    expect(st().build!.draft[1]).toMatchObject({ rotation: 0, ...snapCenter('table', 0, 1.1, 1.2) });
+    st().rotateDraftFixture('F-B');
+    expect(st().build!.draft[1]).toMatchObject({ rotation: 90, ...snapCenter('table', 90, 1.25, 1) });
+  });
+
+  it('usunięcie wieszaka ze statywem → REMOVED_WITH_ASSETS przy zapisie', async () => {
+    const hanger: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 };
+    useGearStore.setState((s) => ({
+      data: {
+        ...s.data,
+        fixtures: [...s.data.fixtures, hanger],
+        slots: [...s.data.slots, ...slotsFor(hanger)],
+        assets: [...s.data.assets, {
+          id: 'GR-STAND', assetCode: 'GR-STAND', name: 'Statyw', category: 'light_stand',
+          homeSlotId: 'H-1-1', lastSlotId: 'H-1-1', status: 'AVAILABLE', version: 1,
+        }],
+        nextFixturePrefix: 'I',
+      },
+    }));
+    asAdminInBuild();
+    st().removeDraftFixture('F-H');
+    expect(await st().saveBuild()).toBe(false);
+    expect(st().lastError).toBe('INVALID_LAYOUT');
+    expect(draftIssues(st())).toEqual([{ code: 'REMOVED_WITH_ASSETS', fixtureId: 'F-H', assetIds: ['GR-STAND'] }]);
+    expect(st().data.fixtures.some((f) => f.id === 'F-H')).toBe(true);
   });
 });
 
