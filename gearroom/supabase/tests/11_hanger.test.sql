@@ -25,9 +25,9 @@ grant execute on function tests.op(int), tests.fa(jsonb), tests.fh(jsonb) to aut
 select results_eq(
   'select type, width, depth, height, levels, slots_per_level, mount from public.fixture_types order by type',
   $$ values ('cabinet', 1::numeric, 0.5::numeric, 2.0::numeric, 4, 2, 'shelf'), ('case', 1, 0.5, 0.35, 1, 2, 'shelf'),
-            ('hanger', 1.5, 0.3, 2.0, 1, 6, 'hook'),
+            ('hanger', 1.5, 0.3, 2.0, 1, 6, 'hook'), ('pegboard', 1.2, 0.2, 1.85, 2, 4, 'peg'),
             ('shelf', 2, 0.5, 2.1, 3, 3, 'shelf'), ('table', 1.5, 1, 0.75, 1, 3, 'shelf') $$,
-  'fixture_types: hanger 1.5 × 0.3 × 2.0, 1 level × 6 slots, mount hook; the rest shelf');
+  'fixture_types: hanger 1.5 × 0.3 × 2.0, 1 level × 6 slots, mount hook; pegboard peg; the rest shelf');
 select is(has_function_privilege('anon', 'public.slot_mount(uuid, text)', 'execute'), false, 'slot_mount: anon cannot execute');
 select is(has_function_privilege('authenticated', 'public.slot_mount(uuid, text)', 'execute'), false,
   'slot_mount: authenticated cannot execute (internal helper)');
@@ -277,7 +277,7 @@ select tests.logout();
 rollback to savepoint s;
 
 -- table checks
-select throws_ok($$ update public.fixtures set type = 'pegboard' where id = 'F-H' $$, '23514', null, 'fixtures: unknown type rejected');
+select throws_ok($$ update public.fixtures set type = 'sofa' where id = 'F-H' $$, '23514', null, 'fixtures: unknown type rejected');
 select throws_ok(format($q$update public.assets set category = 'stand' where id = %L$q$, 'dddddddd-0000-0000-0000-000000000009'),
   '23514', null, 'assets: unknown category rejected');
 

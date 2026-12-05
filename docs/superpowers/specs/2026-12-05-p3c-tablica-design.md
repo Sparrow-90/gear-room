@@ -1,6 +1,6 @@
 # P3c — tablica perforowana, kable i nowy wygląd akcesoriów: projekt
 
-**Status:** do akceptu użytkownika (2026-12-05).
+**Status:** zrealizowane (2026-12-05), gałąź `feat/p3c-pegboard`.
 **Gałąź:** `feat/p3c-pegboard` (z `main` po PR #14).
 **Wzór:** tablica perforowana w stylu IKEA SKÅDIS: jasna płyta z owalnymi otworami, wpinane haczyki.
 
