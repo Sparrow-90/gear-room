@@ -19,6 +19,12 @@ type GroupProps = ThreeElements['group'];
 /** Pointer handlers forwarded to the fixture's root group (the build layer uses down/move/up for dragging). */
 export type FixtureHandlers = Pick<GroupProps, 'onClick' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'>;
 
+/**
+ * Extra lift of the hanger's label: it stands on the front edge of the footprint while the bar lies further back, so in
+ * the isometric view the bar would otherwise run across the text.
+ */
+const HANGER_LABEL_LIFT = 0.12;
+
 /** Share of the tint mixed into each base colour: strong enough to read as red, light enough to keep the two-tone shading. */
 const TINT_MIX = 0.6;
 const blend = (base: string, tint: string) => `#${new Color(base).lerp(new Color(tint), TINT_MIX).getHexString()}`;
@@ -58,7 +64,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
         <Text
           font={monoLatin}
           characters={LABEL_CHARACTERS}
-          position={[-w / 2, h + 0.06, d / 2]}
+          position={[-w / 2, h + 0.06 + (fixture.type === 'hanger' ? HANGER_LABEL_LIFT : 0), d / 2]}
           anchorX="left"
           anchorY="bottom"
           fontSize={0.13}
