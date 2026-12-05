@@ -35,6 +35,7 @@ select tests.login_as('piotrek@studio-a.test');
 select results_eq(
   'select type, width, depth, height, levels, slots_per_level from public.fixture_types order by type',
   $$ values ('cabinet', 1::numeric, 0.5::numeric, 2.0::numeric, 4, 2), ('case', 1, 0.5, 0.35, 1, 2),
+            ('hanger', 1.5, 0.3, 2.0, 1, 6),
             ('shelf', 2, 0.5, 2.1, 3, 3), ('table', 1.5, 1, 0.75, 1, 3) $$,
   'fixture_types: FIXTURE_TYPES values, readable by members');
 select throws_ok($$ insert into public.fixture_types values ('sofa', 1, 1, 1, 1, 1) $$, '42501', null,
