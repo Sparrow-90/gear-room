@@ -223,9 +223,8 @@ describe('rules', () => {
       expect(checkout(seed, 'GR-0001', ctx('u-member', 'op-1'), '😀'.repeat(200)).ok).toBe(true);
     });
 
-    it('duplikat przed walidacją długości', () => {
-      const r = checkout(checkedOut(), 'GR-0001', ctx('u-member', 'op-1'), 'x'.repeat(300));
-      expect(r.ok && r.duplicate).toBe(true);
+    it('za długa notatka przed duplikatem (jak checkout_asset na serwerze)', () => {
+      expect(checkout(checkedOut(), 'GR-0001', ctx('u-member', 'op-1'), 'x'.repeat(300))).toEqual({ ok: false, error: 'INVALID_INPUT' });
     });
 
     it('setLoanNote: pobierający dodaje notatkę, zdarzenie z before null', () => {

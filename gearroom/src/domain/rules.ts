@@ -12,9 +12,9 @@ export function openIssue(s: GearState, assetId: string): Issue | undefined {
 }
 
 export function checkout(s: GearState, assetId: string, ctx: OpContext, rawNote?: string): RuleResult {
-  if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   const note = normalizeNote(rawNote);
   if (note !== undefined && noteLength(note) > NOTE_MAX) return fail('INVALID_INPUT');
+  if (isDuplicate(s, ctx)) return { ok: true, state: s, duplicate: true };
   const asset = s.assets.find((a) => a.id === assetId);
   if (!asset) return fail('UNKNOWN_ASSET');
   if (asset.status === 'ARCHIVED') return fail('NOT_AVAILABLE');
