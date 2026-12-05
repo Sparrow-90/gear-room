@@ -113,7 +113,7 @@ await scenario('2 admin adds a „Statyw oświetleniowy”: the slot list offers
   const d = dialog(mateusz)
   await d.getByLabel('Nazwa').fill(STAND)
   await d.getByLabel('Rodzaj').selectOption({ label: 'Statyw oświetleniowy' })
-  const groups = await d.getByLabel('Miejsce').evaluate((sel) => [...sel.querySelectorAll('optgroup')].map((g) => ({ label: g.label, n: g.querySelectorAll('option').length })))
+  const groups = await d.getByLabel('Miejsce').evaluate((sel) => [...sel.querySelectorAll('optgroup')].map((g) => ({ label: g.label, n: [...g.querySelectorAll('option')].filter((o) => !o.disabled).length })).filter((g) => g.n > 0))
   if (groups.length !== 1 || !/Wieszak/.test(groups[0].label) || groups[0].n !== 6) throw new Error(`unexpected slot groups: ${JSON.stringify(groups)}`)
   await shots(mateusz, 'form-stand')
   await d.getByRole('button', { name: 'Dodaj sprzęt' }).click()
@@ -126,7 +126,7 @@ await scenario('3 a camera cannot be put on a hanger hook: hooks are not offered
   const d = dialog(mateusz)
   for (const label of ['Kamera', 'Słuchawki']) {
     await d.getByLabel('Rodzaj').selectOption({ label })
-    const groups = await d.getByLabel('Miejsce').evaluate((sel) => [...sel.querySelectorAll('optgroup')].map((g) => g.label))
+    const groups = await d.getByLabel('Miejsce').evaluate((sel) => [...sel.querySelectorAll('optgroup')].filter((g) => [...g.querySelectorAll('option')].some((o) => !o.disabled)).map((g) => g.label))
     if (groups.some((g) => /Wieszak/.test(g))) throw new Error(`${label}: hanger offered (${groups.join(', ')})`)
     if (!groups.length) throw new Error(`${label}: no slots at all`)
   }

@@ -333,11 +333,11 @@ select tests.login_as('ania@studio-b.test');
 select is((public.create_asset('X', 'lens', null, 'A-1-1', tests.op(1)))->>'error', 'SLOT_OCCUPIED', 'Ania: A-1-1 occupied in her own cabinet');
 -- A-3-3 istnieje w regale Studia A, ale nie w jej szafie (4 poziomy x 2)
 select is((public.create_asset('X', 'lens', null, 'A-3-3', tests.op(2)))->>'error', 'UNKNOWN_SLOT', 'Ania: A-3-3 does not exist in her cabinet');
-select is((public.create_asset('Statyw 2', 'tripod', null, 'A-2-1', tests.op(3)))->>'asset_code', 'GR-0003', 'Ania: free slot in her cabinet, GR-0003');
+select is((public.create_asset('Obiektyw 2', 'lens', null, 'A-2-1', tests.op(3)))->>'asset_code', 'GR-0003', 'Ania: free slot in her cabinet, GR-0003');
 select tests.logout();
 select is((select count(*)::int from assets where workspace_id = :wsb), 3, 'Ania: asset created in Studio B');
 select is((select count(*)::int from assets where workspace_id = :wsa), 3, 'Ania: Studio A unchanged');
-select is((select workspace_id from assets where asset_code = 'GR-0003' and name = 'Statyw 2'), '22222222-2222-2222-2222-222222222222'::uuid, 'Ania: new asset belongs to Studio B');
+select is((select workspace_id from assets where asset_code = 'GR-0003' and name = 'Obiektyw 2'), '22222222-2222-2222-2222-222222222222'::uuid, 'Ania: new asset belongs to Studio B');
 rollback to savepoint s;
 
 -- Mateusz nie może przenieść sprzętu do slotu istniejącego tylko w innym workspace ani zająć slotu Studia B

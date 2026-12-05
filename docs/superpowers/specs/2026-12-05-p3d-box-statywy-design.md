@@ -1,6 +1,6 @@
 # P3d — box na statywy i wyszarzanie w formularzu: projekt
 
-**Status:** zaakceptowany przez użytkownika 2026-12-05.
+**Status:** zaakceptowany przez użytkownika 2026-12-05; zaimplementowany (P3d gotowe).
 **Gałąź:** `feat/p3d-tripod` (z `main` po PR #15).
 **Wzór:** zdjęcie od użytkownika: biała skrzynia na kółkach z przegródkami w dwóch schodkowych rzędach; statywy foto i oświetleniowe stoją pionowo, nogami w dół.
 

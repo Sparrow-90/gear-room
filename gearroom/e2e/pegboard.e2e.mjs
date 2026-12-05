@@ -75,7 +75,7 @@ async function enterBuild(page) {
   await toolbar(page).waitFor({ timeout: 10000 })
 }
 const slotGroups = (page) => dialog(page).getByLabel('Miejsce').evaluate((sel) =>
-  [...sel.querySelectorAll('optgroup')].map((g) => ({ label: g.label, n: g.querySelectorAll('option').length })))
+  [...sel.querySelectorAll('optgroup')].map((g) => ({ label: g.label, n: [...g.querySelectorAll('option')].filter((o) => !o.disabled).length })).filter((g) => g.n > 0))
 // First free option of the pegboard group in the open add-asset dialog.
 const firstPegSlot = (page) => dialog(page).getByLabel('Miejsce').evaluate((sel) => {
   const g = [...sel.querySelectorAll('optgroup')].find((x) => /TABLICA/i.test(x.label))

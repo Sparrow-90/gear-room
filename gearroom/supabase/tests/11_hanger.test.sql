@@ -26,8 +26,8 @@ select results_eq(
   'select type, width, depth, height, levels, slots_per_level, mount from public.fixture_types order by type',
   $$ values ('cabinet', 1::numeric, 0.5::numeric, 2.0::numeric, 4, 2, 'shelf'), ('case', 1, 0.5, 0.35, 1, 2, 'shelf'),
             ('hanger', 1.5, 0.3, 2.0, 1, 6, 'hook'), ('pegboard', 1.2, 0.2, 1.85, 2, 4, 'peg'),
-            ('shelf', 2, 0.5, 2.1, 3, 3, 'shelf'), ('table', 1.5, 1, 0.75, 1, 3, 'shelf') $$,
-  'fixture_types: hanger 1.5 × 0.3 × 2.0, 1 level × 6 slots, mount hook; pegboard peg; the rest shelf');
+            ('shelf', 2, 0.5, 2.1, 3, 3, 'shelf'), ('stand_box', 1, 0.5, 0.8, 2, 4, 'stand'), ('table', 1.5, 1, 0.75, 1, 3, 'shelf') $$,
+  'fixture_types: hanger 1.5 × 0.3 × 2.0, 1 level × 6 slots, mount hook; pegboard peg; stand_box stand; the rest shelf');
 select is(has_function_privilege('anon', 'public.slot_mount(uuid, text)', 'execute'), false, 'slot_mount: anon cannot execute');
 select is(has_function_privilege('authenticated', 'public.slot_mount(uuid, text)', 'execute'), false,
   'slot_mount: authenticated cannot execute (internal helper)');
@@ -36,8 +36,8 @@ select is((select prosecdef and proconfig @> array['search_path=""'] from pg_pro
 select is(public.slot_mount(:wsa, 'A-2-1'), 'shelf', 'slot_mount: seed shelf slot → shelf');
 select is(public.slot_mount(:wsa, 'Z-9-9'), null, 'slot_mount: unknown slot → null');
 -- existing data untouched: every seed slot is a shelf, seed categories unchanged
-select is((select count(*)::int from public.slots s where public.slot_mount(s.workspace_id, s.id) is distinct from 'shelf'), 0,
-  'seed: every existing slot is a shelf slot');
+select is((select count(*)::int from public.slots s where public.slot_mount(s.workspace_id, s.id) is distinct from 'shelf'), 8,
+  'seed: every existing slot is a shelf slot except the 8 stand-box slots of Studio B');
 select results_eq('select asset_code, category from public.assets order by workspace_id, asset_code',
   $$ values ('GR-0001', 'camera'), ('GR-0002', 'lens'), ('GR-0003', 'microphone'),
             ('GR-0001', 'wireless'), ('GR-0002', 'tripod'), ('GR-0001', 'light') $$, 'seed: asset categories unchanged');
@@ -198,14 +198,14 @@ savepoint s;
 select tests.login_as('mateusz@studio-a.test');
 select is(public.update_asset(:a1, '{"category": "light_stand", "homeSlotId": "H-1-3"}'::jsonb, tests.op(1)), '{"ok": true}'::jsonb,
   'update: category change together with a move to a free hook → ok');
-select is(public.update_asset(:st, '{"category": "tripod", "homeSlotId": "A-3-1"}'::jsonb, tests.op(2)), '{"ok": true}'::jsonb,
-  'update: light stand → tripod moved to a free shelf → ok');
-select is(public.update_asset(:a2, '{"category": "tripod"}'::jsonb, tests.op(3)), '{"ok": true}'::jsonb,
+select is(public.update_asset(:st, '{"category": "accessory", "homeSlotId": "A-3-1"}'::jsonb, tests.op(2)), '{"ok": true}'::jsonb,
+  'update: light stand → accessory moved to a free shelf → ok');
+select is(public.update_asset(:a2, '{"category": "battery"}'::jsonb, tests.op(3)), '{"ok": true}'::jsonb,
   'update: category change within shelf kinds → ok');
 select tests.logout();
 select is((select category || '@' || home_slot_id || '/' || last_slot_id from public.assets where id = :a1),
   'light_stand@H-1-3/H-1-3', 'update: GR-0001 now a light stand on H-1-3');
-select is((select category || '@' || home_slot_id from public.assets where id = :st), 'tripod@A-3-1', 'update: GR-0009 now a tripod on A-3-1');
+select is((select category || '@' || home_slot_id from public.assets where id = :st), 'accessory@A-3-1', 'update: GR-0009 now an accessory on A-3-1');
 rollback to savepoint s;
 
 -- a second stand on H-1-2 makes that hook occupied

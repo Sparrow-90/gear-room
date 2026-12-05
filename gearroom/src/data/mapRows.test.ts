@@ -44,7 +44,7 @@ const norm = (s: ReturnType<typeof mapWorkspace>) => ({
 
 describe('mapWorkspace', () => {
   it('matches createShelfSeed() on normalised fields for the Studio A seed', () => {
-    // Studio A's SQL seed is the shelf-only state; the app's demo `createSeed` adds a stand box (supabase/seed.sql follows in P3d Task 3).
+    // Studio A's SQL seed is the shelf-only state; the app demo `createSeed` adds a stand box; the SQL box and tripod live in Studio B (supabase/seed.sql), so Studio A stays shelf-only.
     const seed = createShelfSeed()
     expect(norm(mapWorkspace(seedRows()))).toEqual(norm(seed))
   })
