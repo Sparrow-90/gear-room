@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(45);
+select plan(47);
 
 -- P3c: pegboard fixture (mount peg), cable category, category_mounts with peg, NOT_ON_WALL for every wall-mounted fixture.
 -- Server-side port of the domain tests (mounts.test.ts, catalog.test.ts, rules.test.ts, layout.test.ts).
@@ -68,6 +68,12 @@ select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"z": -2.4}
 select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"rotation": 180}')), 1, tests.op(2)),
   '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "NOT_ON_WALL", "fixtureId": "F-P"}]}'::jsonb,
   'save_layout: pegboard at the back wall, rotation 180 → NOT_ON_WALL');
+select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"rotation": 270, "x": -3.9, "z": 0.1}')), 1, tests.op(5)),
+  '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "NOT_ON_WALL", "fixtureId": "F-P"}]}'::jsonb,
+  'save_layout: pegboard on the left wall, rotation 270 → NOT_ON_WALL');
+select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"z": 2.6}')), 1, tests.op(6)),
+  '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "NOT_ON_WALL", "fixtureId": "F-P"}]}'::jsonb,
+  'save_layout: pegboard at the front (+z) with rotation 0 → NOT_ON_WALL');
 select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"rotation": 90, "x": -3.4, "z": 0.1}')), 1, tests.op(3)),
   '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "NOT_ON_WALL", "fixtureId": "F-P"}]}'::jsonb,
   'save_layout: pegboard half a metre off the left wall → NOT_ON_WALL');

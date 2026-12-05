@@ -87,13 +87,13 @@ function GearModel({ assetId, category, mount, selected, attention, pointer, onS
       {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
       {tip && canTip && <GearTip assetId={assetId} height={top} instant={tip.instant} />}
       {attention && (
-        <group position={[0, top + 0.16, 0]}>
+        <group position={[0, hanging ? -size[1] - 0.16 : top + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
             <octahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color={COLORS.accent} />
           </mesh>
           {labelsReady && (
-            <Html position={[0, 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
+            <Html position={[0, hanging ? -0.14 : 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
               <div className="scene-label scene-label--attention">{statusLabel('NEEDS_ATTENTION')}</div>
             </Html>
           )}

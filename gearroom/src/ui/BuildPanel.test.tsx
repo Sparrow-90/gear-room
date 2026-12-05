@@ -91,6 +91,15 @@ describe('BuildPanel', () => {
     expect(draft('F-B')).toMatchObject({ rotation: 0, x: -3.25 });
   });
 
+  it('dla tablicy przycisk przenosi ją na drugą ścianę', () => {
+    act(() => {
+      st().addDraftFixture('pegboard');
+    });
+    render(<BuildPanel />);
+    expect(screen.getByRole('button', { name: 'Przenieś na drugą ścianę' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Obróć o 90°' })).not.toBeInTheDocument();
+  });
+
   it('dla mebla podłogowego zostaje „Obróć o 90°”', () => {
     act(() => {
       st().addDraftFixture('cabinet');

@@ -195,7 +195,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Nowy mebel „Tablica” (1,2 × 0,2 m, 2 rzędy po 4 kołki): meble ścienne (wieszak, tablica) przyciągają się do tylnej albo lewej ściany; `NOT_ON_WALL` działa dla każdego mebla ściennego (`wallMounted`).
 - Nowa kategoria `cable` („Kabel”, przed „Akcesorium”); rodzaj miejsca `peg`. Słuchawki i kabel mogą leżeć na półce albo wisieć na kołku (inny model 3D zależnie od miejsca); statyw oświetleniowy tylko na haczyku, reszta na półce.
 - Baza: migracja `20261205000017_pegboard.sql` (typ `pegboard`, `peg`, kategoria `cable`, `category_mounts`, `create_asset` / `update_asset` / `save_layout`); pgTAP `12_pegboard.test.sql`.
-- **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`.
+- **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`. Lista typów montowanych na ścianie w SQL `save_layout` (`r.type in ('hanger','pegboard')`, migracja `20261205000017_pegboard.sql`) musi odpowiadać `FIXTURE_TYPES[*].wallMounted`.
 - E2E: nowy `e2e:pegboard` (5 scenariuszy: tablica w trybie budowy i zapis, kabel na kołku, brak kołków dla statywu/kamery, słuchawki na kołku, pobranie i zwrot przez członka); `e2e:hanger` dopasowany do nowego komunikatu `NOT_ON_WALL`.
 
 ## Następny krok

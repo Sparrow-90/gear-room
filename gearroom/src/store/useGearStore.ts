@@ -263,7 +263,7 @@ export const errorMessage: Record<StoreError, string> = {
  */
 const RELOAD_ON: ReadonlySet<StoreError> = new Set<StoreError>([
   'NOT_AVAILABLE', 'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
-  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER', 'HAS_LOANS', 'NOT_ADMIN', 'INVITE_INVALID', 'MEMBER_GONE',
+  'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'SLOT_MOUNT_MISMATCH', 'NOT_BORROWER', 'HAS_LOANS', 'NOT_ADMIN', 'INVITE_INVALID', 'MEMBER_GONE',
 ]);
 
 /** An RPC error code as a store error; an unknown code is reported as invalid input rather than an empty alert. */

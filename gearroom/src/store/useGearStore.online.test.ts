@@ -165,7 +165,7 @@ describe('useGearStore — tryb online', () => {
 
   it.each([
     'LAYOUT_CONFLICT', 'ACTIVE_LOAN', 'UNKNOWN_ASSET', 'UNKNOWN_ISSUE', 'UNKNOWN_SLOT', 'NO_ACTIVE_LOAN',
-    'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'NOT_BORROWER',
+    'OPEN_ISSUE', 'ISSUE_ALREADY_OPEN', 'SLOT_OCCUPIED', 'SLOT_MOUNT_MISMATCH', 'NOT_BORROWER',
   ])('%s (nieaktualny widok) przeładowuje dane', async (code) => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: code });
