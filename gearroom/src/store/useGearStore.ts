@@ -22,6 +22,7 @@ import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
 import { subscribeWorkspace, type ChannelStatus } from '../data/realtime';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
+import type { Quarter } from '../scene/viewQuarter';
 
 /** `team` exists only online (the tab is hidden in demo). */
 export type View = 'explore' | 'list' | 'activity' | 'team';
@@ -77,6 +78,8 @@ export interface GearStore {
   view: View;
   selection: Selection;
   focus: { assetId: string; nonce: number } | null;
+  /** 3D view quarter (90° steps, see scene/viewQuarter); view state only, never persisted. */
+  viewQuarter: Quarter;
   lastError: StoreError | null;
   build: BuildState | null;
   /** `demo`: local seed + localStorage; `online`: data from Supabase, actions via RPC, nothing persisted. */
@@ -119,6 +122,7 @@ export interface GearStore {
   resolveIssue(issueId: string, operationId?: string): Promise<boolean>;
   select(sel: Selection): void;
   setView(v: View): void;
+  setViewQuarter(q: Quarter): void;
   setCurrentUser(id: string): void;
   focusAsset(assetId: string): void;
   clearError(): void;
@@ -498,6 +502,7 @@ export const useGearStore = create<GearStore>()(
         view: 'explore',
         selection: null,
         focus: null,
+        viewQuarter: 0,
         lastError: null,
         build: null,
         mode: 'demo',
@@ -650,6 +655,7 @@ export const useGearStore = create<GearStore>()(
         select: (selection) => set({ selection, lastError: null }),
         // ZESPÓŁ starts without a selection and its selection never outlives the tab (`Pokaż` selects an asset first,
         // which survives the switch to EXPLORE).
+        setViewQuarter: (viewQuarter) => set({ viewQuarter }),
         setView: (view) =>
           set((s) => {
             if (view === s.view) return {};

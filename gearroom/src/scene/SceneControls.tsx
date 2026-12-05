@@ -8,11 +8,12 @@ import { ConfirmDiscardContext } from '../ui/discardConfirm';
 import { useDraftIssues } from '../ui/useDraftIssues';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import type { CameraRigHandle } from './CameraRig';
+import { nextQuarter } from './viewQuarter';
 
 const ZOOM_STEP = 1.25;
 
 /**
- * DOM overlay in the scene corner: default view and zoom, plus the way into build mode („Tryb budowy”) and,
+ * DOM overlay in the scene corner: default view, 90° view turns and zoom (for everyone, in EXPLORE and build mode), plus the way into build mode („Tryb budowy”) and,
  * while building, „Zapisz układ (n)” and „Anuluj”.
  */
 export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> }) {
@@ -51,12 +52,24 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
 
   const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
   // A dirty draft is discarded only after the same confirm as leaving EXPLORE.
+  // The rig follows the store's quarter (CameraRig), so the turn works even before the canvas is up.
+  const turn = (dir: 1 | -1) => store().setViewQuarter(nextQuarter(store().viewQuarter, dir));
+  const resetView = () => {
+    store().setViewQuarter(0);
+    rig.current?.resetView();
+  };
   const cancel = () => (build?.dirty ? confirmDiscard(() => store().exitBuild()) : store().exitBuild());
 
   return (
     <div ref={groupRef} className="scene-controls" role="group" aria-label="Kamera">
-      <button type="button" className="scene-controls__btn" onClick={() => rig.current?.resetView()}>
+      <button type="button" className="scene-controls__btn" onClick={resetView}>
         Widok domyślny
+      </button>
+      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w lewo" title="Obróć widok w lewo" onClick={() => turn(-1)}>
+        ⟲
+      </button>
+      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w prawo" title="Obróć widok w prawo" onClick={() => turn(1)}>
+        ⟳
       </button>
       <button type="button" className="scene-controls__btn" aria-label="Przybliż" onClick={() => rig.current?.zoomBy(ZOOM_STEP)}>
         +
