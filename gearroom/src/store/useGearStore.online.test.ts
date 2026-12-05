@@ -116,7 +116,7 @@ describe('useGearStore — tryb online', () => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
     load.mockResolvedValueOnce({ ok: true, state: serverState() });
-    const ok = await useGearStore.getState().checkoutAsset('GR-0001', 'op-1');
+    const ok = await useGearStore.getState().checkoutAsset('GR-0001', undefined, 'op-1');
     expect(ok).toBe(true);
     expect(rpc).toHaveBeenCalledWith('checkout_asset', { p_asset_id: 'GR-0001', p_operation_id: 'op-1' });
     expect(load).toHaveBeenCalledWith(WS);
@@ -156,7 +156,7 @@ describe('useGearStore — tryb online', () => {
       assets: s.assets.map((a) => (a.id === 'GR-0001' ? { ...a, status: 'CHECKED_OUT' as const } : a)),
     }));
     load.mockResolvedValueOnce({ ok: true, state: taken });
-    const ok = await useGearStore.getState().checkoutAsset('GR-0001', 'op-1');
+    const ok = await useGearStore.getState().checkoutAsset('GR-0001', undefined, 'op-1');
     expect(ok).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_AVAILABLE');
     expect(load).toHaveBeenCalledTimes(1);
@@ -196,7 +196,7 @@ describe('useGearStore — tryb online', () => {
   it('NOT_MEMBER ma własny tekst', async () => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: 'NOT_MEMBER' });
-    expect(await useGearStore.getState().checkoutAsset('GR-0001', 'op')).toBe(false);
+    expect(await useGearStore.getState().checkoutAsset('GR-0001', undefined, 'op')).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_MEMBER');
     expect(errorMessage.NOT_MEMBER).toBe('Nie należysz już do tej organizacji.');
   });
@@ -320,7 +320,7 @@ describe('useGearStore — tryb online', () => {
     useGearStore.getState().focusAsset('GR-0002');
     rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
     load.mockResolvedValueOnce({ ok: true, state: serverState((s) => ({ ...s, assets: s.assets.filter((a) => a.id !== 'GR-0002') })) });
-    await useGearStore.getState().checkoutAsset('GR-0001', 'op');
+    await useGearStore.getState().checkoutAsset('GR-0001', undefined, 'op');
     expect(useGearStore.getState().selection).toBeNull();
     expect(useGearStore.getState().focus).toBeNull();
   });
@@ -419,5 +419,26 @@ describe('useGearStore — tryb online', () => {
     older.resolve({ ok: true, state: serverState((s) => ({ ...s, layoutVersion: 6 })) });
     expect(await p1).toBe(false);
     expect(useGearStore.getState().data).toBe(fresh);
+  });
+
+  it('checkoutAsset z notatką wysyła p_note; bez notatki (też pustej) bez p_note', async () => {
+    await goOnline();
+    rpc.mockResolvedValue({ ok: true, data: { ok: true } });
+    load.mockResolvedValue({ ok: true, state: serverState() });
+    await useGearStore.getState().checkoutAsset('GR-0001', { note: 'dla Piotrka' }, 'op-1');
+    expect(rpc).toHaveBeenLastCalledWith('checkout_asset', { p_asset_id: 'GR-0001', p_operation_id: 'op-1', p_note: 'dla Piotrka' });
+    await useGearStore.getState().checkoutAsset('GR-0001', { note: '  ' }, 'op-2');
+    expect(rpc).toHaveBeenLastCalledWith('checkout_asset', { p_asset_id: 'GR-0001', p_operation_id: 'op-2' });
+    await useGearStore.getState().checkoutAsset('GR-0001', {}, 'op-3');
+    expect(rpc).toHaveBeenLastCalledWith('checkout_asset', { p_asset_id: 'GR-0001', p_operation_id: 'op-3' });
+  });
+
+  it('setLoanNote w online wywołuje set_loan_note z parametrami i przeładowuje', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    load.mockResolvedValueOnce({ ok: true, state: serverState() });
+    expect(await useGearStore.getState().setLoanNote('GR-0001', 'nowa', 'op-9')).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('set_loan_note', { p_asset_id: 'GR-0001', p_note: 'nowa', p_operation_id: 'op-9' });
+    expect(load).toHaveBeenCalledWith(WS);
   });
 });

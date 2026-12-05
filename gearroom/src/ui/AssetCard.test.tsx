@@ -400,3 +400,98 @@ describe('AssetCard — operationId wycofania', () => {
     expect(ops[3]).not.toBe(ops[2]);
   });
 });
+
+describe('AssetCard — notatka', () => {
+  const noteBlock = () => screen.getByRole('group', { name: 'NOTATKA' });
+
+  it('pobrany z notatką: blok NOTATKA z treścią (nowe linie) i podpisem', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001', { note: 'Dla Kasi\nTel. 555 120 330' })).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    const loan = useGearStore.getState().data.loans.find((l) => l.assetId === 'GR-0001' && !l.returnedAt)!;
+    const text = within(noteBlock()).getByText((_, el) => el?.textContent === 'Dla Kasi\nTel. 555 120 330' && el.tagName === 'P');
+    expect(text).toBeInTheDocument();
+    expect(noteBlock()).toHaveTextContent(`zmieniona ${formatTime(loan.noteUpdatedAt!)} · Kuba`);
+    expect(within(noteBlock()).getByRole('button', { name: 'Edytuj notatkę' })).toBeInTheDocument();
+  });
+
+  it('pobrany bez notatki: Brak notatki. i Dodaj notatkę', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    expect(noteBlock()).toHaveTextContent('Brak notatki.');
+    expect(within(noteBlock()).getByRole('button', { name: 'Dodaj notatkę' })).toBeInTheDocument();
+    expect(noteBlock()).not.toHaveTextContent('zmieniona');
+  });
+
+  it('przycisk widzi admin, a inny członek nie (widzi samą notatkę)', async () => {
+    useGearStore.getState().setCurrentUser('u-admin');
+    expect(await useGearStore.getState().checkoutAsset('GR-0001', { note: 'Dla Kasi' })).toBe(true);
+    const { unmount } = render(<AssetCard assetId="GR-0001" />);
+    expect(within(noteBlock()).getByRole('button', { name: 'Edytuj notatkę' })).toBeInTheDocument();
+    unmount();
+    act(() => useGearStore.getState().setCurrentUser('u-member'));
+    // Ola (admin) is the borrower; Kuba is just another member.
+    render(<AssetCard assetId="GR-0001" />);
+    expect(noteBlock()).toHaveTextContent('Dla Kasi');
+    expect(within(noteBlock()).queryByRole('button')).toBeNull();
+  });
+
+  it('admin widzi przycisk także przy cudzym pobraniu', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    act(() => useGearStore.getState().setCurrentUser('u-admin'));
+    render(<AssetCard assetId="GR-0001" />);
+    expect(within(noteBlock()).getByRole('button', { name: 'Dodaj notatkę' })).toBeInTheDocument();
+  });
+
+  it('dostępny sprzęt nie ma bloku; ponowne pobranie nie pokazuje starej notatki', async () => {
+    const s = useGearStore.getState;
+    expect(await s().checkoutAsset('GR-0001', { note: 'Stara notatka' })).toBe(true);
+    expect(await s().returnAsset('GR-0001', { condition: 'OK' })).toBe(true);
+    const { unmount } = render(<AssetCard assetId="GR-0001" />);
+    expect(screen.queryByRole('group', { name: 'NOTATKA' })).toBeNull();
+    unmount();
+    s().setCurrentUser('u-admin');
+    expect(await s().checkoutAsset('GR-0001')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    expect(noteBlock()).toHaveTextContent('Brak notatki.');
+    expect(within(noteBlock()).queryByText('Stara notatka')).toBeNull(); // history may still show it
+  });
+
+  it('Edytuj notatkę otwiera okno, zapis zamyka je i karta pokazuje nową treść', async () => {
+    const user = userEvent.setup();
+    expect(await useGearStore.getState().checkoutAsset('GR-0001', { note: 'Dla Kasi' })).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    await user.click(within(noteBlock()).getByRole('button', { name: 'Edytuj notatkę' }));
+    const dialog = screen.getByRole('dialog', { name: 'NOTATKA · Sony FX3' });
+    const field = within(dialog).getByLabelText('Notatka');
+    await user.clear(field);
+    await user.type(field, 'Dla Kasi, do piątku');
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(noteBlock()).toHaveTextContent('Dla Kasi, do piątku');
+  });
+});
+
+describe('AssetCard — historia notatek', () => {
+  it('etykiety i treści notatek w historii karty', () => {
+    const base = useGearStore.getInitialState().data;
+    const mk = (id: string, action: 'CHECKOUT' | 'LOAN_NOTE_UPDATED', payload: Record<string, unknown>) => ({
+      id, assetId: 'GR-0001', actorId: 'u-kuba', action, occurredAt: `2026-12-01T10:0${id}:00.000Z`, operationId: `op${id}`, payload,
+    });
+    useGearStore.setState({
+      data: {
+        ...base,
+        events: [
+          mk('1', 'CHECKOUT', { note: 'pierwsza' }),
+          mk('2', 'LOAN_NOTE_UPDATED', { loanId: 'l', before: 'pierwsza', after: 'druga' }),
+          mk('3', 'LOAN_NOTE_UPDATED', { loanId: 'l', before: 'druga', after: null }),
+        ],
+      },
+    });
+    const { container } = render(<AssetCard assetId="GR-0001" />);
+    const log = container.querySelector('.asset-card__log') as HTMLElement;
+    expect(log).toHaveTextContent('Zmiana notatki');
+    expect(log).toHaveTextContent('Usunięcie notatki');
+    expect(log.querySelectorAll('del')).toHaveLength(2);
+    expect(log.querySelectorAll('.note-quote').length).toBe(4);
+  });
+});

@@ -164,11 +164,11 @@ describe('useGearStore', () => {
 
   it('powtórzony operationId liczy się jako sukces bez drugiego wypożyczenia', async () => {
     const id = first().id;
-    expect(await useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
-    expect(await useGearStore.getState().checkoutAsset(id, 'op-2')).toBe(false);
+    expect(await useGearStore.getState().checkoutAsset(id, undefined, 'op-1')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id, undefined, 'op-2')).toBe(false);
     expect(useGearStore.getState().lastError).toBe('NOT_AVAILABLE');
     const events = useGearStore.getState().data.events.length;
-    expect(await useGearStore.getState().checkoutAsset(id, 'op-1')).toBe(true);
+    expect(await useGearStore.getState().checkoutAsset(id, undefined, 'op-1')).toBe(true);
     const s = useGearStore.getState();
     expect(s.lastError).toBeNull();
     expect(s.data.loans.filter((l) => l.assetId === id)).toHaveLength(1);
@@ -601,5 +601,17 @@ describe('saveBuild a wybór', () => {
     st().removeDraftFixture('F-B');
     expect(await st().saveBuild()).toBe(true);
     expect(st().selection).toEqual({ kind: 'slot', id: 'A-1-1' });
+  });
+
+  it('checkoutAsset z notatką i setLoanNote (demo)', async () => {
+    const id = first().id;
+    expect(await useGearStore.getState().checkoutAsset(id, { note: ' dla Piotrka ' })).toBe(true);
+    expect(useGearStore.getState().data.loans[0].note).toBe('dla Piotrka');
+    expect(await useGearStore.getState().setLoanNote(id, 'inna')).toBe(true);
+    expect(useGearStore.getState().data.loans[0].note).toBe('inna');
+    expect(await useGearStore.getState().setLoanNote(id, '')).toBe(true);
+    expect(useGearStore.getState().data.loans[0].note).toBeUndefined();
+    expect(await useGearStore.getState().setLoanNote(id, 'x'.repeat(201))).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('INVALID_INPUT');
   });
 });

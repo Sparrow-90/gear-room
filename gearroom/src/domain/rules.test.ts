@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from './seed';
-import { activeLoan, checkout, openIssue, reportIssue, resolveIssue, returnAsset } from './rules';
+import { activeLoan, checkout, openIssue, reportIssue, resolveIssue, returnAsset, setLoanNote } from './rules';
 import type { GearState, OpContext } from './types';
 
 function ctx(actorId: string, opId: string): OpContext {
@@ -194,6 +194,97 @@ describe('rules', () => {
       expect(resolveIssue(s, id, ctx('u-admin', 'op-3'))).toEqual({ ok: false, error: 'UNKNOWN_ISSUE' });
       // Intentional order: NOT_ADMIN is checked before the issue's status.
       expect(resolveIssue(s, id, ctx('u-member', 'op-3'))).toEqual({ ok: false, error: 'NOT_ADMIN' });
+    });
+  });
+
+  describe('notatka przy pobraniu', () => {
+    const withNote = (note = '  dla Piotrka ') => ok(checkout(createSeed(), 'GR-0001', ctx('u-member', 'op-1'), note));
+    const noteEvents = (s: GearState) => s.events.filter((e) => e.action === 'LOAN_NOTE_UPDATED');
+
+    it('checkout z notatką zapisuje ją (obciętą) w wypożyczeniu i w payloadzie', () => {
+      const s = withNote();
+      expect(activeLoan(s, 'GR-0001')).toMatchObject({ note: 'dla Piotrka', noteUpdatedAt: '2026-01-01T10:00:00.000Z', noteUpdatedBy: 'u-member' });
+      expect(s.events[0].payload).toEqual({ note: 'dla Piotrka' });
+    });
+
+    it('checkout bez notatki (też pustej): brak pól i brak payloadu', () => {
+      for (const n of [undefined, '   ']) {
+        const s = ok(checkout(createSeed(), 'GR-0001', ctx('u-member', 'op-1'), n));
+        const loan = activeLoan(s, 'GR-0001')!;
+        expect('note' in loan || 'noteUpdatedAt' in loan || 'noteUpdatedBy' in loan).toBe(false);
+        expect(s.events[0].payload).toBeUndefined();
+      }
+    });
+
+    it('za długa notatka przy pobraniu → INVALID_INPUT, stan bez zmian; 200 punktów kodowych przechodzi', () => {
+      const seed = createSeed();
+      expect(checkout(seed, 'GR-0001', ctx('u-member', 'op-1'), '😀'.repeat(201))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+      expect(seed.loans.length).toBe(0);
+      expect(checkout(seed, 'GR-0001', ctx('u-member', 'op-1'), '😀'.repeat(200)).ok).toBe(true);
+    });
+
+    it('za długa notatka przed duplikatem (jak checkout_asset na serwerze)', () => {
+      expect(checkout(checkedOut(), 'GR-0001', ctx('u-member', 'op-1'), 'x'.repeat(300))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+    });
+
+    it('setLoanNote: pobierający dodaje notatkę, zdarzenie z before null', () => {
+      const s = ok(setLoanNote(checkedOut(), 'GR-0001', '  hej ', ctx('u-member', 'op-2')));
+      expect(activeLoan(s, 'GR-0001')).toMatchObject({ note: 'hej', noteUpdatedAt: '2026-01-01T10:00:00.000Z', noteUpdatedBy: 'u-member' });
+      const e = noteEvents(s);
+      expect(e.length).toBe(1);
+      expect(e[0]).toMatchObject({ assetId: 'GR-0001', actorId: 'u-member', operationId: 'op-2' });
+      expect(e[0].payload).toEqual({ loanId: 'op-1-id1', before: null, after: 'hej' });
+    });
+
+    it('admin zmienia cudzą notatkę: borrower bez zmian, noteUpdatedBy = admin', () => {
+      const s = ok(setLoanNote(withNote(), 'GR-0001', 'nowa', ctx('u-admin', 'op-2')));
+      expect(activeLoan(s, 'GR-0001')).toMatchObject({ borrowerId: 'u-member', note: 'nowa', noteUpdatedBy: 'u-admin' });
+      expect(noteEvents(s)[0].payload).toMatchObject({ before: 'dla Piotrka', after: 'nowa' });
+    });
+
+    it('inny członek → NOT_BORROWER', () => {
+      const base = checkedOut();
+      const s = { ...base, users: [...base.users, { id: 'u-3', name: 'Ewa', role: 'member' as const }] };
+      expect(setLoanNote(s, 'GR-0001', 'x', ctx('u-3', 'op-2'))).toEqual({ ok: false, error: 'NOT_BORROWER' });
+    });
+
+    it('brak wypożyczenia → NO_ACTIVE_LOAN; nieznane urządzenie → UNKNOWN_ASSET', () => {
+      expect(setLoanNote(createSeed(), 'GR-0001', 'x', ctx('u-member', 'op-2'))).toEqual({ ok: false, error: 'NO_ACTIVE_LOAN' });
+      expect(setLoanNote(createSeed(), 'GR-9999', 'x', ctx('u-member', 'op-2'))).toEqual({ ok: false, error: 'UNKNOWN_ASSET' });
+    });
+
+    it('za długa → INVALID_INPUT (przed UNKNOWN_ASSET)', () => {
+      expect(setLoanNote(checkedOut(), 'GR-9999', 'x'.repeat(201), ctx('u-member', 'op-2'))).toEqual({ ok: false, error: 'INVALID_INPUT' });
+    });
+
+    it('pusta treść usuwa notatkę (before = stara, after = null, pola note czyste)', () => {
+      const s = ok(setLoanNote(withNote(), 'GR-0001', '   ', ctx('u-member', 'op-2')));
+      expect(activeLoan(s, 'GR-0001')!.note).toBeUndefined();
+      expect(noteEvents(s)[0].payload).toEqual({ loanId: 'op-1-id1', before: 'dla Piotrka', after: null });
+    });
+
+    it('ta sama treść (po normalizacji) → ok bez zdarzenia i bez zmiany note_updated_*', () => {
+      const before = withNote();
+      const later = { ...ctx('u-admin', 'op-2'), now: '2026-02-02T10:00:00.000Z' };
+      const s = ok(setLoanNote(before, 'GR-0001', ' dla Piotrka  ', later));
+      expect(s).toBe(before);
+      expect(ok(setLoanNote(checkedOut(), 'GR-0001', '  ', ctx('u-member', 'op-2')))).toBeDefined();
+      expect(noteEvents(ok(setLoanNote(checkedOut(), 'GR-0001', '  ', ctx('u-member', 'op-3')))).length).toBe(0);
+    });
+
+    it('duplikat operationId → ok duplicate bez zmian', () => {
+      const s = ok(setLoanNote(checkedOut(), 'GR-0001', 'a', ctx('u-member', 'op-2')));
+      const r = setLoanNote(s, 'GR-0001', 'b', ctx('u-member', 'op-2'));
+      expect(r.ok && r.duplicate).toBe(true);
+      expect(ok(r)).toBe(s);
+    });
+
+    it('ponowne pobranie po zwrocie → nowe wypożyczenie bez notatki; stara zostaje', () => {
+      let s = withNote();
+      s = ok(returnAsset(s, 'GR-0001', { condition: 'OK' }, ctx('u-member', 'op-2')));
+      s = ok(checkout(s, 'GR-0001', ctx('u-member', 'op-3')));
+      expect(activeLoan(s, 'GR-0001')!.note).toBeUndefined();
+      expect(s.loans.find((l) => l.returnedAt)!.note).toBe('dla Piotrka');
     });
   });
 });

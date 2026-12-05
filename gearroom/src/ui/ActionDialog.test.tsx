@@ -67,6 +67,61 @@ describe('ActionDialog', () => {
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Potwierdź pobranie' }));
   });
 
+  describe('checkout: notatka', () => {
+    const spy = () => {
+      const checkoutAsset = vi.fn(async () => true);
+      useGearStore.setState({ checkoutAsset });
+      return checkoutAsset;
+    };
+
+    it('bez kodu kreskowego, z polem notatki, podpowiedzią i licznikiem', async () => {
+      const user = await open({ action: 'checkout' });
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.querySelector('svg')).toBeNull();
+      const field = within(dialog).getByLabelText(/Notatka \(opcjonalnie\)/);
+      expect(field.tagName).toBe('TEXTAREA');
+      expect(dialog).toHaveTextContent('Np. dla kogo, do kiedy, kontakt. Bierzesz dla siebie? Zostaw puste.');
+      expect(dialog).toHaveTextContent('0 / 200');
+      expect(document.activeElement).not.toBe(field);
+      await user.type(field, 'Dla Kasi');
+      expect(dialog).toHaveTextContent('8 / 200');
+    });
+
+    it('fokus startowy zostaje na Potwierdź pobranie', async () => {
+      await open({ action: 'checkout' });
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    });
+
+    it('bez notatki: checkoutAsset(id, { note: undefined }, opId)', async () => {
+      const checkoutAsset = spy();
+      const user = await open({ action: 'checkout' });
+      await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+      expect(checkoutAsset).toHaveBeenCalledWith('GR-0001', { note: undefined }, expect.any(String));
+    });
+
+    it('z notatką: przekazuje ją (przycięta)', async () => {
+      const checkoutAsset = spy();
+      const user = await open({ action: 'checkout' });
+      await user.type(screen.getByLabelText(/Notatka \(opcjonalnie\)/), '  Dla Kasi ');
+      await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+      expect(checkoutAsset).toHaveBeenCalledWith('GR-0001', { note: 'Dla Kasi' }, expect.any(String));
+    });
+
+    it('powyżej 200 punktów kodowych: błąd, aria-invalid i nieaktywne potwierdzenie', async () => {
+      const checkoutAsset = spy();
+      await open({ action: 'checkout' });
+      const field = screen.getByLabelText(/Notatka \(opcjonalnie\)/);
+      fireEvent.change(field, { target: { value: '😀'.repeat(200) } });
+      expect(field).toHaveAttribute('aria-invalid', 'false');
+      expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeEnabled();
+      fireEvent.change(field, { target: { value: '😀'.repeat(201) } });
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('dialog')).toHaveTextContent('201 / 200');
+      expect(screen.getByRole('button', { name: 'Potwierdź pobranie' })).toBeDisabled();
+      expect(checkoutAsset).not.toHaveBeenCalled();
+    });
+  });
+
   it('checkout: potwierdzenie wywołuje onDone(\'Pobrano.\') i zmienia status', async () => {
     const onDone = vi.fn();
     const user = await open({ action: 'checkout', onDone });

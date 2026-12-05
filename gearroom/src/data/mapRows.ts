@@ -11,7 +11,7 @@ export interface AssetRow {
   id: string; workspace_id: string; asset_code: string; name: string; category: string; serial: string | null
   home_slot_id: string | null; last_slot_id: string | null; status: string; version: number
 }
-export interface LoanRow { id: string; workspace_id: string; asset_id: string; borrower_id: string; checked_out_at: string; returned_at: string | null; return_slot_id: string | null }
+export interface LoanRow { id: string; workspace_id: string; asset_id: string; borrower_id: string; checked_out_at: string; returned_at: string | null; return_slot_id: string | null; note?: string | null; note_updated_at?: string | null; note_updated_by?: string | null }
 export interface IssueRow { id: string; workspace_id: string; asset_id: string; reporter_id: string; description: string; status: string; created_at: string; resolved_at: string | null }
 export interface EventRow {
   id: string; workspace_id: string; asset_id: string | null; actor_id: string; action: string
@@ -57,10 +57,16 @@ export function mapWorkspace(rows: WorkspaceRows): GearState {
       return a
     })
     .sort((a, b) => byString(a.assetCode, b.assetCode))
-  const loans: Loan[] = rows.loans.map((r) => ({
-    id: r.id, assetId: r.asset_id, borrowerId: r.borrower_id, checkedOutAt: r.checked_out_at,
-    returnedAt: orUndef(r.returned_at), returnSlotId: orUndef(r.return_slot_id),
-  }))
+  const loans: Loan[] = rows.loans.map((r) => {
+    const l: Loan = {
+      id: r.id, assetId: r.asset_id, borrowerId: r.borrower_id, checkedOutAt: r.checked_out_at,
+      returnedAt: orUndef(r.returned_at), returnSlotId: orUndef(r.return_slot_id),
+    }
+    if (r.note != null) l.note = r.note
+    if (r.note_updated_at != null) l.noteUpdatedAt = r.note_updated_at
+    if (r.note_updated_by != null) l.noteUpdatedBy = r.note_updated_by
+    return l
+  })
   const issues: Issue[] = rows.issues.map((r) => ({
     id: r.id, assetId: r.asset_id, reporterId: r.reporter_id, description: r.description,
     status: r.status as Issue['status'], createdAt: r.created_at, resolvedAt: orUndef(r.resolved_at),

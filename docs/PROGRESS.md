@@ -173,8 +173,14 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - LISTA pogrupowana według kategorii z przyklejonymi nagłówkami; powłoka ma stałą wysokość, przewija się `.app-shell__main`.
 - E2E (`auth`, `data`, `team`, `profile`, `realtime`) dostosowane do nowych selektorów i przechodzą na świeżej bazie.
 
+## P2 — notatka przy pobraniu (gałąź `feat/p2-external-loans`, 2026-12-03) — gotowe
+- Okno „Pobierz” ma opcjonalną notatkę (do 200 znaków), bez kodu kreskowego; puste pole = pobranie dla siebie jednym kliknięciem.
+- Notatka widoczna dla wszystkich członków (w karcie pobranego sprzętu); edytować może tylko pobierający lub admin (`Edytuj notatkę`). Widać ją też w Zespole („MA TERAZ”) i w AKTYWNOŚCI.
+- Zmiana notatki w trakcie wypożyczenia (dodanie, edycja, usunięcie); historia trzyma starą i nową treść (`Dodanie`/`Zmiana`/`Usunięcie notatki`); zmiany na żywo.
+- E2E: nowy `e2e:notes` (7 scenariuszy); `auth`, `data`, `team`, `profile`, `realtime`, `notes` przechodzą na świeżej bazie.
+
 ## Następny krok
-- **P2** wg roadmapy (po scaleniu P1).
+- **P3** wg roadmapy (po scaleniu P2).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

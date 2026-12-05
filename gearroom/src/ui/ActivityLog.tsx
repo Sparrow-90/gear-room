@@ -1,7 +1,8 @@
 import { useGearStore } from '../store/useGearStore';
 import { Avatar } from './Avatar';
 import { actorName } from './actorName';
-import { ACTION_LABEL } from './eventLabels';
+import { noteEventLabel } from './eventLabels';
+import { EventNote } from './EventNote';
 import { formatTime } from './formatTime';
 
 export function ActivityLog() {
@@ -21,7 +22,10 @@ export function ActivityLog() {
             return (
               <li key={e.id}>
                 <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
-                <span>{`${formatTime(e.occurredAt)} · ${actor} · ${ACTION_LABEL[e.action]} · ${code}`}</span>
+                <div className="activity__body">
+                  <span>{`${formatTime(e.occurredAt)} · ${actor} · ${noteEventLabel(e)} · ${code}`}</span>
+                  <EventNote event={e} />
+                </div>
               </li>
             );
           })}

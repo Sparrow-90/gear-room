@@ -1,0 +1,170 @@
+<title>Notatka przy pobraniu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — P2 shown for approval, in the app's own look
+   IDEA the real Gear Room dialogs and panels with the new note in place
+   PICTURE checkout dialog with the note field + checked-out card with the note, side by side
+   COLOUR app tokens: ground #d3d5d0, panel #e4e5e1, ink #0e0e0e, accent #e8743b
+   TYPE Archivo expanded 800 + JetBrains Mono
+   LAYOUT bands: 1 checkout + card, 2 edit dialog + history, 3 team row; phone stacks */
+:root{color-scheme:light;--bg:#d3d5d0;--panel:#e4e5e1;--ink:#0e0e0e;--accent:#e8743b;--muted:#555852;--line:1px solid #0e0e0e;--a4:#86b3a8;--a1:#d9a384}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'JetBrains Mono',monospace;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:21px;margin-bottom:10px}h3{font-size:15px}
+p{margin:0}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:var(--line)}
+.wrap{max-width:1200px;margin:0 auto}
+.lede{max-width:72ch;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px;max-width:72ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:18px}
+.box{border:var(--line);background:var(--panel)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:var(--line)}
+.code{font-weight:700;border:var(--line);padding:1px 6px;font-size:12px;white-space:nowrap}
+.dl{display:grid;grid-template-columns:1fr 1fr;border-bottom:var(--line)}
+.dl>div{padding:8px 14px;border-right:var(--line)}.dl>div:nth-child(2n){border-right:0}
+.dl>div:nth-child(n+3){border-top:var(--line)}
+.dt{font-size:11px;font-weight:700;color:var(--muted)}
+.badge{display:inline-block;font-weight:700;border:var(--line);padding:0 6px;font-size:12px}
+.badge.out{background:var(--accent)}
+.body{padding:14px;display:grid;gap:10px}
+.fld{display:grid;gap:5px;font-size:13px}
+.fld .lab{display:flex;justify-content:space-between;gap:8px}
+.fld .lab small{color:var(--muted)}
+.ta{border:var(--line);background:var(--bg);padding:8px 9px;min-height:64px;font:13px/1.45 'JetBrains Mono',monospace;white-space:pre-wrap}
+.ta.empty{color:var(--muted)}
+.acts{display:flex;justify-content:flex-end;gap:8px}
+.btn{border:var(--line);background:var(--bg);padding:9px 14px;font-weight:700;font-size:12px;text-transform:uppercase;white-space:nowrap}
+.btn.acc{background:var(--accent)}
+.btn.sm{padding:4px 8px;font-size:11px;text-transform:none}
+.note{border:var(--line);background:var(--bg);padding:9px 11px;display:grid;gap:6px}
+.note .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.note .meta{font-size:11px;color:var(--muted)}
+.note q{quotes:none;white-space:pre-wrap}
+.none{color:var(--muted);font-size:13px}
+.bars{display:flex;gap:2px;height:44px;align-items:stretch;padding:0 14px 12px}
+.bars i{background:var(--ink)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 14px;border-top:var(--line)}
+.log li:first-child{border-top:0}
+.log time{font-size:12px;color:var(--muted);white-space:nowrap}
+.log .what b{font-weight:700}
+.log .q{grid-column:2;font-size:13px;border-left:3px solid var(--accent);padding-left:8px}
+.log .q.old{border-left-color:var(--muted);color:var(--muted);text-decoration:line-through}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border:var(--line);background:var(--a4);font-weight:700;font-size:12px;flex:none}
+.av.b{background:var(--a1)}
+.team .row{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;padding:12px 14px;border-top:var(--line)}
+.team .row:first-child{border-top:0}
+.items{display:grid;gap:6px}
+.item{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.item .n{font-size:13px}
+.item .q{flex-basis:100%;font-size:12px;color:var(--muted);padding-left:10px;border-left:3px solid var(--accent)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.rules div{border:var(--line);background:var(--panel);padding:12px 14px}
+.rules h3{margin-bottom:6px}
+.backdrop{background:#0e0e0e22;padding:18px;border:var(--line)}
+@media(max-width:760px){.two,.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Notatka przy pobraniu</h1>
+  <p class="lede">Sprzęt nadal pobierasz na siebie, ale możesz dopisać notatkę, np. dla kogo spoza zespołu, do kiedy i kontakt. Dla siebie zostawiasz pole puste. Notatkę można później zmienić. Robi to osoba, która pobrała, albo admin, a każda zmiana trafia do historii.</p>
+
+  <div class="two">
+    <div>
+      <h2>1. Okno „Pobierz”</h2>
+      <div class="box">
+        <div class="head"><h3>POBRANIE · Sony FX3</h3><span class="code">GR-0001</span></div>
+        <div class="dl"><div><div class="dt">STATUS</div><span class="badge">Dostępny</span></div><div><div class="dt">SLOT</div>A·2·1</div></div>
+        <div class="body">
+          <label class="fld"><span class="lab">Notatka (opcjonalnie)<small>47 / 200</small></span>
+            <span class="ta">Dla Kasi ze Studia X, oddaje w piątek. Tel. 555 120 330</span></label>
+          <p class="hint" style="margin:0">Np. dla kogo, do kiedy, kontakt. Bierzesz dla siebie? Zostaw puste.</p>
+          <p class="hint" style="margin:0">Kod kreskowy znika z tego okna (zostaje w karcie sprzętu).</p>
+          <div class="acts"><span class="btn acc">Potwierdź pobranie</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h2>2. Karta pobranego sprzętu</h2>
+      <div class="box">
+        <div class="head"><h3>SONY FX3</h3><span class="code">GR-0001</span></div>
+        <div class="dl">
+          <div><div class="dt">STATUS</div><span class="badge out">Pobrany</span></div><div><div class="dt">SLOT</div>A·2·1</div>
+          <div><div class="dt">HOLDER</div>Mateusz</div><div><div class="dt">SINCE</div>dziś 10:42</div>
+        </div>
+        <div class="body">
+          <div class="note">
+            <div class="top"><span class="dt">NOTATKA</span><span class="btn sm">Edytuj notatkę</span></div>
+            <q>Dla Kasi ze Studia X, oddaje w piątek. Tel. 555 120 330</q>
+            <span class="meta">zmieniona dziś 10:42 · Mateusz</span>
+          </div>
+          <div class="acts"><span class="btn">Zgłoś usterkę</span><span class="btn acc">Zwróć</span></div>
+        </div>
+      </div>
+      <p class="hint">Bez notatki w tym miejscu jest „Brak notatki.” i przycisk <b>Dodaj notatkę</b>. Przycisk widzi tylko ten, kto pobrał, i admin. Reszta zespołu widzi samą notatkę.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="two">
+    <div>
+      <h2>3. Zmiana notatki</h2>
+      <div class="backdrop">
+        <div class="box">
+          <div class="head"><h3>NOTATKA · Sony FX3</h3><span class="code">GR-0001</span></div>
+          <div class="body">
+            <label class="fld"><span class="lab">Notatka<small>69 / 200</small></span>
+              <span class="ta">Dla Kasi ze Studia X, przedłużone do poniedziałku. Tel. 555 120 330</span></label>
+            <p class="hint" style="margin:0">Puste pole usuwa notatkę. Zmiana trafi do historii.</p>
+            <div class="acts"><span class="btn">Anuluj</span><span class="btn acc">Zapisz</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">„Zapisz” jest aktywny dopiero po zmianie tekstu. Escape i „Anuluj” przy niezapisanej zmianie pytają „Odrzucić zmiany?”, tak jak w profilu.</p>
+    </div>
+    <div>
+      <h2>4. Historia (AKTYWNOŚĆ)</h2>
+      <div class="box">
+        <ul class="log">
+          <li><time>pt 16:05</time><span class="what"><b>Mateusz</b> zwrócił Sony FX3</span></li>
+          <li><time>śr 09:12</time><span class="what"><b>Mateusz</b> zmienił notatkę · Sony FX3</span>
+            <span class="q old">Dla Kasi ze Studia X, oddaje w piątek. Tel. 555 120 330</span>
+            <span class="q">Dla Kasi ze Studia X, przedłużone do poniedziałku. Tel. 555 120 330</span></li>
+          <li><time>pn 10:42</time><span class="what"><b>Mateusz</b> pobrał Sony FX3</span>
+            <span class="q">Dla Kasi ze Studia X, oddaje w piątek. Tel. 555 120 330</span></li>
+          <li><time>pn 09:30</time><span class="what"><b>Piotrek</b> pobrał Sony FE 24-70 GM II</span></li>
+        </ul>
+      </div>
+      <p class="hint">Pobranie pokazuje notatkę z chwili pobrania. Zmiana pokazuje starą (przekreśloną) i nową treść. Usunięcie notatki to „usunął notatkę” z samą starą treścią. Po zwrocie notatka zostaje w historii, a z karty znika.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>5. Zakładka Zespół</h2>
+  <div class="box team" style="max-width:640px">
+    <div class="row"><span class="av">MA</span>
+      <div><h3>Mateusz</h3>
+        <div class="items" style="margin-top:6px">
+          <div class="item"><span class="code">GR-0001</span><span class="n">Sony FX3</span>
+            <span class="q">Dla Kasi ze Studia X, przedłużone do poniedziałku. Tel. 555 120 330</span></div>
+          <div class="item"><span class="code">GR-0004</span><span class="n">Rode NTG5</span></div>
+        </div></div></div>
+    <div class="row"><span class="av b">PI</span>
+      <div><h3>Piotrek</h3>
+        <div class="items" style="margin-top:6px"><div class="item"><span class="code">GR-0002</span><span class="n">Sony FE 24-70 GM II</span></div></div></div></div>
+  </div>
+  <p class="hint">Notatka stoi pod sprzętem i jest skrócona do 2 linii (pełna treść w karcie). Na LIŚCIE nic się nie zmienia.</p>
+
+  <div class="rules">
+    <div><h3>Kto zmienia</h3><p>Osoba, która pobrała, albo admin. Pozostali tylko widzą.</p></div>
+    <div><h3>Limit</h3><p>Do 200 znaków. Spacje na początku i końcu są usuwane, a puste pole oznacza brak notatki.</p></div>
+    <div><h3>Na żywo</h3><p>Zmiana od razu widać u innych: w karcie, w Zespole i w historii.</p></div>
+  </div>
+  <p class="hint">Przykładowe imiona, numery i godziny są wymyślone na potrzeby makiety.</p>
+</div></section>
+

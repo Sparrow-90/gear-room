@@ -382,7 +382,7 @@ describe('useGearStore — Realtime', () => {
     rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
     load.mockReturnValueOnce(slow.promise);
     load.mockResolvedValue({ ok: true, state: state() });
-    const action = useGearStore.getState().checkoutAsset('GR-0001', 'op-1');
+    const action = useGearStore.getState().checkoutAsset('GR-0001', undefined, 'op-1');
     emit('loans');
     emit('assets');
     await vi.advanceTimersByTimeAsync(300);
