@@ -77,6 +77,25 @@ describe('slotPosition of the stand box (levelZ)', () => {
     expect(zf).toBeCloseTo(zb);
     expect(at(rotated, 1, 1)[2] - at(rotated, 1, 4)[2]).toBeCloseTo(0.75);
   });
+
+  it('przy rotation 180 rząd przedni jest po -z, a sloty biegną w -x', () => {
+    const rotated: Fixture = { ...box, rotation: 180 };
+    const [xf, , zf] = at(rotated, 1, 1);
+    const [, , zb] = at(rotated, 2, 1);
+    expect(zf - rotated.z).toBeCloseTo(-0.12);
+    expect(zb - rotated.z).toBeCloseTo(0.12);
+    expect(xf - at(rotated, 1, 4)[0]).toBeCloseTo(0.75);
+    expect(at(rotated, 1, 1)[0]).toBeGreaterThan(rotated.x);
+  });
+
+  it('przy rotation 270 rząd przedni jest po -x, a sloty biegną w +z', () => {
+    const rotated: Fixture = { ...box, rotation: 270 };
+    const [xf, , zf] = at(rotated, 1, 1);
+    const [xb] = at(rotated, 2, 1);
+    expect(xf - rotated.x).toBeCloseTo(-0.12);
+    expect(xb - rotated.x).toBeCloseTo(0.12);
+    expect(at(rotated, 1, 4)[2] - zf).toBeCloseTo(0.75);
+  });
 });
 
 describe('slotPosition for every fixture type', () => {

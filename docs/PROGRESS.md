@@ -205,6 +205,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Baza: migracja `20261205000018_stand_box.sql` (typ `stand_box`, `stand`, `category_mounts`; `save_layout` bez zmian, box nie jest ścienny); pgTAP `13_stand_box.test.sql`. Seed SQL: Studio B ma box F-B ze statywem GR-0002 w B-1-1 (Studio A zostaje bez boxa, żeby nie przesuwać numeracji GR-0004 w testach); demo bez bazy (`createSeed`) ma box B ze statywem GR-0004.
 - **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`. Lista typów montowanych na ścianie w SQL `save_layout` (`r.type in ('hanger','pegboard')`, migracja `20261205000017_pegboard.sql`) musi odpowiadać `FIXTURE_TYPES[*].wallMounted`.
 - E2E: nowy `e2e:standbox` (5 scenariuszy: box w trybie budowy i zapis, formularz „Statyw” z aktywnymi przegródkami i wyszarzonymi półkami, „Kamera” z wyszarzonym boxem, pobranie i zwrot przez członka, trwałość po odświeżeniu); `e2e:hanger` i `e2e:pegboard` liczą tylko aktywne opcje. Formularz otwierany z przegródki w scenie 3D (klik w kanwę) pokrywają testy jednostkowe.
+- Użytkownicy demo ze starszym zapisanym stanem demo zachowują swój układ; box jest w trybie budowy, a „Reset demo” wczytuje nowy seed z boxem.
 - P3 (meble i sprzęt) zamknięte: P3a–P3d gotowe.
 
 ## Następny krok

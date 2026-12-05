@@ -300,6 +300,22 @@ describe('AssetFormDialog — box na statywy (wyszarzanie)', () => {
     expect(st().data.assets.find((a) => a.id === 'GR-0004')).toMatchObject({ category: 'light_stand', homeSlotId: 'B-1-1' });
   });
 
+  it('edycja: statyw zostawiony na półce (legacy) da się przemianować bez zmiany miejsca i rodzaju', async () => {
+    const user = userEvent.setup();
+    const d = st().data;
+    useGearStore.setState({ data: { ...d, assets: [...d.assets, { id: 'GR-0004', assetCode: 'GR-0004', name: 'Manfrotto 055', category: 'tripod', homeSlotId: 'A-1-2', lastSlotId: 'A-1-2', status: 'AVAILABLE', version: 1 }] } });
+    render(<AssetFormDialog mode="edit" assetId="GR-0004" onClose={() => {}} onDone={() => {}} />);
+    expect(enabledOf(screen.getByLabelText('Rodzaj'))).toContain('Statyw');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('A-1-2');
+    const name = screen.getByLabelText('Nazwa');
+    await user.clear(name);
+    await user.type(name, 'Manfrotto 190');
+    const save = screen.getByRole('button', { name: 'Zapisz zmiany' });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(st().data.assets.find((a) => a.id === 'GR-0004')).toMatchObject({ name: 'Manfrotto 190', category: 'tripod', homeSlotId: 'A-1-2' });
+  });
+
   it('statyw przy pełnym boxie: komunikat „Dodaj box w trybie budowy.”', async () => {
     const user = userEvent.setup();
     addBox();

@@ -105,11 +105,19 @@ describe('useGearStore', () => {
     expect(useGearStore.getState().data.assets.at(-1)!.category).toBe('wireless');
   });
 
-  it('seed v2 ma layoutVersion 1 i kolejny prefiks B', () => {
+  it('seed półkowy (createShelfSeed) ma layoutVersion 1 i kolejny prefiks B', () => {
     const { data } = useGearStore.getState();
     expect(data.layoutVersion).toBe(1);
     expect(data.nextFixturePrefix).toBe('B');
     expect(data.fixtures[0]).toEqual({ id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 });
+  });
+
+  it('początkowe dane demo sklepu to createSeed(): box F-B, GR-0004 w B-1-1, prefiks C', () => {
+    const { data } = useGearStore.getInitialState();
+    expect(data).toEqual(createSeed());
+    expect(data.fixtures.some((f) => f.id === 'F-B' && f.type === 'stand_box')).toBe(true);
+    expect(data.assets.find((a) => a.id === 'GR-0004')?.homeSlotId).toBe('B-1-1');
+    expect(data.nextFixturePrefix).toBe('C');
   });
 
   it('select i focusAsset czyszczą lastError z poprzedniej karty', () => {

@@ -88,7 +88,10 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
 
   const groups = freeSlotGroups(data, editing?.id);
   const all = groups.flatMap((g) => g.slots);
-  const fits = (s: Slot, c: Category) => slotAccepts(data, s.id, c);
+  // Editing: while the category is unchanged the asset's own home slot counts as fitting (legacy items whose slot no
+  // longer accepts the category stay renamable; the domain re-checks the slot only when slot or category changes).
+  const fits = (s: Slot, c: Category) =>
+    slotAccepts(data, s.id, c) || (editing !== undefined && s.id === editing.homeSlotId && c === editing.category);
   const fitting = all.filter((s) => fits(s, category));
   // If the chosen slot was taken meanwhile or does not take the chosen category, show and submit the same (first
   // fitting free) slot, never a hidden stale one. Slots that do not take the category are listed but greyed.
@@ -146,6 +149,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
           <label className="action-dialog__field asset-form__field">
             Miejsce
             <select value={chosen} disabled={noRoom} onChange={(e) => setSlotId(e.target.value)}>
+              {noRoom && <option value="">—</option>}
               {groups.map((g) => (
                 <optgroup key={g.fixture.id} label={g.fixture.label}>
                   {g.slots.map((s) => <option key={s.id} value={s.id} disabled={!fits(s, category)}>{s.label}</option>)}
