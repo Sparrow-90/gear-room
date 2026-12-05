@@ -37,7 +37,7 @@ function freeSlotGroups(data: GearState, category: Category, exceptAssetId?: str
 const noRoomNote = (category: Category): string =>
   category === 'light_stand'
     ? 'Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.'
-    : 'Brak wolnego miejsca dla tej kategorii.';
+    : 'Brak wolnego miejsca dla tej kategorii. Dodaj moduł w trybie budowy.';
 
 /** Starting category of a new asset: the first one, or (opened from a hook) the first one that hangs there. */
 function initialCategory(data: GearState, presetSlotId?: string): Category {

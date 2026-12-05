@@ -135,7 +135,7 @@ describe('AssetFormDialog — dodawanie', () => {
       },
     });
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
-    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii.')).toBeInTheDocument();
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii. Dodaj moduł w trybie budowy.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Nazwa'), 'Y');
     expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
   });
@@ -225,7 +225,7 @@ describe('AssetFormDialog — rodzaj miejsca', () => {
     });
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
     await user.type(screen.getByLabelText('Nazwa'), 'Y');
-    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii.')).toBeInTheDocument();
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii. Dodaj moduł w trybie budowy.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
   });
 

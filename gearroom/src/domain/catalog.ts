@@ -84,8 +84,8 @@ export function updateAsset(s: GearState, assetId: string, patch: AssetPatch, ct
     next.homeSlotId = patch.homeSlotId;
     if (asset.status !== 'CHECKED_OUT') next.lastSlotId = patch.homeSlotId;
   } else if (next.category !== asset.category && asset.homeSlotId && !slotAccepts(s, asset.homeSlotId, next.category)) {
-    // Every category has one mount kind, so lastSlotId (home's or, after an admin return, another slot of the same
-    // kind) fits whenever home does.
+    // Every category has one mount kind, so lastSlotId fits whenever home does, except for a CHECKED_OUT asset whose
+    // category and home change together: its lastSlotId keeps the old kind until the return resets it (temporary).
     return fail('SLOT_MOUNT_MISMATCH');
   }
 
