@@ -6,6 +6,7 @@ export const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'lens', label: 'Obiektyw' },
   { value: 'microphone', label: 'Mikrofon' },
   { value: 'wireless', label: 'Mikroport' },
+  { value: 'headphones', label: 'Słuchawki' },
   { value: 'light', label: 'Lampa' },
   { value: 'tripod', label: 'Statyw' },
   { value: 'battery', label: 'Akumulator' },

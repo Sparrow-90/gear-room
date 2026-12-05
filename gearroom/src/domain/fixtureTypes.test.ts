@@ -55,12 +55,18 @@ describe('nextPrefix', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('ma 9 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
-    expect(CATEGORIES.length).toBe(9);
-    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
+  it('ma 10 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
+    expect(CATEGORIES.length).toBe(10);
+    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'headphones', 'light', 'tripod', 'battery', 'recorder', 'accessory']);
     expect(categoryLabel('wireless')).toBe('Mikroport');
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Lampa', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Słuchawki', 'Lampa', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
     expect(categoryLabel('battery')).toBe('Akumulator');
     expect(categoryLabel('accessory')).toBe('Akcesoria');
+  });
+
+  it('słuchawki są zaraz po mikroporcie, z etykietą „Słuchawki”', () => {
+    const values = CATEGORIES.map((c) => c.value as string);
+    expect(values.indexOf('headphones')).toBe(values.indexOf('wireless') + 1);
+    expect(categoryLabel('headphones')).toBe('Słuchawki');
   });
 });

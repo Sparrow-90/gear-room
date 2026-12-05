@@ -56,6 +56,7 @@ export const MODEL_BOUNDS = {
   lens: [0.18, 0.32, 0.18],
   microphone: [0.38, 0.13, 0.1],
   wireless: [0.3, 0.28, 0.23],
+  headphones: [0.31, 0.06, 0.29],
   light: [0.24, 0.29, 0.32],
   tripod: [0.43, 0.1, 0.13],
   battery: [0.27, 0.21, 0.08],

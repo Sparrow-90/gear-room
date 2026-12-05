@@ -3,6 +3,7 @@ import type { Category } from '../../domain/types';
 import { AccessoryModel } from './AccessoryModel';
 import { BatteryModel } from './BatteryModel';
 import { CameraModel } from './CameraModel';
+import { HeadphonesModel } from './HeadphonesModel';
 import { LensModel } from './LensModel';
 import { LightModel } from './LightModel';
 import { MicModel } from './MicModel';
@@ -16,6 +17,7 @@ export const MODELS: Record<Category, () => ReactNode> = {
   lens: LensModel,
   microphone: MicModel,
   wireless: WirelessModel,
+  headphones: HeadphonesModel,
   light: LightModel,
   tripod: TripodModel,
   battery: BatteryModel,

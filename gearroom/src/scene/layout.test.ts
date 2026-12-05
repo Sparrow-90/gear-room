@@ -109,6 +109,17 @@ describe('MODEL_BOUNDS', () => {
   });
 });
 
+describe('MODEL_BOUNDS.headphones', () => {
+  it('fits the cabinet slot (0.47 m wide and deep at most, 0.42 m tall at most)', () => {
+    const b = (MODEL_BOUNDS as Record<string, readonly number[]>).headphones;
+    expect(b).toBeDefined();
+    const [w, h, d] = b;
+    expect(w).toBeLessThanOrEqual(0.47);
+    expect(d).toBeLessThanOrEqual(0.47);
+    expect(h).toBeLessThanOrEqual(0.42);
+  });
+});
+
 describe('emptySlotSize', () => {
   it('fits the slot of each type', () => {
     for (const t of Object.values(FIXTURE_TYPES)) {
