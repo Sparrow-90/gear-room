@@ -16,9 +16,10 @@ const hanger = (over: Partial<Fixture> = {}): Fixture => ({
 });
 
 describe('CATEGORY_MOUNTS', () => {
-  it('statyw oświetleniowy tylko na haczyku, reszta tylko na półce', () => {
+  it('statyw oświetleniowy na haczyku, słuchawki i kabel na półce albo kołku, reszta na półce', () => {
     for (const { value } of CATEGORIES) {
-      expect(CATEGORY_MOUNTS[value]).toEqual(value === 'light_stand' ? ['hook'] : ['shelf']);
+      const expected = value === 'light_stand' ? ['hook'] : value === 'headphones' || value === 'cable' ? ['shelf', 'peg'] : ['shelf'];
+      expect(CATEGORY_MOUNTS[value]).toEqual(expected);
     }
   });
 });
@@ -39,8 +40,34 @@ describe('slotMount / slotAccepts', () => {
     expect(slotAccepts(s, 'H-1-1', 'camera')).toBe(false);
   });
 
+  it('tablica: słuchawki i kabel tak; statyw, kamera, akcesorium nie; wieszak nie przyjmuje słuchawek', () => {
+    const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0 };
+    const s0 = withHanger();
+    const s = { ...s0, fixtures: [...s0.fixtures, peg], slots: [...s0.slots, ...slotsFor(peg)] };
+    expect(slotMount(s, 'P-2-4')).toBe('peg');
+    expect(slotAccepts(s, 'P-1-1', 'headphones')).toBe(true);
+    expect(slotAccepts(s, 'P-2-4', 'cable')).toBe(true);
+    expect(slotAccepts(s, 'P-1-1', 'light_stand')).toBe(false);
+    expect(slotAccepts(s, 'P-1-1', 'camera')).toBe(false);
+    expect(slotAccepts(s, 'P-1-1', 'accessory')).toBe(false);
+    expect(slotAccepts(s, 'H-1-1', 'headphones')).toBe(false);
+    expect(slotAccepts(s, 'H-1-1', 'cable')).toBe(false);
+    expect(slotAccepts(s, 'A-1-1', 'headphones')).toBe(true);
+    expect(slotAccepts(s, 'A-1-1', 'cable')).toBe(true);
+  });
+
   it('nieznany slot nie przyjmuje niczego', () => {
     expect(slotAccepts(withHanger(), 'Z-9-9', 'camera')).toBe(false);
+  });
+});
+
+describe('onWall — tablica', () => {
+  const peg = (over: Partial<Fixture> = {}): Fixture => ({ id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0, ...over });
+  it('tyłem do tylnej albo lewej ściany tak; w pokoju nie', () => {
+    expect(onWall(peg())).toBe(true);
+    expect(onWall(peg({ rotation: 90, x: -3.9, z: 0.6 }))).toBe(true);
+    expect(onWall(peg({ z: 0.1 }))).toBe(false);
+    expect(onWall(peg({ rotation: 180 }))).toBe(false);
   });
 });
 

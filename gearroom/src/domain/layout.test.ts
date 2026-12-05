@@ -44,6 +44,20 @@ describe('validateLayout', () => {
     expect(validateLayout(fixtures, s)).toEqual([]);
   });
 
+  describe('tablica (NOT_ON_WALL)', () => {
+    const peg = (over: Partial<Fixture> = {}): Fixture => {
+      const f: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0, ...over };
+      return { ...f, ...snapCenter(f.type, f.rotation, f.x, f.z) };
+    };
+
+    it('przy ścianie → brak problemów; w pokoju → NOT_ON_WALL', () => {
+      const s = createSeed();
+      expect(validateLayout([...s.fixtures, peg()], s)).toEqual([]);
+      expect(validateLayout([...s.fixtures, peg({ rotation: 90, x: -3.9, z: 0.6 })], s)).toEqual([]);
+      expect(validateLayout([...s.fixtures, peg({ z: 0.1 })], s)).toEqual([{ code: 'NOT_ON_WALL', fixtureId: 'F-P' }]);
+    });
+  });
+
   describe('wieszak (NOT_ON_WALL)', () => {
     const hanger = (over: Partial<Fixture> = {}): Fixture => {
       const f: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0, ...over };

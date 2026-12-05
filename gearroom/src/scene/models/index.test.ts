@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from '../../domain/categories';
-import { MODEL_BOUNDS } from '../layout';
-import { boundsFor, hangsDown, MODELS, MODELS_BY_MOUNT, modelFor } from './index';
+import { HANGING_BOUNDS, MODEL_BOUNDS } from '../layout';
+import { boundsFor, hangsDown, MODELS, MODELS_BY_MOUNT, MODELS_BY_NAME, modelFor } from './index';
 import { LightStandModel } from './LightStandModel';
 
 describe('MODELS_BY_MOUNT', () => {
@@ -44,5 +44,48 @@ describe('hangsDown', () => {
     expect(hangsDown('camera', 'hook')).toBe(false);
     expect(hangsDown('light_stand', 'shelf')).toBe(false);
     expect(hangsDown('hanging-rack', 'hook')).toBe(false);
+  });
+});
+
+/** Peg limits: pegs are 0.3 m apart, the strip is 0.2 m deep, the top row hangs 0.44 m above the bottom one. */
+const PEG = { w: 0.28, d: 0.2, drop: 0.38 };
+
+describe('peg models (pegboard)', () => {
+  it('headphones and cable have their own peg model', () => {
+    expect(MODELS_BY_NAME.peg.headphones).toBeTypeOf('function');
+    expect(MODELS_BY_NAME.peg.cable).toBeTypeOf('function');
+    expect(MODELS_BY_NAME.peg.headphones).not.toBe(MODELS.headphones);
+    expect(MODELS_BY_NAME.peg.cable).not.toBe(MODELS.cable);
+    expect(MODELS.cable).not.toBe(MODELS.accessory);
+  });
+  it('hang down from the peg; other categories fall back to their shelf model', () => {
+    expect(hangsDown('headphones', 'peg')).toBe(true);
+    expect(hangsDown('cable', 'peg')).toBe(true);
+    expect(hangsDown('headphones', 'shelf')).toBe(false);
+    expect(hangsDown('camera', 'peg')).toBe(false);
+    expect(hangsDown('headphones', 'hook')).toBe(false);
+  });
+  it('hanging bounds differ from the lying ones and fit the peg', () => {
+    expect(boundsFor('headphones', 'peg')).not.toEqual(boundsFor('headphones', 'shelf'));
+    expect(boundsFor('cable', 'peg')).not.toEqual(boundsFor('cable', 'shelf'));
+    for (const category of ['headphones', 'cable']) {
+      const [w, h, d] = boundsFor(category, 'peg');
+      expect(w, `${category} width`).toBeLessThanOrEqual(PEG.w);
+      expect(d, `${category} depth`).toBeLessThanOrEqual(PEG.d);
+      expect(h, `${category} drop`).toBeLessThanOrEqual(PEG.drop);
+    }
+  });
+  it('boundsFor without a mount, or for a fallback model, stays the shelf bounds', () => {
+    expect(boundsFor('headphones')).toBe(MODEL_BOUNDS.headphones);
+    expect(boundsFor('headphones', 'shelf')).toBe(MODEL_BOUNDS.headphones);
+    expect(boundsFor('camera', 'peg')).toBe(MODEL_BOUNDS.camera);
+    expect(boundsFor('light_stand', 'hook')).toBe(MODEL_BOUNDS.light_stand);
+  });
+  it('every hanging model has hanging bounds', () => {
+    for (const mount of ['hook', 'peg'] as const) {
+      for (const category of Object.keys(MODELS_BY_MOUNT[mount])) {
+        expect((HANGING_BOUNDS[mount] as Record<string, unknown>)[category], `${mount}:${category}`).toBeDefined();
+      }
+    }
   });
 });

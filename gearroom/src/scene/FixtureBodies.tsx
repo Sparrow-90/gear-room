@@ -1,7 +1,9 @@
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { Color, Euler, type InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { FixtureType } from '../domain/types';
 import { extrude } from './models/parts';
-import { COLORS, FIXTURE_BOARD as T, slotLocalX } from './layout';
+import { COLORS, FIXTURE_BOARD as T, PEGBOARD, slotLocalX } from './layout';
 
 /** Colours of a fixture body: main panels, the recessed (back / foam) parts and dark metal hardware (hanger). */
 export interface BodyColors { main: string; back: string; metal: string }
@@ -180,7 +182,97 @@ function HangerBody({ c }: { c: BodyColors }) {
   );
 }
 
-const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody } satisfies Record<FixtureType, unknown>;
+/** Pegboard hole grid: columns on the peg x values (pitch 0.075 m), rows 0.05 m apart, every other row shifted half a column. */
+const HOLE_PITCH_X = 0.075;
+const HOLE_PITCH_Y = 0.05;
+const HOLE: [number, number] = [0.011, 0.026];
+const HOLES = (() => {
+  const pts: [number, number][] = [];
+  const margin = 0.04;
+  const cols = Math.floor((FIXTURE_TYPES.pegboard.width / 2 - margin) / HOLE_PITCH_X);
+  for (let row = 0, y = PEGBOARD.bottom + margin; y <= PEGBOARD.top - margin; row++, y += HOLE_PITCH_Y) {
+    // Even rows: x = k·pitch (through the pegs); odd rows: halfway between.
+    const shift = row % 2 === 0 ? 0 : 0.5;
+    for (let k = -cols; k + shift <= cols; k++) pts.push([(k + shift) * HOLE_PITCH_X, y]);
+  }
+  return pts;
+})();
+
+/** Oval hole: a flat disc stretched vertically, standing proud of the board face by a hair. */
+function PegHoles({ color }: { color: string }) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new Matrix4();
+    const q = new Quaternion().setFromEuler(new Euler(Math.PI / 2, 0, 0));
+    const scale = new Vector3(HOLE[0], 1, HOLE[1]);
+    HOLES.forEach(([x, y], i) => {
+      mesh.setMatrixAt(i, m.compose(new Vector3(x, y, PEGBOARD.boardFront + 0.0006), q, scale));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, []);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, HOLES.length]} raycast={() => null}>
+      <cylinderGeometry args={[0.5, 0.5, 0.001, 12]} />
+      <meshBasicMaterial color={color} />
+    </instancedMesh>
+  );
+}
+
+/** One peg: a short collar on the board, a rod out to the hang line, an upturned tip in front. Origin at the hang point. */
+function Peg({ color }: { color: string }) {
+  const { pegR: r, pegTipZ: tip, boardFront: back } = PEGBOARD;
+  const len = tip - back;
+  return (
+    <group>
+      <mesh position={[0, -r, back + len / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[r, r, len, 10]} />
+        <meshStandardMaterial color={color} roughness={0.5} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, -r + 0.011, tip]} castShadow>
+        <cylinderGeometry args={[r, r, 0.022 + r, 10]} />
+        <meshStandardMaterial color={color} roughness={0.5} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, -r + 0.004, back + 0.006]}>
+        <boxGeometry args={[0.016, 0.03, 0.012]} />
+        <meshStandardMaterial color={color} roughness={0.5} metalness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Pegboard (SKÅDIS-like): a light board with a staggered grid of oval holes, stood off the wall (local -z) on two
+ * battens, and 8 hook-shaped pegs at the slot positions. The top of each peg is the slot's hang point (z = 0).
+ */
+function PegboardBody({ c }: { c: BodyColors }) {
+  const { width: w, depth: d, levels, slotsPerLevel: n, levelHeights } = FIXTURE_TYPES.pegboard;
+  const { batten, thickness, bottom, top } = PEGBOARD;
+  const wall = -d / 2;
+  const holeColor = useMemo(() => `#${new Color(c.back).lerp(new Color(c.metal), 0.45).getHexString()}`, [c.back, c.metal]);
+  return (
+    <>
+      <Board size={[w, top - bottom, thickness]} position={[0, (top + bottom) / 2, wall + batten + thickness / 2]} color={c.main} />
+      <PegHoles color={holeColor} />
+      {[bottom + 0.06, top - 0.06].map((y) => (
+        <Board key={y} size={[w - 0.08, 0.05, batten]} position={[0, y, wall + batten / 2]} color={c.back} />
+      ))}
+      {Array.from({ length: levels }, (_, l) => Array.from({ length: n }, (_, i) => (
+        <group key={`${l}:${i}`} position={[slotLocalX({ type: 'pegboard' }, i + 1), levelHeights[l], 0]}>
+          <Peg color={c.metal} />
+        </group>
+      )))}
+      <mesh position={[-w / 2 + 0.06, bottom + 0.015, PEGBOARD.boardFront + 0.001]}>
+        <boxGeometry args={[0.08, 0.008, 0.002]} />
+        <meshBasicMaterial color={COLORS.accent} />
+      </mesh>
+    </>
+  );
+}
+
+const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody, pegboard: PegboardBody } satisfies Record<FixtureType, unknown>;
 
 /** Body of a fixture of the given type, in its local frame (origin at the floor centre of the footprint). */
 export function FixtureBody({ type, colors }: { type: FixtureType; colors: BodyColors }) {

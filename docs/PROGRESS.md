@@ -191,9 +191,16 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`.
 - E2E: nowy `e2e:hanger` (6 scenariuszy: wieszak w trybie budowy i zapis, statyw tylko na haczykach, kamera nie trafia na haczyk, pobranie i zwrot statywu przez członka, trwałość po odświeżeniu, blokada usunięcia wieszaka ze statywem). Przeciąganie po kanwie 3D nie jest w E2E (przyciąganie do ściany pokrywają testy jednostkowe).
 
+## P3c — tablica perforowana, kabel i słuchawki wiszące (gałąź `feat/p3c-pegboard`, 2026-12-05) — gotowe
+- Nowy mebel „Tablica” (1,2 × 0,2 m, 2 rzędy po 4 kołki): meble ścienne (wieszak, tablica) przyciągają się do tylnej albo lewej ściany; `NOT_ON_WALL` działa dla każdego mebla ściennego (`wallMounted`).
+- Nowa kategoria `cable` („Kabel”, przed „Akcesorium”); rodzaj miejsca `peg`. Słuchawki i kabel mogą leżeć na półce albo wisieć na kołku (inny model 3D zależnie od miejsca); statyw oświetleniowy tylko na haczyku, reszta na półce.
+- Baza: migracja `20261205000017_pegboard.sql` (typ `pegboard`, `peg`, kategoria `cable`, `category_mounts`, `create_asset` / `update_asset` / `save_layout`); pgTAP `12_pegboard.test.sql`.
+- **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`. Lista typów montowanych na ścianie w SQL `save_layout` (`r.type in ('hanger','pegboard')`, migracja `20261205000017_pegboard.sql`) musi odpowiadać `FIXTURE_TYPES[*].wallMounted`.
+- E2E: nowy `e2e:pegboard` (5 scenariuszy: tablica w trybie budowy i zapis, kabel na kołku, brak kołków dla statywu/kamery, słuchawki na kołku, pobranie i zwrot przez członka); `e2e:hanger` dopasowany do nowego komunikatu `NOT_ON_WALL`.
+
 ## Następny krok
-- **P3c:** tablica perforowana, z pomysłem użytkownika na warianty wiszące modeli (półka → leżący, haczyk/wieszak → wiszący); przy nowych rodzajach miejsc zaktualizować `category_mounts` w SQL razem z `CATEGORY_MOUNTS`.
-- P3d (statyw foto/wideo na 2 sloty) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
+- **P3d:** statyw foto/wideo na 2 sloty (wg roadmapy); przy nowych rodzajach miejsc zaktualizować `category_mounts` w SQL razem z `CATEGORY_MOUNTS`.
+- Szczegóły P3d wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

@@ -12,7 +12,7 @@ import type { CameraRigHandle } from './CameraRig';
 const ZOOM_STEP = 1.25;
 
 /**
- * DOM overlay in the scene corner: default view and zoom, plus the way into build mode („Edytuj układ”) and,
+ * DOM overlay in the scene corner: default view and zoom, plus the way into build mode („Tryb budowy”) and,
  * while building, „Zapisz układ (n)” and „Anuluj”.
  */
 export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> }) {
@@ -35,7 +35,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   };
 
   // Entering or leaving build mode unmounts the button that had focus: move it to the way back
-  // („Anuluj” on entry, as „Zapisz układ (0)” is disabled; „Edytuj układ” on exit). Focus elsewhere stays put.
+  // („Anuluj” on entry, as „Zapisz układ (0)” is disabled; „Tryb budowy” on exit). Focus elsewhere stays put.
   const building = build != null;
   const wasBuilding = useRef(building);
   const groupRef = useRef<HTMLDivElement>(null);
@@ -66,7 +66,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       </button>
       {!build && isAdmin && !isMobile && view === 'explore' && (
         <button ref={editRef} type="button" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
-          Edytuj układ
+          Tryb budowy
         </button>
       )}
       {build && !isMobile && (

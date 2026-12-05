@@ -255,7 +255,7 @@ await scenario('3 Ania (Studio B) received no signal during 1–2; her own works
 await scenario('4 Mateusz builds; Albert (second admin) saves a layout: warning shows, the draft stays; „Odrzuć moje zmiany” leaves', async () => {
   await mateusz.getByRole('button', { name: 'EXPLORE' }).click()
   const camera = mateusz.getByRole('group', { name: 'Kamera' })
-  await camera.getByRole('button', { name: 'Edytuj układ' }).click()
+  await camera.getByRole('button', { name: 'Tryb budowy' }).click()
   const toolbar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
   await toolbar.waitFor({ timeout: 10000 })
   await toolbar.getByRole('button', { name: 'Walizka' }).click()
