@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSeed } from '../domain/seed'
+import { createShelfSeed } from '../domain/seed'
 import { mapWorkspace, type WorkspaceRows } from './mapRows'
 
 const W = '11111111-1111-1111-1111-111111111111'
@@ -43,8 +43,9 @@ const norm = (s: ReturnType<typeof mapWorkspace>) => ({
 })
 
 describe('mapWorkspace', () => {
-  it('matches createSeed() on normalised fields for the Studio A seed', () => {
-    const seed = createSeed()
+  it('matches createShelfSeed() on normalised fields for the Studio A seed', () => {
+    // Studio A's SQL seed is the shelf-only state; the app's demo `createSeed` adds a stand box (supabase/seed.sql follows in P3d Task 3).
+    const seed = createShelfSeed()
     expect(norm(mapWorkspace(seedRows()))).toEqual(norm(seed))
   })
 

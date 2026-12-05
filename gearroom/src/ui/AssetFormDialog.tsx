@@ -20,29 +20,32 @@ export interface AssetFormDialogProps {
 }
 
 /**
- * Free slots that take `category`, grouped by fixture (fixtures without such a slot are left out). `exceptAssetId`'s
- * own slots count as free.
+ * Free slots (of any kind), grouped by fixture (fixtures without a free slot are left out). `exceptAssetId`'s own slots
+ * count as free. The form greys the ones that do not take the chosen category.
  */
-function freeSlotGroups(data: GearState, category: Category, exceptAssetId?: string): { fixture: Fixture; slots: Slot[] }[] {
+function freeSlotGroups(data: GearState, exceptAssetId?: string): { fixture: Fixture; slots: Slot[] }[] {
   const occupied = occupiedSlotIds(data, exceptAssetId);
   return data.fixtures
-    .map((fixture) => ({
-      fixture,
-      slots: data.slots.filter((s) => s.fixtureId === fixture.id && !occupied.has(s.id) && slotAccepts(data, s.id, category)),
-    }))
+    .map((fixture) => ({ fixture, slots: data.slots.filter((s) => s.fixtureId === fixture.id && !occupied.has(s.id)) }))
     .filter((g) => g.slots.length > 0);
 }
 
 /** Note shown when no free slot takes the chosen category. */
-const noRoomNote = (category: Category): string =>
-  !CATEGORY_MOUNTS[category].includes('shelf') && CATEGORY_MOUNTS[category].includes('hook')
-    ? 'Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.'
-    : 'Brak wolnego miejsca dla tej kategorii. Dodaj moduł w trybie budowy.';
+function noRoomNote(category: Category): string {
+  const mounts = CATEGORY_MOUNTS[category];
+  const what = mounts.includes('stand') ? 'box' : mounts.length === 1 && mounts[0] === 'hook' ? 'wieszak' : 'moduł';
+  return `Brak wolnego miejsca dla tej kategorii. Dodaj ${what} w trybie budowy.`;
+}
 
-/** Starting category of a new asset: the first one, or (opened from a hook) the first one that hangs there. */
+/**
+ * Starting category of a new asset: the first one, or (opened from a slot) the first one whose main mount is that
+ * slot's kind (a box opens as „Statyw”, a hook as „Statyw oświetleniowy”), else the first one the slot accepts.
+ */
 function initialCategory(data: GearState, presetSlotId?: string): Category {
   const mount = presetSlotId ? slotMount(data, presetSlotId) : undefined;
-  return CATEGORIES.find((c) => mount && CATEGORY_MOUNTS[c.value].includes(mount))?.value ?? CATEGORIES[0].value;
+  if (!mount) return CATEGORIES[0].value;
+  const found = CATEGORIES.find((c) => CATEGORY_MOUNTS[c.value][0] === mount) ?? CATEGORIES.find((c) => CATEGORY_MOUNTS[c.value].includes(mount));
+  return found?.value ?? CATEGORIES[0].value;
 }
 
 /** Catalog form „NOWY SPRZĘT” / „EDYCJA SPRZĘTU” (admin). `mode === null` means closed. */
@@ -70,7 +73,8 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
   const [serial, setSerial] = useState(editing?.serial ?? '');
   const [slotId, setSlotId] = useState(() => {
     if (editing) return editing.homeSlotId ?? '';
-    const free = freeSlotGroups(data, initialCategory(data, presetSlotId)).flatMap((g) => g.slots);
+    const category = initialCategory(data, presetSlotId);
+    const free = freeSlotGroups(data).flatMap((g) => g.slots).filter((s) => slotAccepts(data, s.id, category));
     return free.find((s) => s.id === presetSlotId)?.id ?? free[0]?.id ?? '';
   });
 
@@ -82,12 +86,18 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
 
   if (mode === 'edit' && !editing) return null;
 
-  const groups = freeSlotGroups(data, category, editing?.id);
-  const free = groups.flatMap((g) => g.slots);
+  const groups = freeSlotGroups(data, editing?.id);
+  const all = groups.flatMap((g) => g.slots);
+  const fits = (s: Slot, c: Category) => slotAccepts(data, s.id, c);
+  const fitting = all.filter((s) => fits(s, category));
   // If the chosen slot was taken meanwhile or does not take the chosen category, show and submit the same (first
-  // fitting free) slot, never a hidden stale one.
-  const chosen = free.some((s) => s.id === slotId) ? slotId : (free[0]?.id ?? '');
-  const noRoom = free.length === 0;
+  // fitting free) slot, never a hidden stale one. Slots that do not take the category are listed but greyed.
+  const chosen = fitting.some((s) => s.id === slotId) ? slotId : (fitting[0]?.id ?? '');
+  const noRoom = fitting.length === 0;
+  // Opened from a slot: only the categories that slot takes. Editing: only the categories some free slot (own included)
+  // takes, so a change of category can always move the asset. Otherwise every category is open.
+  const presetSlot = !editing && presetSlotId ? data.slots.find((s) => s.id === presetSlotId) : undefined;
+  const categoryGreyed = (c: Category) => (presetSlot ? !fits(presetSlot, c) : editing ? !all.some((s) => fits(s, c)) : false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -126,7 +136,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
           <label className="action-dialog__field asset-form__field">
             Rodzaj
             <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-              {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              {CATEGORIES.map((c) => <option key={c.value} value={c.value} disabled={categoryGreyed(c.value)}>{c.label}</option>)}
             </select>
           </label>
           <label className="action-dialog__field asset-form__field">
@@ -138,7 +148,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
             <select value={chosen} disabled={noRoom} onChange={(e) => setSlotId(e.target.value)}>
               {groups.map((g) => (
                 <optgroup key={g.fixture.id} label={g.fixture.label}>
-                  {g.slots.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  {g.slots.map((s) => <option key={s.id} value={s.id} disabled={!fits(s, category)}>{s.label}</option>)}
                 </optgroup>
               ))}
             </select>

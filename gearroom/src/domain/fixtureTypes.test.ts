@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, categoryLabel } from './categories';
 import { FIXTURE_TYPES, footprint, nextPrefix, slotsFor, snapToGrid } from './fixtureTypes';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 
 describe('FIXTURE_TYPES', () => {
   it('opisuje cztery typy modułów z wymiarami i poziomami', () => {
@@ -64,6 +64,21 @@ describe('slotsFor', () => {
   it('wieszak ma 6 slotów na jednym poziomie', () => {
     const slots = slotsFor({ id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 });
     expect(slots.map((s) => s.id)).toEqual(['H-1-1', 'H-1-2', 'H-1-3', 'H-1-4', 'H-1-5', 'H-1-6']);
+  });
+});
+
+describe('stand_box', () => {
+  it('Box: podłogowy, 1 × 0,5 × 0,8 m, dwa rzędy po cztery przegródki, rodzaj „stand”, rzędy przesunięte w głąb', () => {
+    expect(FIXTURE_TYPES.stand_box).toMatchObject({
+      type: 'stand_box', label: 'Box', width: 1, depth: 0.5, height: 0.8, levels: 2, slotsPerLevel: 4, mount: 'stand', wallMounted: false,
+    });
+    const { levelZ, levelHeights, depth } = FIXTURE_TYPES.stand_box;
+    expect(levelZ).toHaveLength(2);
+    expect(levelHeights).toHaveLength(2);
+    expect(levelZ![0]).toBeGreaterThan(0);
+    expect(levelZ![1]).toBeLessThan(0);
+    for (const z of levelZ!) expect(Math.abs(z)).toBeLessThan(depth / 2);
+    expect(slotsFor({ id: 'F-B', type: 'stand_box', prefix: 'B', label: 'BOX B', x: 3.5, z: 2.75, rotation: 0 })).toHaveLength(8);
   });
 });
 

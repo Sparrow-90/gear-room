@@ -14,6 +14,8 @@ export interface FixtureTypeSpec {
   levels: number;
   slotsPerLevel: number;
   levelHeights: number[];
+  /** Local z of each level's slot row (fixture frame, + toward the front); absent = every row on the centre line. */
+  levelZ?: number[];
   mount: Mount;
   wallMounted: boolean;
 }
@@ -27,6 +29,8 @@ export const FIXTURE_TYPES: Record<FixtureType, FixtureTypeSpec> = {
   hanger: { type: 'hanger', label: 'Wieszak', width: 1.5, depth: 0.3, height: 2.0, levels: 1, slotsPerLevel: 6, levelHeights: [1.9], mount: 'hook', wallMounted: true },
   // Pegboard: a 1.2 m panel on the wall with two rows of four pegs (0.3 m pitch); the footprint is the floor strip under it.
   pegboard: { type: 'pegboard', label: 'Tablica', width: 1.2, depth: 0.2, height: 1.85, levels: 2, slotsPerLevel: 4, levelHeights: [1.32, 1.76], mount: 'peg', wallMounted: true },
+  // Floor box on wheels for stands: two rows of four 0.25 m compartments; level 1 = front (low) row, level 2 = back row.
+  stand_box: { type: 'stand_box', label: 'Box', width: 1, depth: 0.5, height: 0.8, levels: 2, slotsPerLevel: 4, levelHeights: [0.08, 0.08], levelZ: [0.12, -0.12], mount: 'stand', wallMounted: false },
 };
 
 /** Floor grid step (m). Footprint edges of a placed fixture lie on this grid. */

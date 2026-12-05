@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateLayout } from './layout';
 import { onWall } from './mounts';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 import type { Fixture } from './types';
 import { otherWall, snapToWall, wallSpot } from './wall';
 

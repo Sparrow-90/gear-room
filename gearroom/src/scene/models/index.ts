@@ -43,6 +43,8 @@ export const MODELS_BY_MOUNT = {
   shelf: MODELS,
   hook: { light_stand: LightStandModel },
   peg: { headphones: HeadphonesHangingModel, cable: CableHangingModel },
+  // Stand models (tripods in the box) come with P3d; until then they fall back to the shelf model.
+  stand: {},
 } satisfies Record<Mount, Partial<Record<Category, Model>>>;
 
 /**
@@ -59,7 +61,7 @@ export function modelFor(category: string, mount: Mount): Model {
 
 /** Whether the model drawn for this category and mount hangs down from its origin (a hook or peg model, not a fallback). */
 export function hangsDown(category: string, mount: Mount): boolean {
-  return mount !== 'shelf' && MODELS_BY_NAME[mount][category] !== undefined;
+  return mount !== 'shelf' && mount !== 'stand' && MODELS_BY_NAME[mount][category] !== undefined;
 }
 
 type Bounds = readonly [number, number, number];
@@ -69,7 +71,7 @@ type Bounds = readonly [number, number, number];
  * (`hangsDown`), else the shelf bounds; unknown categories fall back to the accessory bounds.
  */
 export function boundsFor(category: string, mount: Mount = 'shelf'): Bounds {
-  if (mount !== 'shelf' && hangsDown(category, mount)) {
+  if (mount !== 'shelf' && mount !== 'stand' && hangsDown(category, mount)) {
     const hanging = (HANGING_BOUNDS[mount] as Record<string, Bounds | undefined>)[category];
     if (hanging) return hanging;
   }

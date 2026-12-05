@@ -47,6 +47,38 @@ describe('slotPosition', () => {
   });
 });
 
+describe('slotPosition of the stand box (levelZ)', () => {
+  const box: Fixture = { id: 'F-B', type: 'stand_box', prefix: 'B', label: 'BOX B', x: 3.5, z: 2.75, rotation: 0 };
+  const at = (f: Fixture, level: number, slotIndex: number) =>
+    slotPosition(f, { id: `B-${level}-${slotIndex}`, fixtureId: f.id, label: '', level, slotIndex });
+
+  it('rząd 1 jest z przodu, rząd 2 z tyłu; x co 0,25 m; wysokość z levelHeights', () => {
+    const [x1, y1, z1] = at(box, 1, 1);
+    const [x2, , z2] = at(box, 2, 1);
+    const [x4] = at(box, 1, 4);
+    expect(y1).toBeCloseTo(FIXTURE_TYPES.stand_box.levelHeights[0]);
+    expect(z1).toBeGreaterThan(box.z);
+    expect(z2).toBeLessThan(box.z);
+    expect(z1 - box.z).toBeCloseTo(-(z2 - box.z));
+    expect(x2).toBeCloseTo(x1);
+    expect(at(box, 1, 2)[0] - x1).toBeCloseTo(0.25);
+    expect(x4 - x1).toBeCloseTo(0.75);
+  });
+
+  it('przy rotation 90 przesunięcie rzędów obraca się razem z meblem', () => {
+    const rotated: Fixture = { ...box, rotation: 90 };
+    const [xf, , zf] = at(rotated, 1, 2);
+    const [xb, , zb] = at(rotated, 2, 2);
+    // Local +z (front) maps to world +x at 90°, the slot spread along local x maps to world -z.
+    expect(xf).toBeGreaterThan(rotated.x);
+    expect(xb).toBeLessThan(rotated.x);
+    expect(xf - rotated.x).toBeCloseTo(0.12);
+    expect(xb - rotated.x).toBeCloseTo(-0.12);
+    expect(zf).toBeCloseTo(zb);
+    expect(at(rotated, 1, 1)[2] - at(rotated, 1, 4)[2]).toBeCloseTo(0.75);
+  });
+});
+
 describe('slotPosition for every fixture type', () => {
   const cabinet: Fixture = { id: 'F-B', type: 'cabinet', prefix: 'B', label: 'SZAFA B', x: 2, z: 1, rotation: 0 };
   const table: Fixture = { id: 'F-C', type: 'table', prefix: 'C', label: 'STÓŁ C', x: 0.25, z: 0.5, rotation: 0 };
@@ -141,7 +173,7 @@ describe('emptySlotSize', () => {
     for (const t of Object.values(FIXTURE_TYPES)) {
       const [w, h, d] = emptySlotSize(t.type);
       expect(w).toBeCloseTo(t.width / t.slotsPerLevel - 0.08);
-      expect(d).toBeCloseTo(t.depth - 0.1);
+      expect(d).toBeCloseTo(t.levelZ ? t.depth / 2 - 0.04 : t.depth - 0.1);
       expect(h).toBeGreaterThan(0);
       expect(h).toBeLessThanOrEqual(0.25);
     }

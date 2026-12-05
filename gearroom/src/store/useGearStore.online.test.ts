@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSeed } from '../domain/seed';
+import { createShelfSeed } from '../domain/seed';
 import type { GearState } from '../domain/types';
 import { callRpc } from '../data/rpc';
 import { loadWorkspace } from '../data/loadWorkspace';
@@ -16,7 +16,7 @@ const WS = 'ws-1';
 
 /** Server state: the seed, with GR-0001 checked out by someone else (as after a concurrent checkout). */
 function serverState(patch: (s: GearState) => GearState = (s) => s): GearState {
-  return patch(createSeed());
+  return patch(createShelfSeed());
 }
 
 function deferred<T>() {
@@ -35,7 +35,7 @@ beforeEach(() => {
   localStorage.clear();
   rpc.mockReset();
   load.mockReset();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
 });
 
 describe('useGearStore — tryb online', () => {

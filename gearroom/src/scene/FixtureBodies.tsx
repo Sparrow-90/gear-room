@@ -272,7 +272,23 @@ function PegboardBody({ c }: { c: BodyColors }) {
   );
 }
 
-const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody, pegboard: PegboardBody } satisfies Record<FixtureType, unknown>;
+/** Placeholder box body (P3d replaces it): a tray with four walls, open at the top, 0.8 m high. */
+function StandBoxBody({ c }: { c: BodyColors }) {
+  const { width: w, depth: d, height: h } = FIXTURE_TYPES.stand_box;
+  return (
+    <>
+      <Board size={[w, T, d]} position={[0, 0.06 + T / 2, 0]} color={c.main} />
+      {[-1, 1].map((side) => (
+        <Board key={side} size={[T, h, d]} position={[side * (w / 2 - T / 2), h / 2, 0]} color={c.main} />
+      ))}
+      {[-1, 1].map((side) => (
+        <Board key={side} size={[w - 2 * T, h, T]} position={[0, h / 2, side * (d / 2 - T / 2)]} color={c.back} />
+      ))}
+    </>
+  );
+}
+
+const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody, pegboard: PegboardBody, stand_box: StandBoxBody } satisfies Record<FixtureType, unknown>;
 
 /** Body of a fixture of the given type, in its local frame (origin at the floor centre of the footprint). */
 export function FixtureBody({ type, colors }: { type: FixtureType; colors: BodyColors }) {

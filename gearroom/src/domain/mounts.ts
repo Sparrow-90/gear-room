@@ -3,7 +3,7 @@ import { ROOM } from './room';
 import type { Category, Fixture, GearState, Mount } from './types';
 
 /**
- * Kinds of slot each category may sit in (P3b). A light stand hangs from a hook; headphones and cables
+ * Kinds of slot each category may sit in (P3b). A tripod stands in a stand box; a light stand hangs from a hook or stands in a box; headphones and cables
  * rest on a shelf or hang from a pegboard peg; everything else rests on a shelf.
  * Ruling (P3b): demo state and server rows created before P3b hold only shelf categories on shelf fixtures, so they
  * already satisfy this map and need no migration.
@@ -15,8 +15,8 @@ export const CATEGORY_MOUNTS: Record<Category, Mount[]> = {
   wireless: ['shelf'],
   headphones: ['shelf', 'peg'],
   light: ['shelf'],
-  light_stand: ['hook'],
-  tripod: ['shelf'],
+  light_stand: ['hook', 'stand'],
+  tripod: ['stand'],
   battery: ['shelf'],
   recorder: ['shelf'],
   cable: ['shelf', 'peg'],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 import { checkout, returnAsset } from './rules';
 import { saveLayout, validateLayout } from './layout';
 import { createAsset } from './catalog';

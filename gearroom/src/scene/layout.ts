@@ -22,9 +22,11 @@ export function slotLocalX(fixture: Pick<Fixture, 'type'>, slotIndex: number): n
  */
 export function slotPosition(fixture: Fixture, slot: Slot): [number, number, number] {
   const lx = slotLocalX(fixture, slot.slotIndex);
-  const y = FIXTURE_TYPES[fixture.type].levelHeights[slot.level - 1];
+  const { levelHeights, levelZ } = FIXTURE_TYPES[fixture.type];
+  const y = levelHeights[slot.level - 1];
+  const lz = levelZ?.[slot.level - 1] ?? 0;
   const a = degToRad(fixture.rotation);
-  return [fixture.x + lx * Math.cos(a), y, fixture.z - lx * Math.sin(a)];
+  return [fixture.x + lx * Math.cos(a) + lz * Math.sin(a), y, fixture.z - lx * Math.sin(a) + lz * Math.cos(a)];
 }
 
 /** Scene palette ("light techwear"): mirrors tokens.css where a token exists. */
@@ -51,7 +53,7 @@ export const COLORS = {
  * Highlight adds another 0.02 m on every side. The gallery (?gallery) measures and flags any model that exceeds these.
  * Every shelf model fits the tightest slot of any shelf-mount fixture type (cabinet: 0.47 m between walls, 0.42 m clear
  * height). MODEL_BOUNDS holds the shelf (lying) bounds of every category; the light stand, which only hangs, keeps its
- * hanging bounds here too. Models that hang have their bounds in HANGING_BOUNDS.
+ * hanging bounds here too. Models that hang have their bounds in HANGING_BOUNDS (stand models stand on the box floor and use MODEL_BOUNDS until P3d adds their own).
  */
 export const MODEL_BOUNDS = {
   camera: [0.31, 0.22, 0.35],
@@ -84,7 +86,7 @@ export const HANGING_BOUNDS = {
     headphones: [0.26, 0.37, 0.11],
     cable: [0.2, 0.34, 0.05],
   },
-} as const satisfies Record<Exclude<Mount, 'shelf'>, Partial<Record<Category, readonly [number, number, number]>>>;
+} as const satisfies Record<Exclude<Mount, 'shelf' | 'stand'>, Partial<Record<Category, readonly [number, number, number]>>>;
 
 /**
  * Pegboard body in its local frame (z = 0 is the peg hang line, the wall is at -depth/2 = -0.1): battens on the wall,
@@ -109,8 +111,9 @@ export function fixtureBounds(type: FixtureType): [number, number, number] {
 }
 
 const EMPTY_SLOT_SIZES = Object.fromEntries(
-  Object.values(FIXTURE_TYPES).map(({ type, width, depth, slotsPerLevel }) =>
-    [type, [width / slotsPerLevel - 0.08, 0.25, depth - 0.1] as const]),
+  Object.values(FIXTURE_TYPES).map(({ type, width, depth, slotsPerLevel, levelZ }) =>
+    // Two rows in depth (stand box): each compartment is half the depth, minus the walls.
+    [type, [width / slotsPerLevel - 0.08, 0.25, levelZ ? depth / 2 - 0.04 : depth - 0.1] as const]),
 ) as Record<FixtureType, readonly [number, number, number]>;
 
 /**
