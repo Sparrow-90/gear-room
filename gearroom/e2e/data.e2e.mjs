@@ -220,6 +220,29 @@ await scenario('6 Piotrek returns FX3 as needing attention, Mateusz sees status 
   await mateusz.getByText(/Piotrek · Zwrot · GR-0001/).first().waitFor()
 })
 
+await scenario('6b Mateusz adds headphones: listed in the Słuchawki group, still there after reload', async () => {
+  await goList(mateusz)
+  await mateusz.getByRole('button', { name: '+ DODAJ SPRZĘT' }).click()
+  const d = dialog(mateusz)
+  await d.getByLabel('Nazwa').fill('Sony MDR-7506')
+  await d.getByLabel('Rodzaj').selectOption({ label: 'Słuchawki' })
+  // First free slot offered by the form.
+  const val = await d.getByLabel('Miejsce').evaluate((sel) => {
+    const o = [...sel.querySelectorAll('option')].find((x) => x.value && !x.disabled)
+    return o ? o.value : null
+  })
+  if (!val) throw new Error('no free slot offered')
+  await d.getByLabel('Miejsce').selectOption(val)
+  await d.getByRole('button', { name: 'Dodaj sprzęt' }).click()
+  await row(mateusz, 'Sony MDR-7506').waitFor({ timeout: 10000 })
+  await mateusz.locator('tr.list-table__group').filter({ hasText: /Słuchawki, sztuk: 1/ }).waitFor({ timeout: 5000 })
+  await mateusz.reload()
+  await mateusz.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
+  await goList(mateusz)
+  await mateusz.locator('tr.list-table__group').filter({ hasText: /Słuchawki, sztuk: 1/ }).waitFor({ timeout: 10000 })
+  await row(mateusz, 'Sony MDR-7506').waitFor({ timeout: 10000 })
+})
+
 await scenario('7 account switch in one tab: Ania never sees Studio A data, even in the first frame', async () => {
   await mateusz.getByRole('button', { name: 'LISTA' }).click()
   await mateusz.getByRole('button', { name: 'Wyloguj' }).first().click()

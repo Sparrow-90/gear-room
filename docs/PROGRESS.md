@@ -179,8 +179,14 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Zmiana notatki w trakcie wypożyczenia (dodanie, edycja, usunięcie); historia trzyma starą i nową treść (`Dodanie`/`Zmiana`/`Usunięcie notatki`); zmiany na żywo.
 - E2E: nowy `e2e:notes` (7 scenariuszy); `auth`, `data`, `team`, `profile`, `realtime`, `notes` przechodzą na świeżej bazie.
 
+## P3a — słuchawki (gałąź `feat/p3-gear-furniture`, 2026-12-05) — gotowe
+- Nowa kategoria `headphones` („Słuchawki”, po „Mikroport”): własna grupa na LIŚCIE, proceduralny model 3D, wybór w formularzu.
+- Baza: migracja `20261205000015_headphones.sql` (CHECK na `assets.category`, `create_asset` / `update_asset`); pgTAP `10_headphones.test.sql`.
+- E2E: scenariusz 6b w `e2e:data` (dodanie „Sony MDR-7506”, grupa „Słuchawki” na LIŚCIE, po odświeżeniu nadal jest).
+
 ## Następny krok
-- **P3** wg roadmapy (po scaleniu P2).
+- **P3b:** wieszak ścienny + statyw oświetleniowy (wisi na wieszaku).
+- P3c (tablica perforowana) i P3d (statyw foto/wideo na 2 sloty) wg specu P3.
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

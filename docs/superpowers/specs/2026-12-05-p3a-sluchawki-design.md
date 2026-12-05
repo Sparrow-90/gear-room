@@ -1,6 +1,6 @@
 # P3a: słuchawki (krótki projekt)
 
-**Status:** zaakceptowany przez użytkownika 2026-12-05.
+**Status:** zaakceptowany przez użytkownika 2026-12-05; zaimplementowany (gotowe), następny P3b.
 **Gałąź:** `feat/p3-gear-furniture` (z `main`).
 **Kontekst:** P3 podzielone na P3a słuchawki → P3b wieszak ścienny + statyw oświetleniowy (wisi na wieszaku, nie mieści się w żadnym obecnym slocie) → P3c tablica perforowana → P3d statyw foto/wideo na 2 sloty. Kolejność zatwierdzona przez użytkownika.
 
