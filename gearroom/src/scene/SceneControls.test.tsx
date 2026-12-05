@@ -49,35 +49,35 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('SceneControls — poza trybem budowy', () => {
-  it('admin na komputerze: kamera i „Edytuj układ”, który wchodzi w tryb budowy', async () => {
+  it('admin na komputerze: kamera i „Tryb budowy”, który wchodzi w tryb budowy', async () => {
     const user = userEvent.setup();
     render(<SceneControls rig={rig} />);
-    for (const name of ['Widok domyślny', 'Przybliż', 'Oddal', 'Edytuj układ']) {
+    for (const name of ['Widok domyślny', 'Przybliż', 'Oddal', 'Tryb budowy']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: /Zapisz układ/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Edytuj układ' }));
+    await user.click(screen.getByRole('button', { name: 'Tryb budowy' }));
     expect(st().build).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tryb budowy' })).not.toBeInTheDocument();
   });
 
-  it('członek nie widzi „Edytuj układ”', () => {
+  it('członek nie widzi „Tryb budowy”', () => {
     act(() => st().setCurrentUser('u-member'));
     render(<SceneControls rig={rig} />);
     expect(screen.getByRole('button', { name: 'Widok domyślny' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tryb budowy' })).not.toBeInTheDocument();
   });
 
-  it('na telefonie nie ma „Edytuj układ”', () => {
+  it('na telefonie nie ma „Tryb budowy”', () => {
     stubPhone(true);
     render(<SceneControls rig={rig} />);
-    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tryb budowy' })).not.toBeInTheDocument();
   });
 
-  it('poza widokiem EXPLORE nie ma „Edytuj układ”', () => {
+  it('poza widokiem EXPLORE nie ma „Tryb budowy”', () => {
     act(() => useGearStore.setState({ view: 'list' }));
     render(<SceneControls rig={rig} />);
-    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tryb budowy' })).not.toBeInTheDocument();
   });
 });
 
@@ -87,7 +87,7 @@ describe('SceneControls — w trybie budowy', () => {
   it('bez zmian „Zapisz układ (0)” jest nieaktywny; po dodaniu modułu „(1)” aktywny', () => {
     render(<SceneControls rig={rig} />);
     expect(saveBtn(0)).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Edytuj układ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tryb budowy' })).not.toBeInTheDocument();
     act(() => { st().addDraftFixture('shelf'); });
     expect(saveBtn(1)).toBeEnabled();
   });
@@ -238,10 +238,10 @@ describe('SceneControls — zapis asynchroniczny (online)', () => {
 });
 
 describe('SceneControls — fokus klawiatury', () => {
-  const edit = () => screen.getByRole('button', { name: 'Edytuj układ' });
+  const edit = () => screen.getByRole('button', { name: 'Tryb budowy' });
   const cancel = () => screen.getByRole('button', { name: 'Anuluj' });
 
-  it('po „Edytuj układ” fokus jest na „Anuluj” (zapis przy (0) jest nieaktywny)', async () => {
+  it('po „Tryb budowy” fokus jest na „Anuluj” (zapis przy (0) jest nieaktywny)', async () => {
     const user = userEvent.setup();
     render(<SceneControls rig={rig} />);
     await user.click(edit());
@@ -249,7 +249,7 @@ describe('SceneControls — fokus klawiatury', () => {
     expect(cancel()).toHaveFocus();
   });
 
-  it('po udanym zapisie fokus wraca na „Edytuj układ”', async () => {
+  it('po udanym zapisie fokus wraca na „Tryb budowy”', async () => {
     const user = userEvent.setup();
     render(<SceneControls rig={rig} />);
     await user.click(edit());
@@ -259,7 +259,7 @@ describe('SceneControls — fokus klawiatury', () => {
     expect(edit()).toHaveFocus();
   });
 
-  it('po „Anuluj” bez zmian fokus wraca na „Edytuj układ”', async () => {
+  it('po „Anuluj” bez zmian fokus wraca na „Tryb budowy”', async () => {
     const user = userEvent.setup();
     render(<AppShell scene={<SceneControls rig={rig} />} />);
     await user.click(edit());
@@ -267,7 +267,7 @@ describe('SceneControls — fokus klawiatury', () => {
     expect(edit()).toHaveFocus();
   });
 
-  it('po „Anuluj” → „Odrzuć zmiany” fokus wraca na „Edytuj układ”', async () => {
+  it('po „Anuluj” → „Odrzuć zmiany” fokus wraca na „Tryb budowy”', async () => {
     const user = userEvent.setup();
     render(<AppShell scene={<SceneControls rig={rig} />} />);
     await user.click(edit());

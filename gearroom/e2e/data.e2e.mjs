@@ -175,7 +175,7 @@ await scenario('4 Ania sees only her own cabinet and 2 devices', async () => {
 await scenario('5 Mateusz adds a cabinet in build mode, then "Lampa E2E" (GR-0004)', async () => {
   await mateusz.getByRole('button', { name: 'EXPLORE' }).click()
   const camera = mateusz.getByRole('group', { name: 'Kamera' })
-  await camera.getByRole('button', { name: 'Edytuj układ' }).click()
+  await camera.getByRole('button', { name: 'Tryb budowy' }).click()
   const bar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
   await bar.getByRole('button', { name: 'Szafa', exact: true }).click()
   await camera.getByRole('button', { name: /^Zapisz układ/ }).click()

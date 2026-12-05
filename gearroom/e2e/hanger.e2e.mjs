@@ -70,7 +70,7 @@ async function scenario(name, fn) {
 }
 async function enterBuild(page) {
   await page.getByRole('button', { name: 'EXPLORE' }).click()
-  await cameraGroup(page).getByRole('button', { name: 'Edytuj układ' }).click()
+  await cameraGroup(page).getByRole('button', { name: 'Tryb budowy' }).click()
   await toolbar(page).waitFor({ timeout: 10000 })
 }
 const hangerButton = (page) => panel(page).getByRole('list', { name: 'Moduły w układzie' }).getByRole('button', { name: /Wieszak/ })
