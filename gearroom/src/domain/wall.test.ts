@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { validateLayout } from './layout';
+import { footprint, snapCenter } from './fixtureTypes';
 import { onWall } from './mounts';
 import { createShelfSeed as createSeed } from './seed';
 import type { Fixture } from './types';
-import { otherWall, snapToWall, wallSpot } from './wall';
+import { faceRoom, otherWall, snapToWall, wallSpot } from './wall';
 
 const hanger = (over: Partial<Fixture> = {}): Fixture => ({
   id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0, ...over,
@@ -161,5 +162,71 @@ describe('tablica na ścianie', () => {
     }
     expect(wallSpot(draft, 'pegboard')).toBeNull();
     expect(validateLayout(draft, createSeed())).toEqual([]);
+  });
+});
+
+describe('faceRoom', () => {
+  const at = (type: Fixture['type'], rotation: Fixture['rotation'], x: number, z: number) => {
+    const p = snapCenter(type, rotation, x, z);
+    return { type, rotation, ...p };
+  };
+  const fix = (f: ReturnType<typeof at>): Fixture => ({ id: 'F-X', prefix: 'X', label: 'X', ...f });
+  const noOutOfRoom = (f: Fixture) => {
+    const s = createSeed();
+    expect(validateLayout([fix(f)], s).filter((i) => i.code === 'OUT_OF_ROOM')).toEqual([]);
+  };
+
+  it('regał przy każdej ścianie ma tył na niej', () => {
+    const cases: [number, number, number, keyof ReturnType<typeof footprint>, number][] = [
+      [0, -2.75, 0, 'minZ', -3], [-3.75, 0, 90, 'minX', -4], [0, 2.75, 180, 'maxZ', 3], [3.75, 0, 270, 'maxX', 4],
+    ];
+    for (const [x, z, rotation, edge, wall] of cases) {
+      const p = faceRoom(at('shelf', 0, x, z));
+      expect(p.rotation).toBe(rotation);
+      const f = { type: 'shelf' as const, ...p };
+      expect(footprint(f)[edge]).toBeCloseTo(wall);
+      noOutOfRoom(fix(f));
+    }
+  });
+
+  it('regał z rotation 0 przy lewej ścianie → 90, przylega i jest w pokoju', () => {
+    const p = faceRoom(at('shelf', 0, -3, 1));
+    expect(p.rotation).toBe(90);
+    const r = footprint({ type: 'shelf', ...p });
+    expect(r.minX).toBeCloseTo(-4);
+    expect(r.minZ).toBeGreaterThanOrEqual(-3);
+    expect(r.maxZ).toBeLessThanOrEqual(3);
+    noOutOfRoom(fix({ type: 'shelf', ...p }));
+  });
+
+  it('narożnik tylna+lewa z rotation 0 → bez zmian; z 180 → wg dłuższego boku', () => {
+    const a = at('shelf', 0, -3, -2.75);
+    expect(faceRoom(a)).toEqual({ x: a.x, z: a.z, rotation: 0 });
+    const b = faceRoom(at('shelf', 180, -3, -2.75));
+    expect(b.rotation).toBe(0);
+    const c = faceRoom(at('shelf', 180, -3.75, -2));
+    expect(c.rotation).toBe(90);
+  });
+
+  it('narożnik przeciągnięty poza pokój z rotation 0 → tył na ścianie, w pokoju', () => {
+    const p = faceRoom(at('shelf', 0, -3.9, -2.9));
+    expect(p).toEqual({ x: -3, z: -2.75, rotation: 0 });
+    noOutOfRoom(fix({ type: 'shelf', ...p }));
+  });
+
+  it('środek pokoju → identycznie jak wejście', () => {
+    for (const rotation of [0, 90, 180, 270] as const) {
+      const a = at('table', rotation, 0.3, -0.4);
+      expect(faceRoom(a)).toEqual({ x: a.x, z: a.z, rotation });
+    }
+  });
+
+  it('stół 1,5 × 1 przy prawej ścianie → 270, krawędzie na siatce', () => {
+    const p = faceRoom(at('table', 0, 3.5, 0.3));
+    expect(p.rotation).toBe(270);
+    const r = footprint({ type: 'table', ...p });
+    expect(r.maxX).toBeCloseTo(4);
+    for (const e of [r.minX, r.minZ]) expect(Math.abs(e / 0.5 - Math.round(e / 0.5))).toBeLessThan(1e-9);
+    noOutOfRoom(fix({ type: 'table', ...p }));
   });
 });

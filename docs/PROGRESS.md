@@ -208,8 +208,13 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Użytkownicy demo ze starszym zapisanym stanem demo zachowują swój układ; box jest w trybie budowy, a „Reset demo” wczytuje nowy seed z boxem.
 - P3 (meble i sprzęt) zamknięte: P3a–P3d gotowe.
 
+## P4 — front do pokoju (gałąź `feat/p4-wall-snap`, 2026-12-05) — gotowe bez koloru
+- Mebel podłogowy (nie ścienny) przeciągnięty do ściany sam obraca się tyłem do niej, frontem do pokoju: tylna → 0°, lewa → 90°, przednia → 180°, prawa → 270° (`faceRoom` w `src/domain/wall.ts`, wołane z `moveDraftFixture`). Tył leży równo na ścianie, krawędzie na siatce 0,5 m, wynik w pokoju (też przy przeciągnięciu poza ścianę).
+- Narożnik: mebel już tyłem do jednej z dotykanych ścian zostaje; inaczej ściana wzdłuż dłuższego boku (remis: tylna, lewa, prawa, przednia). Mebel nie przy ścianie, wieszak/tablica, dodawanie z biblioteki i „Obróć o 90°” bez zmian (ręczny obrót zostaje do następnego przeciągnięcia).
+- Kolor mebla (notatka 7) odłożony na później.
+
 ## Następny krok
-- **P4:** tryb budowy (mebel przy ścianie sam obraca się frontem do pokoju, kolor mebla do wyboru) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`.
+- **P5:** kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P4 bez koloru zamknięte).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

@@ -10,7 +10,7 @@ import {
   type NewAsset,
 } from '../domain/catalog';
 import { comparePrefix, FIXTURE_TYPES, footprint, GRID, nextPrefix, snapCenter, snapToGrid } from '../domain/fixtureTypes';
-import { otherWall, snapToWall, wallSpot } from '../domain/wall';
+import { faceRoom, otherWall, snapToWall, wallSpot } from '../domain/wall';
 import { saveLayout, validateLayout, type LayoutIssue } from '../domain/layout';
 import { ROOM } from '../domain/room';
 import { isAdmin } from '../domain/ruleHelpers';
@@ -718,9 +718,13 @@ export const useGearStore = create<GearStore>()(
           editDraft((b) => ({ draft: [...b.draft, fixture], selectedId: fixture.id }));
           return true;
         },
-        // A wall-mounted fixture snaps to the nearer wall (rotation follows the wall); floor fixtures snap to the grid.
+        // A wall-mounted fixture snaps to the nearer wall (rotation follows the wall); floor fixtures snap to the grid
+        // and, dropped against a wall, turn their front to the room.
         moveDraftFixture: (id, x, z) =>
-          mapFixture(id, (f) => ({ ...f, ...(FIXTURE_TYPES[f.type].wallMounted ? snapToWall(f.type, x, z) : snapCenter(f.type, f.rotation, x, z)) })),
+          mapFixture(id, (f) => ({
+            ...f,
+            ...(FIXTURE_TYPES[f.type].wallMounted ? snapToWall(f.type, x, z) : faceRoom({ ...f, ...snapCenter(f.type, f.rotation, x, z) })),
+          })),
         // A wall-mounted fixture moves to the other wall next to the shared corner, even onto another fixture (as a floor fixture
         // rotates regardless; validateLayout reports the OVERLAP).
         rotateDraftFixture: (id) =>
