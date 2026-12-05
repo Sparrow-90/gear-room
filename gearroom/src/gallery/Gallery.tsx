@@ -4,17 +4,17 @@ import type { Group } from 'three';
 import { Box3, Mesh, Vector3 } from 'three';
 import { categoryLabel } from '../domain/categories';
 import type { Category, Mount } from '../domain/types';
-import { COLORS } from '../scene/layout';
-import { boundsFor, MODELS, MODELS_BY_MOUNT, MODELS_BY_NAME } from '../scene/models';
+import { COLORS, PEGBOARD } from '../scene/layout';
+import { boundsFor, hangsDown, MODELS, MODELS_BY_MOUNT, MODELS_BY_NAME } from '../scene/models';
 import { OutlineContext } from '../scene/models/outlineContext';
 import './Gallery.css';
 
-/** Every (category, mount) pair that has its own model: shelf models first, then hanging (hook) ones. */
+/** Every (category, mount) pair that has its own model: shelf models first, then hanging ones (hook, peg). */
 const ENTRIES = (Object.keys(MODELS_BY_MOUNT) as Mount[]).flatMap((mount) =>
   (Object.keys(MODELS_BY_MOUNT[mount]) as Category[]).map((category) => ({ category, mount })));
 
-/** A hanging model may rise this much above its origin (the spigot), inside the Highlight margin. */
-const HOOK_RISE = 0.02;
+/** A hanging model may rise this much above its origin (spigot, headband), inside the Highlight margin. */
+const HANG_RISE = 0.02;
 
 /** Tolerance (m) before a measured axis counts as exceeding MODEL_BOUNDS. */
 const TOLERANCE = 0.01;
@@ -40,7 +40,7 @@ function triangles(root: Group): number {
   return Math.round(n);
 }
 
-function Measured({ children, hanging, onMeasure }: { children: ReactNode; hanging: boolean; onMeasure: (tris: number, size: Size, rise: number) => void }) {
+function Measured({ children, hanging, onMeasure }: { children: ReactNode; hanging: boolean; onMeasure: (tris: number, size: Size, rise: number, minZ: number) => void }) {
   const ref = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const camera = useThree((s) => s.camera);
@@ -52,7 +52,7 @@ function Measured({ children, hanging, onMeasure }: { children: ReactNode; hangi
       // origin at the bottom) or the drop below the origin (hanging models, origin at the top).
       const sym = (min: number, max: number) => 2 * Math.max(Math.abs(min), Math.abs(max));
       const h = hanging ? -box.min.y : box.max.y;
-      onMeasure(triangles(ref.current), [sym(box.min.x, box.max.x), h, sym(box.min.z, box.max.z)], hanging ? box.max.y : 0);
+      onMeasure(triangles(ref.current), [sym(box.min.x, box.max.x), h, sym(box.min.z, box.max.z)], hanging ? box.max.y : 0, box.min.z);
       // Frame the model's real extent.
       camera.lookAt(box.getCenter(new Vector3()));
       camera.updateProjectionMatrix();
@@ -70,21 +70,36 @@ function Cell({ category, mount, view, edges }: { category: Category; mount: Mou
   const [size, setSize] = useState<Size | null>(null);
   const [rise, setRise] = useState(0);
   const Model = MODELS_BY_NAME[mount][category] ?? MODELS.accessory;
-  const hanging = mount === 'hook';
-  const bounds = boundsFor(category);
-  const onMeasure = useCallback((n: number, s: Size, r: number) => { setTris(n); setSize(s); setRise(r); }, []);
-  const over = size !== null && (size.some((v, i) => v > bounds[i] + TOLERANCE) || rise > HOOK_RISE + 0.001);
-  const testId = hanging ? `measured-${category}-hook` : `measured-${category}`;
+  const hanging = hangsDown(category, mount);
+  const bounds = boundsFor(category, mount);
+  const [minZ, setMinZ] = useState(0);
+  const onMeasure = useCallback((n: number, s: Size, r: number, z: number) => { setTris(n); setSize(s); setRise(r); setMinZ(z); }, []);
+  // A peg model must keep its back in front of the board face.
+  const back = mount === 'peg' && minZ < PEGBOARD.boardFront + 0.005;
+  const over = size !== null && (size.some((v, i) => v > bounds[i] + TOLERANCE) || rise > HANG_RISE + 0.001 || back);
+  const testId = mount === 'shelf' ? `measured-${category}` : `measured-${category}-${mount}`;
   return (
     <figure className="gallery-cell">
       <div className="gallery-canvas">
         <Canvas orthographic flat shadows frameloop="demand" dpr={2}
-          camera={{ position: VIEWS[view] ?? VIEWS.iso, zoom: hanging ? 190 : 400, near: 0.1, far: 100 }}
+          camera={{ position: VIEWS[view] ?? VIEWS.iso, zoom: mount === 'hook' ? 190 : mount === 'peg' ? 380 : 400, near: 0.1, far: 100 }}
           onCreated={({ camera }) => camera.lookAt(0, 0.1, 0)}>
           <color attach="background" args={[COLORS.bg]} />
           <ambientLight intensity={1.6} />
           <directionalLight position={[4, 9, 6]} intensity={1.8} />
-          {hanging ? (
+          {mount === 'peg' ? (
+            // A piece of board behind the peg (its front face at PEGBOARD.boardFront) and a peg out to the hang point.
+            <>
+              <mesh position={[0, -0.18, PEGBOARD.boardFront - PEGBOARD.thickness / 2]}>
+                <boxGeometry args={[0.3, 0.46, PEGBOARD.thickness]} />
+                <meshStandardMaterial color={COLORS.shelf} />
+              </mesh>
+              <mesh position={[0, -PEGBOARD.pegR, (PEGBOARD.boardFront + PEGBOARD.pegTipZ) / 2]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[PEGBOARD.pegR, PEGBOARD.pegR, PEGBOARD.pegTipZ - PEGBOARD.boardFront, 10]} />
+                <meshStandardMaterial color={COLORS.gearSoft} />
+              </mesh>
+            </>
+          ) : hanging ? (
             // A short piece of hanger bar at the origin and the floor below the model's drop.
             <>
               <mesh position={[0, -0.004, -0.005]}>
@@ -112,7 +127,7 @@ function Cell({ category, mount, view, edges }: { category: Category; mount: Mou
         <span data-testid={testId} data-over={over} data-size={size ? size.map((v) => v.toFixed(4)).join(',') : ''} className={over ? 'gallery-over' : undefined}>
           {size ? `${size.map(fmt).join(' × ')} m` : '…'}
         </span>
-        <span>granice {bounds.join(' × ')}{hanging ? ` · wisi, nad osią ${fmt(rise)}` : ''}</span>
+        <span>granice {bounds.join(' × ')}{hanging ? ` · wisi, nad osią ${fmt(rise)}` : ''}{mount === 'peg' ? ` · tył z ${fmt(minZ)} (płyta ${fmt(PEGBOARD.boardFront)})` : ''}</span>
       </figcaption>
     </figure>
   );
@@ -131,7 +146,7 @@ export function Gallery() {
       <div className="gallery-grid">
         {rows.map(({ category, mount }) => (
           <section key={`${mount}:${category}`} className="gallery-row">
-            <h2>{categoryLabel(category)}{mount === 'hook' ? ' · wiszący' : ''}</h2>
+            <h2>{categoryLabel(category)}{mount !== 'shelf' ? ' · wiszący' : ''}</h2>
             <Cell category={category} mount={mount} view={view} edges={edges} />
           </section>
         ))}

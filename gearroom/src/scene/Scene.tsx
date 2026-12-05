@@ -48,7 +48,7 @@ function GearTip({ assetId, height, instant }: { assetId: string; height: number
 }
 
 /**
- * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook slot)
+ * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook or peg slot)
  * extends down from the slot point, so its outline sits below it and the tooltip / attention marker at its top.
  */
 function GearModel({ assetId, category, mount, selected, attention, pointer, onSelect }: {
@@ -68,7 +68,7 @@ function GearModel({ assetId, category, mount, selected, attention, pointer, onS
   const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
   useCursor(hovered);
   const Model = MODELS_BY_NAME[mount][category] ?? MODELS_BY_NAME.shelf[category] ?? MODELS.accessory;
-  const size = boundsFor(category);
+  const size = boundsFor(category, mount);
   const hanging = hangsDown(category, mount);
   const top = hanging ? 0 : size[1];
 
@@ -134,9 +134,9 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
 
   const checkedOut = asset?.status === 'CHECKED_OUT';
   const loan = checkedOut ? selectAssetView(data, asset.id)?.loan : undefined;
-  const size = checkedOut ? boundsFor(asset.category) : emptySlotSize(fixture.type);
-  // A hook slot's ghost hangs from the slot point (an empty hook too), so the marker box starts h below it.
-  const hanging = checkedOut ? hangsDown(asset.category, mount) : mount === 'hook';
+  const size = checkedOut ? boundsFor(asset.category, mount) : emptySlotSize(fixture.type);
+  // A hook or peg slot's ghost hangs from the slot point (an empty one too), so the marker box starts h below it.
+  const hanging = checkedOut ? hangsDown(asset.category, mount) : mount !== 'shelf';
   return (
     <SlotMarker
       position={hanging ? [position[0], position[1] - size[1], position[2]] : position}

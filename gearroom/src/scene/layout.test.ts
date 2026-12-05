@@ -3,7 +3,7 @@ import { CATEGORIES } from '../domain/categories';
 import { FIXTURE_TYPES, slotsFor } from '../domain/fixtureTypes';
 import { createSeed } from '../domain/seed';
 import type { Fixture } from '../domain/types';
-import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
+import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, HANGING_BOUNDS, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
 
 const seed = createSeed();
 const fixture = seed.fixtures[0];
@@ -155,5 +155,41 @@ describe('fixtureBounds', () => {
     expect(fixtureBounds('cabinet')).toEqual([1, 2, 0.5]);
     expect(fixtureBounds('table')).toEqual([1.5, 0.75, 1]);
     expect(fixtureBounds('case')).toEqual([1, 0.85, 0.5]);
+  });
+});
+
+describe('MODEL_BOUNDS.accessory and .cable (shelf models)', () => {
+  it('fit the cabinet slot (0.47 m wide and deep at most, 0.42 m tall at most)', () => {
+    for (const category of ['accessory', 'cable'] as const) {
+      const [w, h, d] = MODEL_BOUNDS[category];
+      expect(w, `${category} width`).toBeLessThanOrEqual(0.47);
+      expect(d, `${category} depth`).toBeLessThanOrEqual(0.47);
+      expect(h, `${category} height`).toBeLessThanOrEqual(0.42);
+    }
+  });
+});
+
+describe('pegboard slots', () => {
+  const board: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'TABLICA P', x: 0.6, z: -2.9, rotation: 0 };
+  const slots = slotsFor(board);
+  const at = (id: string) => slotPosition(board, slots.find((s) => s.id === id)!);
+
+  it('puts the bottom row (level 1) and the top row (level 2) at the level heights', () => {
+    for (let i = 1; i <= 4; i++) {
+      expect(at(`P-1-${i}`)[1]).toBeCloseTo(FIXTURE_TYPES.pegboard.levelHeights[0]);
+      expect(at(`P-2-${i}`)[1]).toBeCloseTo(FIXTURE_TYPES.pegboard.levelHeights[1]);
+    }
+  });
+  it('spaces the pegs 0.3 m apart, centred on the board', () => {
+    expect(at('P-1-1')[0]).toBeCloseTo(0.6 - 0.45);
+    for (let i = 1; i < 4; i++) expect(at(`P-2-${i + 1}`)[0] - at(`P-2-${i}`)[0]).toBeCloseTo(0.3);
+    expect(at('P-1-4')[2]).toBeCloseTo(-2.9);
+  });
+  it('the top row hangs clear of the bottom row pegs, the bottom row stays above 0.9 m', () => {
+    const [low, high] = FIXTURE_TYPES.pegboard.levelHeights;
+    for (const [, h] of Object.values(HANGING_BOUNDS.peg)) {
+      expect(high - h).toBeGreaterThan(low + 0.03);
+      expect(low - h).toBeGreaterThanOrEqual(0.9);
+    }
   });
 });

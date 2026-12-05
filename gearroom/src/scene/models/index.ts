@@ -3,7 +3,8 @@ import type { Category, Mount } from '../../domain/types';
 import { AccessoryModel } from './AccessoryModel';
 import { BatteryModel } from './BatteryModel';
 import { CameraModel } from './CameraModel';
-import { HeadphonesModel } from './HeadphonesModel';
+import { CableHangingModel, CableModel } from './CableModel';
+import { HeadphonesHangingModel, HeadphonesModel } from './HeadphonesModel';
 import { LensModel } from './LensModel';
 import { LightModel } from './LightModel';
 import { LightStandModel } from './LightStandModel';
@@ -11,7 +12,7 @@ import { MicModel } from './MicModel';
 import { RecorderModel } from './RecorderModel';
 import { TripodModel } from './TripodModel';
 import { WirelessModel } from './WirelessModel';
-import { MODEL_BOUNDS } from '../layout';
+import { HANGING_BOUNDS, MODEL_BOUNDS } from '../layout';
 
 type Model = () => ReactNode;
 
@@ -29,18 +30,19 @@ export const MODELS = {
   tripod: TripodModel,
   battery: BatteryModel,
   recorder: RecorderModel,
-  cable: AccessoryModel, // placeholder until Task 2
+  cable: CableModel,
   accessory: AccessoryModel,
 } satisfies Partial<Record<Category, Model>>;
 
 /**
- * Models per kind of slot. Hook models hang: origin at the suspension point, the model extends down (see MODEL_BOUNDS).
- * A category with no model for a mount falls back to its shelf model, then to the accessory model (`modelFor`).
+ * Models per kind of slot. Hook (hanger) and peg (pegboard) models hang: origin at the suspension point, the model
+ * extends down (see HANGING_BOUNDS). A category with no model for a mount falls back to its shelf model, then to the
+ * accessory model (`modelFor`).
  */
 export const MODELS_BY_MOUNT = {
   shelf: MODELS,
   hook: { light_stand: LightStandModel },
-  peg: {},
+  peg: { headphones: HeadphonesHangingModel, cable: CableHangingModel },
 } satisfies Record<Mount, Partial<Record<Category, Model>>>;
 
 /**
@@ -55,12 +57,21 @@ export function modelFor(category: string, mount: Mount): Model {
   return MODELS_BY_NAME[mount][category] ?? MODELS_BY_NAME.shelf[category] ?? MODELS.accessory;
 }
 
-/** Whether the model drawn for this category and mount hangs down from its origin (a hook model, not a fallback). */
+/** Whether the model drawn for this category and mount hangs down from its origin (a hook or peg model, not a fallback). */
 export function hangsDown(category: string, mount: Mount): boolean {
-  return mount === 'hook' && MODELS_BY_NAME.hook[category] !== undefined;
+  return mount !== 'shelf' && MODELS_BY_NAME[mount][category] !== undefined;
 }
 
-/** Bounds for a category string; unknown ones fall back to the accessory bounds. */
-export function boundsFor(category: string): readonly [number, number, number] {
-  return (MODEL_BOUNDS as Record<string, readonly [number, number, number] | undefined>)[category] ?? MODEL_BOUNDS.accessory;
+type Bounds = readonly [number, number, number];
+
+/**
+ * Bounds of the model drawn for a category on a slot of the given mount: the hanging bounds when that model hangs
+ * (`hangsDown`), else the shelf bounds; unknown categories fall back to the accessory bounds.
+ */
+export function boundsFor(category: string, mount: Mount = 'shelf'): Bounds {
+  if (mount !== 'shelf' && hangsDown(category, mount)) {
+    const hanging = (HANGING_BOUNDS[mount] as Record<string, Bounds | undefined>)[category];
+    if (hanging) return hanging;
+  }
+  return (MODEL_BOUNDS as Record<string, Bounds | undefined>)[category] ?? MODEL_BOUNDS.accessory;
 }

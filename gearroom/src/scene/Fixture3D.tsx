@@ -5,7 +5,8 @@ import { Color } from 'three';
 import { configureTextBuilder } from 'troika-three-text';
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff';
 import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff';
-import type { Fixture } from '../domain/types';
+import { FIXTURE_TYPES } from '../domain/fixtureTypes';
+import type { Fixture, FixtureType } from '../domain/types';
 import { FixtureBody } from './FixtureBodies';
 import { Highlight } from './Highlight';
 import { LABEL_CHARACTERS } from './labelCharacters';
@@ -20,10 +21,10 @@ type GroupProps = ThreeElements['group'];
 export type FixtureHandlers = Pick<GroupProps, 'onClick' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'>;
 
 /**
- * Extra lift of the hanger's label: it stands on the front edge of the footprint while the bar lies further back, so in
- * the isometric view the bar would otherwise run across the text.
+ * Extra lift of a wall-mounted fixture's label: it stands on the front edge of the footprint while the bar (hanger) or
+ * board (pegboard) lies further back, so in the isometric view the fixture would otherwise run across the text.
  */
-const HANGER_LABEL_LIFT = 0.12;
+const WALL_LABEL_LIFT: Partial<Record<FixtureType, number>> = { hanger: 0.12, pegboard: 0.16 };
 
 /** Share of the tint mixed into each base colour: strong enough to read as red, light enough to keep the two-tone shading. */
 const TINT_MIX = 0.6;
@@ -64,7 +65,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
         <Text
           font={monoLatin}
           characters={LABEL_CHARACTERS}
-          position={[-w / 2, h + 0.06 + (fixture.type === 'hanger' ? HANGER_LABEL_LIFT : 0), d / 2]}
+          position={[-w / 2, h + 0.06 + (FIXTURE_TYPES[fixture.type].wallMounted ? WALL_LABEL_LIFT[fixture.type] ?? 0 : 0), d / 2]}
           anchorX="left"
           anchorY="bottom"
           fontSize={0.13}

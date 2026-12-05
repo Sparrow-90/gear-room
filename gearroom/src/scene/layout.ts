@@ -1,5 +1,5 @@
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
-import type { Category, Fixture, FixtureType, Slot } from '../domain/types';
+import type { Category, Fixture, FixtureType, Mount, Slot } from '../domain/types';
 
 export { ROOM } from '../domain/room';
 
@@ -50,12 +50,8 @@ export const COLORS = {
  * the SYMMETRIC extent 2·max(|min|, |max|) of the model on x and z (not max − min), h is the top. Rounded up to 0.01 m;
  * Highlight adds another 0.02 m on every side. The gallery (?gallery) measures and flags any model that exceeds these.
  * Every shelf model fits the tightest slot of any shelf-mount fixture type (cabinet: 0.47 m between walls, 0.42 m clear
- * height).
- *
- * Hanging models (mount `hook`, e.g. the light stand): the origin is the suspension point (the top of the hanger bar),
- * the model extends DOWN, and h is its drop below the origin. A spigot may rise at most 0.02 m above the origin (inside
- * the Highlight margin). The outline, tooltip and checked-out ghost are placed from the origin down (`hangsDown`).
- * w fits the hanger's hook pitch (0.25 m) and d its depth (0.3 m).
+ * height). MODEL_BOUNDS holds the shelf (lying) bounds of every category; the light stand, which only hangs, keeps its
+ * hanging bounds here too. Models that hang have their bounds in HANGING_BOUNDS.
  */
 export const MODEL_BOUNDS = {
   camera: [0.31, 0.22, 0.35],
@@ -68,10 +64,43 @@ export const MODEL_BOUNDS = {
   tripod: [0.43, 0.1, 0.13],
   battery: [0.27, 0.21, 0.08],
   recorder: [0.16, 0.05, 0.27],
-  // Placeholder until Task 2: same as accessories.
-  cable: [0.37, 0.07, 0.2],
-  accessory: [0.37, 0.07, 0.2],
+  cable: [0.24, 0.03, 0.22],
+  accessory: [0.31, 0.07, 0.21],
 } as const satisfies Record<Category, readonly [number, number, number]>;
+
+/**
+ * Bounds [w, h, d] of the hanging models, per mount (`hook`: hanger, `peg`: pegboard). The origin is the suspension
+ * point (hook: the top of the hanger bar; peg: the top of the peg), the model extends DOWN and h is its drop below the
+ * origin. A spigot, headband or cable may rise at most 0.02 m above the origin (inside the Highlight margin). The
+ * outline, tooltip and checked-out ghost are placed from the origin down (`hangsDown`, `boundsFor(category, mount)`).
+ * - hook: w fits the hanger's hook pitch (0.25 m) and d its depth (0.3 m).
+ * - peg: w ≤ 0.28 (peg pitch 0.3 m), d ≤ 0.2 (the strip under the board) and the drop ≤ 0.38, so the top row (0.44 m
+ *   higher) stays clear of the bottom row's pegs and gear. The board front lies PEGBOARD.boardFront behind the origin;
+ *   every peg model keeps its back in front of it.
+ */
+export const HANGING_BOUNDS = {
+  hook: { light_stand: MODEL_BOUNDS.light_stand },
+  peg: {
+    headphones: [0.26, 0.37, 0.11],
+    cable: [0.2, 0.34, 0.05],
+  },
+} as const satisfies Record<Exclude<Mount, 'shelf'>, Partial<Record<Category, readonly [number, number, number]>>>;
+
+/**
+ * Pegboard body in its local frame (z = 0 is the peg hang line, the wall is at -depth/2 = -0.1): battens on the wall,
+ * the board in front of them, pegs reaching out to just past z = 0. Board spans y `bottom`…`top`.
+ */
+export const PEGBOARD = {
+  batten: 0.02,
+  thickness: 0.012,
+  /** z of the board's front face. */
+  boardFront: -FIXTURE_TYPES.pegboard.depth / 2 + 0.02 + 0.012,
+  bottom: 1.03,
+  top: FIXTURE_TYPES.pegboard.height,
+  /** Peg rod radius and how far in front of the hang line its upturned tip stands. */
+  pegR: 0.0045,
+  pegTipZ: 0.03,
+};
 
 /** Overall bounding box [w, h, d] of a fixture body (a case's lid opens upright, as tall as the case is deep). */
 export function fixtureBounds(type: FixtureType): [number, number, number] {
