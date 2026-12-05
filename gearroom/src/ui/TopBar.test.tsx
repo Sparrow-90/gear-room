@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
+import { LIVE_LABEL } from './liveLabels';
 import { TopBar } from './TopBar';
 
 const stubMatchMedia = (matches: boolean) =>
@@ -19,43 +20,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const BUILD = { name: 'TRYB BUDOWY' };
-const MOBILE_NOTE = 'Tryb budowy jest dostępny na komputerze';
-
 describe('TopBar — tryb budowy', () => {
-  it('członek nie widzi przycisku', () => {
-    stubMatchMedia(false);
-    render(<TopBar />);
-    expect(screen.queryByRole('button', BUILD)).not.toBeInTheDocument();
-    expect(screen.queryByText(MOBILE_NOTE)).not.toBeInTheDocument();
-  });
-
-  it('admin na komputerze w EXPLORE wchodzi w tryb budowy', async () => {
-    stubMatchMedia(false);
+  it('has no build-mode button', () => {
     act(() => useGearStore.getState().setCurrentUser('u-admin'));
-    const user = userEvent.setup();
     render(<TopBar />);
-    await user.click(screen.getByRole('button', BUILD));
-    expect(useGearStore.getState().build).not.toBeNull();
-    expect(screen.queryByRole('button', BUILD)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'TRYB BUDOWY' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tryb budowy jest dostępny/)).not.toBeInTheDocument();
   });
 
-  it('poza EXPLORE przycisku nie ma', () => {
-    stubMatchMedia(false);
-    act(() => {
-      useGearStore.getState().setCurrentUser('u-admin');
-      useGearStore.getState().setView('list');
-    });
-    render(<TopBar />);
-    expect(screen.queryByRole('button', BUILD)).not.toBeInTheDocument();
-  });
-
-  it('admin na telefonie widzi komunikat zamiast przycisku', () => {
+  it('has no build-mode note on a phone either', () => {
     stubMatchMedia(true);
     act(() => useGearStore.getState().setCurrentUser('u-admin'));
     render(<TopBar />);
-    expect(screen.queryByRole('button', BUILD)).not.toBeInTheDocument();
-    expect(screen.getByText(MOBILE_NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(/Tryb budowy jest dostępny/)).not.toBeInTheDocument();
   });
 });
 
@@ -133,6 +110,38 @@ describe('TopBar — tryb z kontem', () => {
   });
 });
 
+describe('TopBar — w trakcie zapisu układu', () => {
+  beforeEach(() => {
+    stubMatchMedia(false);
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+      useGearStore.getState().addDraftFixture('case');
+    });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: true } }));
+  });
+  afterEach(() => useAuthStore.getState().reset());
+
+  it('zakładki poza EXPLORE są nieaktywne, a po zapisie znów aktywne', () => {
+    render(<TopBar />);
+    for (const name of ['LISTA', 'AKTYWNOŚĆ']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'EXPLORE' })).toBeEnabled();
+    act(() => useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: false } })));
+    expect(screen.getByRole('button', { name: 'LISTA' })).toBeEnabled();
+  });
+
+  it('Wyloguj jest nieaktywny', () => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeDisabled();
+  });
+});
+
 describe('TopBar — zakładka ZESPÓŁ', () => {
   const TEAM = { name: 'ZESPÓŁ' };
 
@@ -155,7 +164,6 @@ describe('TopBar — zakładka ZESPÓŁ', () => {
 });
 
 describe('TopBar — stan połączenia', () => {
-  const LABELS = { live: 'Na żywo', connecting: 'Łączenie…', offline: 'Offline' } as const;
   const goOnline = (live: 'live' | 'connecting' | 'offline') => {
     useAuthStore.setState({
       phase: 'member',
@@ -167,42 +175,78 @@ describe('TopBar — stan połączenia', () => {
   };
   afterEach(() => useAuthStore.getState().reset());
 
-  it.each(Object.entries(LABELS))('komputer: %s → kropka z podpisem „%s” obok imienia', (live, label) => {
-    stubMatchMedia(false);
-    goOnline(live as keyof typeof LABELS);
-    const { container } = render(<TopBar />);
-    const indicator = container.querySelector('.topbar__live');
-    expect(indicator).toHaveTextContent(label);
-    expect(indicator).toHaveAttribute('data-live', live);
-    expect(indicator?.querySelector('.topbar__live-dot')).toHaveAttribute('aria-hidden', 'true');
-    // Right next to the account button.
-    expect(container.querySelector('.topbar__account')?.nextElementSibling).toBe(indicator);
-    for (const other of Object.values(LABELS).filter((l) => l !== label)) expect(screen.queryByText(other)).not.toBeInTheDocument();
+  it('exports the labels', () => {
+    expect(LIVE_LABEL).toEqual({ live: 'Na żywo', connecting: 'Łączenie…', offline: 'Brak połączenia' });
   });
 
-  it.each(Object.entries(LABELS))('telefon: %s → sama kropka z aria-label „%s”', (live, label) => {
-    stubMatchMedia(true);
-    goOnline(live as keyof typeof LABELS);
+  it('shows a 32 px avatar with a status dot labelled "Na żywo" and no live text', () => {
+    goOnline('live');
     const { container } = render(<TopBar />);
+    const dot = screen.getByRole('img', { name: 'Na żywo' });
+    expect(dot).toHaveAttribute('data-live', 'live');
+    expect(screen.queryByText('Na żywo')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Profil' }).querySelector('.avatar')).toHaveClass('avatar--32');
+    // The dot is a sibling of the profile button inside the user group.
+    expect(dot.parentElement).toBe(container.querySelector('.topbar__user-group'));
+  });
+
+  it.each(Object.entries(LIVE_LABEL))('%s -> dot with label "%s"', (live, label) => {
+    goOnline(live as keyof typeof LIVE_LABEL);
+    render(<TopBar />);
     expect(screen.getByRole('img', { name: label })).toHaveAttribute('data-live', live);
-    expect(container.querySelector('.topbar__live')).toHaveTextContent('');
+    expect(screen.queryByText(label)).toBeNull();
   });
 
-  it('zmiana statusu w store odświeża wskaźnik', () => {
-    stubMatchMedia(false);
+  // The dot ignores the pointer (it overlaps the avatar), so the hint sits on the element actually hovered.
+  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Profil button carries the hint "Profil · %s"', (live, label) => {
+    goOnline(live as keyof typeof LIVE_LABEL);
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Profil · ${label}`);
+    expect(screen.getByRole('img', { name: label })).not.toHaveAttribute('title');
+  });
+
+  it('demo: the Profil hint has no status', () => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Profil');
+  });
+
+  it('marks the offline dot with a distinct shape', () => {
+    goOnline('offline');
+    render(<TopBar />);
+    expect(screen.getByRole('img', { name: 'Brak połączenia' })).toHaveAttribute('data-live', 'offline');
+  });
+
+  it('keeps the dot outside the profile button, so it stays exposed when that button is disabled', () => {
+    goOnline('live');
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
+  });
+
+  it('keeps WYLOGUJ right after the user group', () => {
+    goOnline('live');
+    const { container } = render(<TopBar />);
+    const group = container.querySelector('.topbar__user-group');
+    expect(group?.nextElementSibling).toBe(screen.getByRole('button', { name: 'Wyloguj' }));
+  });
+
+  it('updates the dot when the store status changes', () => {
     goOnline('connecting');
     render(<TopBar />);
-    expect(screen.getByText('Łączenie…')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Łączenie…' })).toBeInTheDocument();
     act(() => useGearStore.setState({ live: 'live' }));
-    expect(screen.getByText('Na żywo')).toBeInTheDocument();
-    expect(screen.queryByText('Łączenie…')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Na żywo' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Łączenie…' })).toBeNull();
   });
 
-  it('w demo nie ma wskaźnika', () => {
-    stubMatchMedia(false);
-    const { container } = render(<TopBar />);
+  it('has no dot in demo', () => {
+    render(<TopBar />);
     expect(useGearStore.getState().live).toBe('off');
-    expect(container.querySelector('.topbar__live')).toBeNull();
-    for (const label of Object.values(LABELS)) expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });

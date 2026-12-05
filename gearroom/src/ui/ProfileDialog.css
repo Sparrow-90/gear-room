@@ -1,11 +1,20 @@
-/* Shell and fields come from ActionDialog.css (action-dialog); only the picker is specific. */
+/* Shell and fields come from ActionDialog.css (action-dialog); only the header, picker and footer are specific. */
+.profile-dialog { width: 480px; }
+.profile-dialog__head { justify-content: flex-start; align-items: center; }
+.profile-dialog__head .action-dialog__title { font-size: 20px; }
+.profile-dialog__hint { display: block; margin-top: 4px; color: var(--muted); }
+.profile-dialog__foot { display: flex; align-items: stretch; gap: 8px; }
+.profile-dialog__dirty { flex: 1; align-self: center; min-width: 0; color: var(--muted); font-weight: 700; }
+.profile-dialog__foot .btn { min-height: 40px; transition: transform 120ms ease-out; }
+.profile-dialog__foot .btn:active:not(:disabled) { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .profile-dialog__foot .btn { transition: none; } .profile-dialog__foot .btn:active:not(:disabled) { transform: none; } }
 .profile-dialog__input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
 .profile-dialog__input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .profile-dialog__picker { border: 0; margin: 0; padding: 0; min-width: 0; }
 .profile-dialog__picker legend { padding: 0 0 6px; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
-.profile-dialog__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.profile-dialog__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .profile-dialog__tile {
-  display: grid; justify-items: center; gap: 4px; padding: 6px; font: inherit; font-size: 11px; text-align: center;
+  display: grid; justify-items: center; gap: 6px; padding: 10px 6px; font: inherit; font-size: 11px; text-align: center;
   color: var(--ink); background: var(--bg); border: var(--line); cursor: pointer; min-width: 0; overflow-wrap: anywhere;
 }
 .profile-dialog__tile[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: -1px; }

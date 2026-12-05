@@ -15,6 +15,10 @@ import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
 import { actorName } from '../ui/actorName';
 import { LabelsReady } from './labelsReady';
+import { createHoverDelay, gearTooltip } from './tooltipModel';
+import { GearTooltip } from './GearTooltip';
+import { useHoverTip } from './useHoverTip';
+import { useMediaQuery } from '../ui/useMediaQuery';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -22,28 +26,59 @@ const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<
   select(sel);
 };
 
-function GearModel({ category, selected, attention, onSelect }: {
+/** One delay for every gear model, so moving from one item to its neighbour shows the next tooltip at once. */
+const hoverDelay = createHoverDelay();
+const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
+
+/**
+ * The hover tooltip, mounted only while it is shown: only then does it read the store (a gear model itself does not
+ * re-render on every data change).
+ */
+function GearTip({ assetId, height, instant }: { assetId: string; height: number; instant: boolean }) {
+  const data = useGearStore((s) => s.data);
+  const content = gearTooltip(data, assetId);
+  if (!content) return null;
+  return (
+    // Below the scene controls (z-index 30), so the tooltip never covers them.
+    <Html position={[0, height, 0]} pointerEvents="none" zIndexRange={[25, 0]}>
+      <GearTooltip content={content} instant={instant} />
+    </Html>
+  );
+}
+
+/** Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. */
+function GearModel({ assetId, category, selected, attention, pointer, onSelect }: {
+  assetId: string;
   category: Category;
   selected: boolean;
   attention: boolean;
+  /** A fine pointer that can hover (desktop); queried once for the whole scene. */
+  pointer: boolean;
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const labelsReady = useContext(LabelsReady);
+  const invalidate = useThree((s) => s.invalidate);
+  const canTip = pointer && labelsReady;
+  const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
   useCursor(hovered);
   const Model = MODELS[category];
   const size = MODEL_BOUNDS[category];
+
+  // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
+  useEffect(() => invalidate(), [invalidate, tip]);
 
   return (
     <group>
       <group
         onClick={onSelect}
-        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
-        onPointerOut={() => setHovered(false)}
+        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); hoverIn(); }}
+        onPointerOut={() => { setHovered(false); hoverOut(); }}
       >
         <Model />
       </group>
       {selected && <Highlight size={size} />}
+      {tip && canTip && <GearTip assetId={assetId} height={size[1]} instant={tip.instant} />}
       {attention && (
         <group position={[0, size[1] + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
@@ -61,7 +96,7 @@ function GearModel({ category, selected, attention, onSelect }: {
   );
 }
 
-function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
+function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot; pointer: boolean }) {
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
@@ -77,9 +112,11 @@ function SlotContent({ fixture, slot }: { fixture: Fixture; slot: Slot }) {
     return (
       <group position={position} rotation={[0, rotationY, 0]}>
         <GearModel
+          assetId={asset.id}
           category={asset.category}
           selected={assetSelected}
           attention={asset.status === 'NEEDS_ATTENTION'}
+          pointer={pointer}
           onSelect={pick(select, { kind: 'asset', id: asset.id })}
         />
       </group>
@@ -155,6 +192,7 @@ function SavedWorld() {
   const slots = useGearStore((s) => s.data.slots);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const pointer = useMediaQuery(POINTER_QUERY);
 
   return (
     <>
@@ -166,7 +204,7 @@ function SavedWorld() {
             onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (
-            <SlotContent key={s.id} fixture={f} slot={s} />
+            <SlotContent key={s.id} fixture={f} slot={s} pointer={pointer} />
           ))}
         </group>
       ))}

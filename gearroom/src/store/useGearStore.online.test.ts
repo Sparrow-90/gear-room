@@ -213,6 +213,74 @@ describe('useGearStore — tryb online', () => {
     expect(useGearStore.getState().build).toBeNull();
   });
 
+  it('saveBuild w trakcie zapisu: drugie wywołanie zwraca false bez RPC; porażka zdejmuje saving', async () => {
+    await goOnline();
+    useGearStore.getState().enterBuild();
+    useGearStore.getState().renameDraftFixture('F-A', 'Mój regał');
+    const call = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(call.promise);
+    const first = useGearStore.getState().saveBuild('op-1');
+    expect(useGearStore.getState().build!.saving).toBe(true);
+    expect(useGearStore.getState().build!.attempt).toEqual({ draft: useGearStore.getState().build!.draft, n: 1 });
+    expect(await useGearStore.getState().saveBuild('op-2')).toBe(false);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    call.resolve({ ok: false, error: 'NETWORK' });
+    expect(await first).toBe(false);
+    expect(useGearStore.getState().build!.saving).toBe(false);
+    expect(useGearStore.getState().build!.attempt!.n).toBe(1);
+  });
+
+  it('spóźniona porażka starego zapisu nie zdejmuje saving z nowego trybu budowy', async () => {
+    await goOnline();
+    const st = () => useGearStore.getState();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Pierwszy');
+    const first = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(first.promise);
+    const p1 = st().saveBuild('op-1');
+    st().exitBuild();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Drugi');
+    const second = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(second.promise);
+    const p2 = st().saveBuild('op-2');
+    expect(st().build!.saving).toBe(true);
+    first.resolve({ ok: false, error: 'NETWORK' });
+    expect(await p1).toBe(false);
+    expect(st().build!.saving).toBe(true);
+    expect(st().build!.attempt!.n).toBe(1);
+    second.resolve({ ok: false, error: 'NETWORK' });
+    expect(await p2).toBe(false);
+    expect(st().build!.saving).toBe(false);
+  });
+
+  it('spóźniony sukces starego zapisu nie zamyka nowego trybu budowy', async () => {
+    await goOnline();
+    const st = () => useGearStore.getState();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Pierwszy');
+    const first = deferred<Awaited<ReturnType<typeof callRpc>>>();
+    rpc.mockReturnValueOnce(first.promise);
+    load.mockResolvedValue({ ok: true, state: serverState() });
+    const p1 = st().saveBuild('op-1');
+    st().exitBuild();
+    st().enterBuild();
+    st().renameDraftFixture('F-A', 'Drugi');
+    const reentered = st().build;
+    first.resolve({ ok: true, data: { ok: true } });
+    expect(await p1).toBe(true);
+    expect(st().build).toBe(reentered);
+  });
+
+  it('saveBuild, którego RPC rzuca wyjątek, zdejmuje saving', async () => {
+    await goOnline();
+    useGearStore.getState().enterBuild();
+    useGearStore.getState().renameDraftFixture('F-A', 'Mój regał');
+    rpc.mockRejectedValueOnce(new Error('x'));
+    await expect(useGearStore.getState().saveBuild('op-1')).rejects.toThrow('x');
+    expect(useGearStore.getState().build!.saving).toBe(false);
+  });
+
   it('saveBuild z LAYOUT_CONFLICT: draft zostaje, dane się przeładowują', async () => {
     await goOnline();
     useGearStore.getState().enterBuild();
@@ -222,7 +290,7 @@ describe('useGearStore — tryb online', () => {
     load.mockResolvedValueOnce({ ok: true, state: serverState((s) => ({ ...s, layoutVersion: s.layoutVersion + 1 })) });
     expect(await useGearStore.getState().saveBuild('op-s')).toBe(false);
     const s = useGearStore.getState();
-    expect(s.build).toBe(build);
+    expect(s.build).toMatchObject({ baseVersion: build.baseVersion, dirty: true, saving: false });
     expect(s.build!.draft).toBe(build.draft);
     expect(s.lastError).toBe('LAYOUT_CONFLICT');
     expect(load).toHaveBeenCalledTimes(1);

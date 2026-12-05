@@ -110,8 +110,7 @@ async function loginApp(page, email) {
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
   await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 }
-const indicator = (page) => page.locator('.topbar__live')
-const waitLive = (page, state, timeout = 15000) => page.locator(`.topbar__live[data-live="${state}"]`).waitFor({ timeout })
+const waitLive = (page, state, timeout = 15000) => page.locator(`.topbar__live-dot[data-live="${state}"]`).waitFor({ timeout })
 /** Signals this tab received (DEV counter in src/data/realtime.ts). */
 const events = (page) => page.evaluate(() => window.__realtimeEvents ?? 0)
 const row = (page, text) => page.getByRole('row').filter({ hasText: text })
@@ -255,11 +254,12 @@ await scenario('3 Ania (Studio B) received no signal during 1–2; her own works
 
 await scenario('4 Mateusz builds; Albert (second admin) saves a layout: warning shows, the draft stays; „Odrzuć moje zmiany” leaves', async () => {
   await mateusz.getByRole('button', { name: 'EXPLORE' }).click()
-  await mateusz.getByRole('button', { name: 'TRYB BUDOWY' }).click()
+  const camera = mateusz.getByRole('group', { name: 'Kamera' })
+  await camera.getByRole('button', { name: 'Edytuj układ' }).click()
   const toolbar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
   await toolbar.waitFor({ timeout: 10000 })
   await toolbar.getByRole('button', { name: 'Walizka' }).click()
-  const save = toolbar.getByRole('button', { name: 'Zapisz układ' })
+  const save = camera.getByRole('button', { name: /^Zapisz układ/ })
   await within(5000, 'draft dirty', () => save.isEnabled())
   // Albert renames a fixture (a real layout change: the version goes up).
   const { data: room } = await albertApi.c.from('rooms').select('layout_version').single()
@@ -279,14 +279,14 @@ await scenario('4 Mateusz builds; Albert (second admin) saves a layout: warning 
   console.log(`      (${ms} ms)`)
 })
 
-await scenario('5 Mateusz goes offline: „Offline” and the banner; back online: „Na żywo” and fresh data', async () => {
+await scenario('5 Mateusz goes offline: the „Brak połączenia” dot and the banner; back online: „Na żywo” and fresh data', async () => {
   await openAsset(mateusz, 'Sony FX3')
   const c = card(mateusz, 'GR-0001')
   await c.getByText('Pobrany').first().waitFor({ timeout: 10000 })
   await mateusz.context().setOffline(true)
   await waitLive(mateusz, 'offline', 5000)
   await mateusz.getByRole('status').filter({ hasText: BANNER }).waitFor({ timeout: 5000 })
-  if ((await indicator(mateusz).textContent()) !== 'Offline') throw new Error(`indicator: ${await indicator(mateusz).textContent()}`)
+  await mateusz.getByRole('img', { name: 'Brak połączenia' }).waitFor({ timeout: 5000 })
   await mateusz.screenshot({ path: `${SHOTS}/realtime-offline-1440.png` })
   await mateusz.setViewportSize({ width: 375, height: 812 })
   await mateusz.waitForTimeout(300)
@@ -301,7 +301,7 @@ await scenario('5 Mateusz goes offline: „Offline” and the banner; back onlin
   await waitLive(mateusz, 'live', 30000)
   await c.getByText('Dostępny').first().waitFor({ timeout: 10000 })
   await mateusz.getByText(BANNER).waitFor({ state: 'detached', timeout: 5000 })
-  if ((await indicator(mateusz).textContent()) !== 'Na żywo') throw new Error(`indicator: ${await indicator(mateusz).textContent()}`)
+  await mateusz.getByRole('img', { name: 'Na żywo' }).waitFor({ timeout: 5000 })
   assertNoReload(mateusz, 'Mateusz')
   await mateusz.screenshot({ path: `${SHOTS}/realtime-live-1440.png` })
   console.log(`      (live again after ${Date.now() - t0} ms)`)
@@ -314,13 +314,12 @@ await scenario('6 indicator at 375 px: a labelled dot, no horizontal scroll', as
   await dot.waitFor({ timeout: 5000 })
   const m = await mateusz.evaluate(() => {
     const bar = document.querySelector('.topbar')
-    const live = document.querySelector('.topbar__live').getBoundingClientRect()
-    return { bar: bar.scrollWidth - bar.clientWidth, doc: document.documentElement.scrollWidth, right: live.right, w: live.width, text: document.querySelector('.topbar__live').textContent }
+    const live = document.querySelector('.topbar__live-dot').getBoundingClientRect()
+    return { bar: bar.scrollWidth - bar.clientWidth, doc: document.documentElement.scrollWidth, right: live.right, w: live.width }
   })
   if (m.bar > 0) throw new Error(`top bar overflows by ${m.bar} px`)
   if (m.doc > 375) throw new Error(`document scrollWidth ${m.doc} > 375`)
   if (m.right > 375 || m.w === 0) throw new Error(`indicator not fully visible (right ${m.right}, width ${m.w})`)
-  if (m.text !== '') throw new Error(`phone indicator shows text: ${m.text}`)
   await mateusz.screenshot({ path: `${SHOTS}/realtime-live-375.png` })
   await mateusz.setViewportSize({ width: 1440, height: 900 })
 })

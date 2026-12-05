@@ -6,6 +6,7 @@ import { BottomSheet } from './BottomSheet';
 import { BuildPanel } from './BuildPanel';
 import { BuildToolbar } from './BuildToolbar';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDiscardContext } from './discardConfirm';
 import { ListView } from './ListView';
 import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
@@ -48,49 +49,51 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   };
 
   return (
-    <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
-      <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
-      {notice && <p className="app-shell__notice" role="status">{notice}</p>}
-      {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
-      {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
-      {building && view === 'explore' && <BuildToolbar />}
-      <div className="app-shell__body">
-        <main className="app-shell__main">
-          {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
-              (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
-          {scene != null && (
-            <div
-              className="app-shell__scene"
-              style={view === 'explore' ? undefined : { visibility: 'hidden' }}
-              inert={view !== 'explore'}
-            >
-              {scene}
-            </div>
-          )}
-          {view === 'list' && <ListView />}
-          {view === 'activity' && <ActivityLog />}
-          {showTeam && <TeamView />}
-        </main>
-        {/* One element tree for both layouts: crossing 760 px must not remount the card or its open dialog. */}
-        {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
-        <BottomSheet
-          docked={!isMobile}
-          open={selection != null || buildPanel}
-          onClose={() => (buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
-          title={buildPanel ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
-        >
-          {buildPanel ? <BuildPanel /> : <SidePanelContent />}
-        </BottomSheet>
+    <ConfirmDiscardContext.Provider value={confirmDiscard}>
+      <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
+        <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
+        {notice && <p className="app-shell__notice" role="status">{notice}</p>}
+        {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
+        {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
+        {building && view === 'explore' && <BuildToolbar />}
+        <div className="app-shell__body">
+          <main className="app-shell__main">
+            {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
+                (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
+            {scene != null && (
+              <div
+                className="app-shell__scene"
+                style={view === 'explore' ? undefined : { visibility: 'hidden' }}
+                inert={view !== 'explore'}
+              >
+                {scene}
+              </div>
+            )}
+            {view === 'list' && <ListView />}
+            {view === 'activity' && <ActivityLog />}
+            {showTeam && <TeamView />}
+          </main>
+          {/* One element tree for both layouts: crossing 760 px must not remount the card or its open dialog. */}
+          {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
+          <BottomSheet
+            docked={!isMobile}
+            open={selection != null || buildPanel}
+            onClose={() => (buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
+            title={buildPanel ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
+          >
+            {buildPanel ? <BuildPanel /> : <SidePanelContent />}
+          </BottomSheet>
+        </div>
+        <ConfirmDialog
+          open={pending != null}
+          title="NIEZAPISANE ZMIANY"
+          message="Masz niezapisane zmiany układu. Odrzucić je?"
+          confirmLabel="Odrzuć zmiany"
+          cancelLabel="Wróć do edycji"
+          onConfirm={discardAndProceed}
+          onCancel={() => setPending(null)}
+        />
       </div>
-      <ConfirmDialog
-        open={pending != null}
-        title="NIEZAPISANE ZMIANY"
-        message="Masz niezapisane zmiany układu. Odrzucić je?"
-        confirmLabel="Odrzuć zmiany"
-        cancelLabel="Wróć do edycji"
-        onConfirm={discardAndProceed}
-        onCancel={() => setPending(null)}
-      />
-    </div>
+    </ConfirmDiscardContext.Provider>
   );
 }

@@ -80,36 +80,6 @@ describe('BuildPanel', () => {
 });
 
 describe('BuildToolbar', () => {
-  it('Zapisz układ jest nieaktywny bez zmian i przy problemach', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    const save = screen.getByRole('button', { name: 'Zapisz układ' });
-    expect(save).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Szafa' }));
-    expect(save).toBeEnabled();
-    act(() => st().moveDraftFixture('F-B', -1, -2.75));
-    expect(save).toBeDisabled();
-  });
-
-  it('Zapisz układ zapisuje i wychodzi z trybu budowy', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Walizka' }));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(st().build).toBeNull();
-    expect(st().data.fixtures.map((f) => f.id)).toEqual(['F-A', 'F-B']);
-  });
-
-  it('konflikt wersji pokazuje komunikat i zostawia draft', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Walizka' }));
-    act(() => useGearStore.setState((s) => ({ build: { ...s.build!, baseVersion: 0 } })));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Układ zmienił się w międzyczasie. Wyjdź z trybu budowy i wejdź ponownie.');
-    expect(st().build!.draft).toHaveLength(2);
-  });
-
   it('brak miejsca daje komunikat', async () => {
     const user = userEvent.setup();
     render(<BuildToolbar />);
@@ -130,15 +100,6 @@ describe('BuildToolbar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
     act(() => st().removeDraftFixture(st().build!.draft.at(-1)!.id));
     expect(screen.getByRole('status')).toHaveTextContent('');
-  });
-
-  it('Anuluj odrzuca draft', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Stół' }));
-    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
-    expect(st().build).toBeNull();
-    expect(st().data.fixtures).toHaveLength(1);
   });
 
   it('bez wyboru wymienia moduły draftu jako przyciski; klik wybiera moduł', async () => {
@@ -192,68 +153,5 @@ describe('BuildToolbar', () => {
     expect(draft('F-A').x).toBe(-1);
     await user.keyboard('{ArrowRight}');
     expect(draft('F-A').x).toBe(-0.5);
-  });
-});
-
-describe('BuildToolbar — zapis asynchroniczny (online)', () => {
-  function pending() {
-    let resolve!: (ok: boolean) => void;
-    const promise = new Promise<boolean>((r) => { resolve = r; });
-    return { promise, resolve };
-  }
-
-  it('Zapisz układ jest nieaktywny w trakcie zapisu; błąd sieci zostawia draft i komunikat', async () => {
-    const user = userEvent.setup();
-    const call = pending();
-    useGearStore.setState({ saveBuild: () => call.promise });
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Walizka' }));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(screen.getByRole('button', { name: 'Zapisz układ' })).toBeDisabled();
-    await act(async () => {
-      useGearStore.setState({ lastError: 'NETWORK' });
-      call.resolve(false);
-    });
-    expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
-    expect(st().build!.draft).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Zapisz układ' })).toBeEnabled();
-  });
-
-  it('INVALID_LAYOUT z serwera pokazuje problemy z layoutIssueMessage', async () => {
-    const user = userEvent.setup();
-    useGearStore.setState({
-      saveBuild: () => {
-        useGearStore.setState({ lastError: 'INVALID_LAYOUT', layoutIssues: [{ code: 'OUT_OF_ROOM', fixtureId: 'F-A' }] });
-        return Promise.resolve(false);
-      },
-    });
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Walizka' }));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Układ ma błędy. Popraw je przed zapisem.');
-    expect(screen.getByRole('alert')).toHaveTextContent('REGAŁ A wychodzi poza pokój');
-  });
-});
-
-describe('BuildToolbar — operationId zapisu', () => {
-  it('po NETWORK ponowienie bez zmian używa tego samego operationId; zmiana draftu daje nowy', async () => {
-    const user = userEvent.setup();
-    const ops: (string | undefined)[] = [];
-    useGearStore.setState({
-      saveBuild: (op) => {
-        ops.push(op);
-        useGearStore.setState({ lastError: 'NETWORK' });
-        return Promise.resolve(false);
-      },
-    });
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Walizka' }));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(ops).toHaveLength(2);
-    expect(ops[1]).toBe(ops[0]);
-    act(() => st().rotateDraftFixture('F-B'));
-    await user.click(screen.getByRole('button', { name: 'Zapisz układ' }));
-    expect(ops[2]).not.toBe(ops[1]);
   });
 });
