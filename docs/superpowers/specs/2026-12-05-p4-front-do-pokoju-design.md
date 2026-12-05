@@ -23,7 +23,7 @@ Notatka 11: mebel postawiony przy ścianie ma sam obracać się frontem do pokoj
 
 ## Projekt
 - Konwencja obrotu (jak `onWall`/`footprint`): tył mebla przy `rotation 0` → tylna ściana (−z), `90` → lewa (−x), `180` → przednia (+z), `270` → prawa (+x).
-- „Dotyka ściany” = krawędź footprintu po przyciągnięciu do siatki leży na ścianie (tolerancja 1e-6).
+- „Dotyka ściany” = krawędź footprintu po przyciągnięciu do siatki leży na ścianie albo za nią (tolerancja 1e-6); mebel przeciągnięty za ścianę wraca do pokoju i przylega do niej. Strzałki w trybie budowy też przesuwają przez `moveDraftFixture`, więc działają tak samo.
 - Po obrocie footprint może zamienić szerokość z głębokością: mebel ustawiany tyłem równo do tej ściany, pozycja wzdłuż ściany możliwie bliska poprzedniej, na siatce 0,5 m i w granicach pokoju.
 - Narożnik (dotyka dwóch ścian): jeśli już stoi tyłem do jednej z nich — bez zmian; inaczej ściana, wzdłuż której leży dłuższy bok mebla (po obrocie mebel nie wystaje w głąb pokoju bardziej niż trzeba); remis → tylna, potem lewa, prawa, przednia.
 - Mebel już stojący tyłem do dotykanej ściany — bez zmian.
