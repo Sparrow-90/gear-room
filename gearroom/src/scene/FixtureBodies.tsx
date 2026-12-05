@@ -180,7 +180,19 @@ function HangerBody({ c }: { c: BodyColors }) {
   );
 }
 
-const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody } satisfies Record<FixtureType, unknown>;
+/** Placeholder pegboard (real model in Task 2): a flat panel against the wall. */
+function PegboardBody({ c }: { c: BodyColors }) {
+  const { width: w, depth: d, levelHeights } = FIXTURE_TYPES.pegboard;
+  const h = levelHeights[1] - levelHeights[0] + 0.5;
+  return (
+    <mesh position={[0, levelHeights[1] - h / 2 + 0.1, -d / 2 + 0.01]} castShadow receiveShadow>
+      <boxGeometry args={[w, h, 0.02]} />
+      <meshStandardMaterial color={c.main} roughness={0.8} />
+    </mesh>
+  );
+}
+
+const BODIES = { shelf: ShelfBody, cabinet: CabinetBody, table: TableBody, case: CaseBody, hanger: HangerBody, pegboard: PegboardBody } satisfies Record<FixtureType, unknown>;
 
 /** Body of a fixture of the given type, in its local frame (origin at the floor centre of the footprint). */
 export function FixtureBody({ type, colors }: { type: FixtureType; colors: BodyColors }) {

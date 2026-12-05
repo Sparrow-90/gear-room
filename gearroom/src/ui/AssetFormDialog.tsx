@@ -35,7 +35,7 @@ function freeSlotGroups(data: GearState, category: Category, exceptAssetId?: str
 
 /** Note shown when no free slot takes the chosen category. */
 const noRoomNote = (category: Category): string =>
-  category === 'light_stand'
+  !CATEGORY_MOUNTS[category].includes('shelf') && CATEGORY_MOUNTS[category].includes('hook')
     ? 'Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.'
     : 'Brak wolnego miejsca dla tej kategorii. Dodaj moduł w trybie budowy.';
 

@@ -185,7 +185,7 @@ export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: F
     case 'OUT_OF_ROOM':
       return `${name(issue.fixtureId)} wychodzi poza pokój`;
     case 'NOT_ON_WALL':
-      return 'Wieszak musi wisieć na tylnej albo lewej ścianie.';
+      return `${name(issue.fixtureId)} musi wisieć na tylnej albo lewej ścianie.`;
     case 'EMPTY_NAME':
       return `${name(issue.fixtureId)} nie ma nazwy`;
     case 'DUPLICATE_NAME':
@@ -708,8 +708,8 @@ export const useGearStore = create<GearStore>()(
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
-          // A hanger goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
-          const spot = type === 'hanger' ? wallSpot(build.draft) : freeSpot(build.draft, type);
+          // A wall-mounted fixture goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
+          const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type) : freeSpot(build.draft, type);
           if (!spot) return false;
           const prefix = draftPrefix(build.draft, data.nextFixturePrefix);
           const fixture: Fixture = {
@@ -718,14 +718,14 @@ export const useGearStore = create<GearStore>()(
           editDraft((b) => ({ draft: [...b.draft, fixture], selectedId: fixture.id }));
           return true;
         },
-        // A hanger snaps to the nearer wall (rotation follows the wall); floor fixtures snap to the grid.
+        // A wall-mounted fixture snaps to the nearer wall (rotation follows the wall); floor fixtures snap to the grid.
         moveDraftFixture: (id, x, z) =>
-          mapFixture(id, (f) => ({ ...f, ...(f.type === 'hanger' ? snapToWall(x, z) : snapCenter(f.type, f.rotation, x, z)) })),
-        // A hanger moves to the other wall next to the shared corner, even onto another fixture (as a floor fixture
+          mapFixture(id, (f) => ({ ...f, ...(FIXTURE_TYPES[f.type].wallMounted ? snapToWall(f.type, x, z) : snapCenter(f.type, f.rotation, x, z)) })),
+        // A wall-mounted fixture moves to the other wall next to the shared corner, even onto another fixture (as a floor fixture
         // rotates regardless; validateLayout reports the OVERLAP).
         rotateDraftFixture: (id) =>
           mapFixture(id, (f) => {
-            if (f.type === 'hanger') return { ...f, ...otherWall(f) };
+            if (FIXTURE_TYPES[f.type].wallMounted) return { ...f, ...otherWall(f) };
             const rotation = ((f.rotation + 90) % 360) as Fixture['rotation'];
             return { ...f, rotation, ...snapCenter(f.type, rotation, f.x, f.z) };
           }),

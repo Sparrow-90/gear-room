@@ -29,6 +29,7 @@ export const MODELS = {
   tripod: TripodModel,
   battery: BatteryModel,
   recorder: RecorderModel,
+  cable: AccessoryModel, // placeholder until Task 2
   accessory: AccessoryModel,
 } satisfies Partial<Record<Category, Model>>;
 
@@ -39,6 +40,7 @@ export const MODELS = {
 export const MODELS_BY_MOUNT = {
   shelf: MODELS,
   hook: { light_stand: LightStandModel },
+  peg: {},
 } satisfies Record<Mount, Partial<Record<Category, Model>>>;
 
 /**

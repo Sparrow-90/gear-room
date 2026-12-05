@@ -18,6 +18,13 @@ describe('FIXTURE_TYPES', () => {
     });
   });
 
+  it('tablica: płyta 1,2 m, 2 rzędy po 4 kołki, mebel ścienny', () => {
+    expect(FIXTURE_TYPES.pegboard).toMatchObject({
+      type: 'pegboard', label: 'Tablica', width: 1.2, depth: 0.2, height: 1.85, levels: 2, slotsPerLevel: 4, levelHeights: [1.32, 1.76], mount: 'peg',
+    });
+    expect(Object.values(FIXTURE_TYPES).filter((t) => t.wallMounted).map((t) => t.type)).toEqual(['hanger', 'pegboard']);
+  });
+
   it('pozostałe typy mają miejsca-półki', () => {
     for (const t of ['shelf', 'cabinet', 'table', 'case'] as const) expect(FIXTURE_TYPES[t].mount, t).toBe('shelf');
   });
@@ -70,11 +77,12 @@ describe('nextPrefix', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('ma 11 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
-    expect(CATEGORIES.length).toBe(11);
-    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'headphones', 'light', 'light_stand', 'tripod', 'battery', 'recorder', 'accessory']);
+  it('ma 12 rodzajów w ustalonej kolejności z polskimi etykietami', () => {
+    expect(CATEGORIES.length).toBe(12);
+    expect(CATEGORIES.map((c) => c.value)).toEqual(['camera', 'lens', 'microphone', 'wireless', 'headphones', 'light', 'light_stand', 'tripod', 'battery', 'recorder', 'cable', 'accessory']);
     expect(categoryLabel('wireless')).toBe('Mikroport');
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Słuchawki', 'Lampa', 'Statyw oświetleniowy', 'Statyw', 'Akumulator', 'Rejestrator', 'Akcesoria']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kamera', 'Obiektyw', 'Mikrofon', 'Mikroport', 'Słuchawki', 'Lampa', 'Statyw oświetleniowy', 'Statyw', 'Akumulator', 'Rejestrator', 'Kabel', 'Akcesoria']);
+    expect(categoryLabel('cable')).toBe('Kabel');
     expect(categoryLabel('battery')).toBe('Akumulator');
     expect(categoryLabel('accessory')).toBe('Akcesoria');
   });

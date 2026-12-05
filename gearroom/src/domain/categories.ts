@@ -12,6 +12,7 @@ export const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'tripod', label: 'Statyw' },
   { value: 'battery', label: 'Akumulator' },
   { value: 'recorder', label: 'Rejestrator' },
+  { value: 'cable', label: 'Kabel' },
   { value: 'accessory', label: 'Akcesoria' },
 ];
 

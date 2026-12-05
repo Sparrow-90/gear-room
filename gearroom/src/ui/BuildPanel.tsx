@@ -68,8 +68,8 @@ export function BuildPanel() {
 
   if (!build) return null;
 
-  // A hanger hangs on the back or left wall: „rotating” it moves it to the other wall.
-  const isHanger = fixture?.type === 'hanger';
+  // A wall-mounted fixture hangs on the back or left wall: „rotating” it moves it to the other wall.
+  const onTheWall = fixture ? FIXTURE_TYPES[fixture.type].wallMounted : false;
   const shown = fixture ? issues.filter((i) => issueFixtureIds(i).includes(fixture.id)) : issues;
   const others = issues.length - shown.length;
 
@@ -89,13 +89,13 @@ export function BuildPanel() {
           />
           <div className="build-panel__actions">
             <button type="button" className="btn" aria-keyshortcuts="R" onClick={() => store().rotateDraftFixture(fixture.id)}>
-              {isHanger ? 'Przenieś na drugą ścianę' : 'Obróć o 90°'}
+              {onTheWall ? 'Przenieś na drugą ścianę' : 'Obróć o 90°'}
             </button>
             <button type="button" className="btn" onClick={() => store().removeDraftFixture(fixture.id)}>Usuń moduł</button>
           </div>
           <p className="build-panel__hint">
             Przeciągnij moduł na scenie lub użyj strzałek, aby go przesunąć.
-            {isHanger ? ' Wieszak przyciąga się do tylnej albo lewej ściany. Klawisz R przenosi na drugą ścianę.' : ' Klawisz R obraca.'}
+            {onTheWall ? ' Moduł przyciąga się do tylnej albo lewej ściany. Klawisz R przenosi na drugą ścianę.' : ' Klawisz R obraca.'}
           </p>
         </>
       ) : (

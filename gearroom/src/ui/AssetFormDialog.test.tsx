@@ -240,6 +240,27 @@ describe('AssetFormDialog — rodzaj miejsca', () => {
   });
 });
 
+describe('AssetFormDialog — kabel i tablica', () => {
+  it('kabel: lista miejsc zawiera kołki tablicy i półki', async () => {
+    const user = userEvent.setup();
+    const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'TABLICA P', x: 0.6, z: -2.9, rotation: 0 };
+    const d = st().data;
+    useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, peg], slots: [...d.slots, ...slotsFor(peg)], nextFixturePrefix: 'Q' } });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'cable');
+    expect(groups(screen.getByLabelText('Miejsce')).map((g) => g.label)).toEqual(['REGAŁ A', 'TABLICA P']);
+  });
+
+  it('statyw z pełnym wieszakiem: komunikat „Dodaj wieszak”; słuchawki bez miejsca: ogólny', async () => {
+    const user = userEvent.setup();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    expect(screen.getByText(/Dodaj wieszak w trybie budowy/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'cable');
+    expect(screen.queryByText(/Dodaj wieszak/)).not.toBeInTheDocument();
+  });
+});
+
 describe('AssetFormDialog — edycja', () => {
   it('EDYCJA SPRZĘTU wypełnia pola; lista miejsc zawiera obecne miejsce', () => {
     render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);

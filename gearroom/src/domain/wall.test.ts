@@ -19,7 +19,7 @@ describe('snapToWall', () => {
   it('gdziekolwiek w pokoju i poza nim → na ścianie, w pokoju, na siatce', () => {
     for (let x = -5; x <= 5; x += 0.37) {
       for (let z = -4; z <= 4; z += 0.37) {
-        const p = snapToWall(x, z);
+        const p = snapToWall('hanger', x, z);
         expect(onWall(hanger(p))).toBe(true);
         expect(issuesAt(p)).toEqual([]);
         // Along the wall the 1.5 m bar's centre sits at n·0.5 + 0.25.
@@ -30,30 +30,30 @@ describe('snapToWall', () => {
   });
 
   it('bliżej tylnej ściany → tylna (obrót 0), x wg siatki', () => {
-    const p = snapToWall(0.9, -2);
+    const p = snapToWall('hanger', 0.9, -2);
     expect(p.rotation).toBe(0);
     expect(p.x).toBeCloseTo(0.75);
     expect(p.z).toBeCloseTo(-2.85);
   });
 
   it('bliżej lewej ściany → lewa (obrót 90), z wg siatki', () => {
-    const p = snapToWall(-3.5, 0.6);
+    const p = snapToWall('hanger', -3.5, 0.6);
     expect(p.rotation).toBe(90);
     expect(p.x).toBeCloseTo(-3.85);
     expect(p.z).toBeCloseTo(0.75);
   });
 
   it('w rogu — jedna ściana (tylna), wieszak cały w pokoju', () => {
-    const p = snapToWall(-4, -3);
+    const p = snapToWall('hanger', -4, -3);
     expect(p.rotation).toBe(0);
     expect(p.x).toBeCloseTo(-3.25);
     expect(p.z).toBeCloseTo(-2.85);
-    expect(snapToWall(-4.5, -3.5)).toEqual(p);
+    expect(snapToWall('hanger', -4.5, -3.5)).toEqual(p);
   });
 
   it('daleko wzdłuż ściany — przy końcu ściany, nie poza pokojem', () => {
-    expect(snapToWall(9, -2.9).x).toBeCloseTo(3.25);
-    expect(snapToWall(-3.9, 9).z).toBeCloseTo(2.25);
+    expect(snapToWall('hanger', 9, -2.9).x).toBeCloseTo(3.25);
+    expect(snapToWall('hanger', -3.9, 9).z).toBeCloseTo(2.25);
   });
 });
 
@@ -78,7 +78,7 @@ describe('otherWall', () => {
 describe('wallSpot', () => {
   it('pierwsze wolne miejsce na tylnej ścianie od lewej', () => {
     // Seed shelf F-A covers x -2..0 at the back wall; the corner left of it is free.
-    const p = wallSpot(createSeed().fixtures)!;
+    const p = wallSpot(createSeed().fixtures, 'hanger')!;
     expect(p.rotation).toBe(0);
     expect(p.x).toBeCloseTo(-3.25);
     expect(p.z).toBeCloseTo(-2.85);
@@ -88,7 +88,7 @@ describe('wallSpot', () => {
     const draft: Fixture[] = [...createSeed().fixtures];
     const placed: { x: number; z: number; rotation: 0 | 90 }[] = [];
     for (let n = 0; n < 20; n++) {
-      const p = wallSpot(draft);
+      const p = wallSpot(draft, 'hanger');
       if (!p) break;
       placed.push(p);
       draft.push(hanger({ id: `F-${n}`, prefix: `H${n}`, label: `W${n}`, ...p }));
@@ -99,8 +99,67 @@ describe('wallSpot', () => {
     // rounded up to the grid: -2.5..-1, -1..0.5, 0.5..2.
     expect(placed.filter((p) => p.rotation === 90).map((p) => p.z)).toEqual([-1.75, -0.25, 1.25]);
     expect(placed).toHaveLength(6);
-    expect(wallSpot(draft)).toBeNull();
+    expect(wallSpot(draft, 'hanger')).toBeNull();
     const s = createSeed();
     expect(validateLayout(draft, s)).toEqual([]);
+  });
+});
+
+describe('tablica na ścianie', () => {
+  const peg = (over: Partial<Fixture> = {}): Fixture => ({
+    id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0, ...over,
+  });
+  /** Distance of a grid-edge coordinate from the nearest 0.5 m line, in grid steps. */
+  const offGrid = (v: number) => Math.abs(v / 0.5 - Math.round(v / 0.5));
+  const pegIssues = (p: { x: number; z: number; rotation: 0 | 90 }) => {
+    const s = createSeed();
+    return validateLayout([...s.fixtures, peg(p)], s).filter((i) => i.code !== 'OVERLAP');
+  };
+
+  it('snapToWall: tył przy ścianie, krawędzie na siatce 0,5, w pokoju', () => {
+    for (let x = -5; x <= 5; x += 0.37) {
+      for (let z = -4; z <= 4; z += 0.37) {
+        const p = snapToWall('pegboard', x, z);
+        expect(onWall(peg(p))).toBe(true);
+        expect(pegIssues(p)).toEqual([]);
+        if (p.rotation === 0) {
+          expect(p.z).toBeCloseTo(-3 + 0.1);
+          expect(offGrid(p.x - 0.6)).toBeCloseTo(0);
+        } else {
+          expect(p.x).toBeCloseTo(-4 + 0.1);
+          expect(offGrid(p.z - 0.6)).toBeCloseTo(0);
+        }
+      }
+    }
+  });
+
+  it('snapToWall: daleko wzdłuż ściany — przy końcu ściany, krawędź startowa na siatce', () => {
+    expect(snapToWall('pegboard', 9, -2.9).x).toBeCloseTo(3.1);
+    expect(snapToWall('pegboard', -3.9, 9).z).toBeCloseTo(2.1);
+  });
+
+  it('otherWall przenosi tablicę na drugą ścianę przy narożniku', () => {
+    const p = otherWall(peg({ x: 2.1, z: -2.9, rotation: 0 }));
+    expect(p.rotation).toBe(90);
+    expect(p.x).toBeCloseTo(-3.9);
+    expect(onWall(peg(p))).toBe(true);
+    const q = otherWall(peg({ x: -3.9, z: 1.1, rotation: 90 }));
+    expect(q.rotation).toBe(0);
+    expect(q.z).toBeCloseTo(-2.9);
+    expect(onWall(peg(q))).toBe(true);
+  });
+
+  it('wallSpot: pierwsze wolne miejsce i null przy zapełnionych ścianach', () => {
+    const first = wallSpot(createSeed().fixtures, 'pegboard')!;
+    expect(first.rotation).toBe(0);
+    expect(first.x).toBeCloseTo(-3.4);
+    const draft: Fixture[] = [...createSeed().fixtures];
+    for (let n = 0; n < 30; n++) {
+      const p = wallSpot(draft, 'pegboard');
+      if (!p) break;
+      draft.push(peg({ id: `F-${n}`, prefix: `P${n}`, label: `T${n}`, ...p }));
+    }
+    expect(wallSpot(draft, 'pegboard')).toBeNull();
+    expect(validateLayout(draft, createSeed())).toEqual([]);
   });
 });

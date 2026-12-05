@@ -75,3 +75,12 @@ describe('BuildToolbar — zapis jest w panelu kamery', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('BuildToolbar — biblioteka', () => {
+  it('„Tablica” dodaje tablicę przy ścianie', async () => {
+    const user = userEvent.setup();
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Tablica' }));
+    expect(useGearStore.getState().build!.draft.at(-1)).toMatchObject({ type: 'pegboard', rotation: 0 });
+  });
+});

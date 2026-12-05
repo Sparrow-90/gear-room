@@ -327,6 +327,38 @@ describe('tryb budowy', () => {
   });
 });
 
+describe('tryb budowy — tablica przy ścianie (P3c)', () => {
+  const pegOf = () => st().build!.draft.find((f) => f.type === 'pegboard')!;
+
+  it('addDraftFixture(pegboard) → na ścianie, bez problemów', () => {
+    asAdminInBuild();
+    expect(st().addDraftFixture('pegboard')).toBe(true);
+    expect(pegOf()).toMatchObject({ prefix: 'B', label: 'Tablica B', rotation: 0, x: -3.4 });
+    expect(onWall(pegOf())).toBe(true);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na drugą ścianę', () => {
+    asAdminInBuild();
+    st().addDraftFixture('pegboard');
+    st().moveDraftFixture('F-B', -3.6, 1.1);
+    expect(pegOf().rotation).toBe(90);
+    expect(onWall(pegOf())).toBe(true);
+    st().rotateDraftFixture('F-B');
+    expect(pegOf().rotation).toBe(0);
+    expect(onWall(pegOf())).toBe(true);
+    expect(draftIssues(st())).toEqual([]);
+  });
+
+  it('bez miejsca na ścianach → false', () => {
+    asAdminInBuild();
+    let added = 0;
+    while (st().addDraftFixture('pegboard') && added < 100) added++;
+    expect(added).toBeGreaterThan(0);
+    expect(st().addDraftFixture('pegboard')).toBe(false);
+  });
+});
+
 describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
   const hangerOf = () => st().build!.draft.find((f) => f.type === 'hanger')!;
 
@@ -579,7 +611,9 @@ describe('layoutIssueMessage', () => {
     expect(layoutIssueMessage({ code: 'OUT_OF_ROOM', fixtureId: 'F-C' }, data(), [table])).toBe('Stół C wychodzi poza pokój');
   });
   it('NOT_ON_WALL', () => {
-    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-H' }, data())).toBe('Wieszak musi wisieć na tylnej albo lewej ścianie.');
+    const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica A', x: 0.6, z: 0, rotation: 0 };
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [peg])).toBe('Tablica A musi wisieć na tylnej albo lewej ścianie.');
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [{ ...peg, label: ' ' }])).toBe('Tablica P musi wisieć na tylnej albo lewej ścianie.');
   });
   it('SLOT_MOUNT_MISMATCH ma polski komunikat', () => {
     expect(errorMessage.SLOT_MOUNT_MISMATCH).toBe('Ten sprzęt nie pasuje do tego miejsca.');

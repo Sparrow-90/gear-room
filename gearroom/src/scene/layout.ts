@@ -68,6 +68,8 @@ export const MODEL_BOUNDS = {
   tripod: [0.43, 0.1, 0.13],
   battery: [0.27, 0.21, 0.08],
   recorder: [0.16, 0.05, 0.27],
+  // Placeholder until Task 2: same as accessories.
+  cable: [0.37, 0.07, 0.2],
   accessory: [0.37, 0.07, 0.2],
 } as const satisfies Record<Category, readonly [number, number, number]>;
 

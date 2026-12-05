@@ -93,7 +93,7 @@ await scenario('1 admin adds a hanger in build mode: it stands on a wall, can mo
   await move.waitFor({ timeout: 5000 })
   await mateusz.waitForTimeout(500)
   const noIssue = async () => {
-    if (await mateusz.getByText('Wieszak musi wisieć na tylnej albo lewej ścianie.').count()) throw new Error('NOT_ON_WALL issue shown')
+    if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown')
   }
   await noIssue()
   await shots(mateusz, 'build-hanger-selected')
