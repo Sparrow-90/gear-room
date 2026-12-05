@@ -72,3 +72,8 @@ Wykonanie z subagentami, gałąź `feat/ux-quick-wins`.
   - tooltip po najechaniu w 3D;
   - nagłówki kategorii w LIŚCIE.
 - Zrzuty 1440 i 375.
+
+## P3 — podział i ustalenia (2026-12-05)
+- Kolejność zatwierdzona: **P3a** słuchawki → **P3b** wieszak ścienny + statyw oświetleniowy (statyw wisi na wieszaku; złożony ma ok. 1 m i nie mieści się w żadnym obecnym slocie) → **P3c** tablica perforowana (styl IKEA SKÅDIS) → **P3d** statyw foto/wideo na 2 sloty.
+- P3a: wygląd leżących słuchawek zaakceptowany (artifact https://claude.ai/artifact/8ATdbPWaCVUByd55FN358A).
+- **Pomysł użytkownika do P3c (i ewentualnie P3b):** wersja **wisząca** modeli na haczykach / wieszaku. Model wybierany według kategorii **i rodzaju miejsca** (półka → leżący, haczyk/wieszak → wiszący); słuchawki wiszą na pałąku, muszle w dół, kabel zwisa. Obie wersje do akceptu przy projektowaniu tablicy.
