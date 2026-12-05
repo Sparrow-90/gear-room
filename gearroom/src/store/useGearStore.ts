@@ -10,6 +10,7 @@ import {
   type NewAsset,
 } from '../domain/catalog';
 import { comparePrefix, FIXTURE_TYPES, footprint, GRID, nextPrefix, snapCenter, snapToGrid } from '../domain/fixtureTypes';
+import { otherWall, snapToWall, wallSpot } from '../domain/wall';
 import { saveLayout, validateLayout, type LayoutIssue } from '../domain/layout';
 import { ROOM } from '../domain/room';
 import { isAdmin } from '../domain/ruleHelpers';
@@ -183,6 +184,8 @@ export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: F
       return `${name(issue.fixtureIds[0])} nachodzi na ${name(issue.fixtureIds[1])}`;
     case 'OUT_OF_ROOM':
       return `${name(issue.fixtureId)} wychodzi poza pokój`;
+    case 'NOT_ON_WALL':
+      return 'Wieszak musi wisieć na tylnej albo lewej ścianie.';
     case 'EMPTY_NAME':
       return `${name(issue.fixtureId)} nie ma nazwy`;
     case 'DUPLICATE_NAME':
@@ -239,6 +242,7 @@ export const errorMessage: Record<StoreError, string> = {
   INVALID_LAYOUT: 'Układ ma błędy. Popraw je przed zapisem.',
   EMPTY_NAME: 'Nazwa nie może być pusta.',
   UNKNOWN_SLOT: 'Nie znaleziono takiego miejsca.',
+  SLOT_MOUNT_MISMATCH: 'Ten sprzęt nie pasuje do tego miejsca.',
   SLOT_OCCUPIED: 'To miejsce jest już zajęte.',
   INVALID_INPUT: 'Nieprawidłowe dane.',
   NOT_MEMBER: 'Nie należysz już do tej organizacji.',
@@ -704,18 +708,24 @@ export const useGearStore = create<GearStore>()(
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
-          const spot = freeSpot(build.draft, type);
+          // A hanger goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
+          const spot = type === 'hanger' ? wallSpot(build.draft) : freeSpot(build.draft, type);
           if (!spot) return false;
           const prefix = draftPrefix(build.draft, data.nextFixturePrefix);
           const fixture: Fixture = {
-            id: `F-${prefix}`, type, prefix, label: `${FIXTURE_TYPES[type].label} ${prefix}`, ...spot, rotation: 0,
+            id: `F-${prefix}`, type, prefix, label: `${FIXTURE_TYPES[type].label} ${prefix}`, rotation: 0, ...spot,
           };
           editDraft((b) => ({ draft: [...b.draft, fixture], selectedId: fixture.id }));
           return true;
         },
-        moveDraftFixture: (id, x, z) => mapFixture(id, (f) => ({ ...f, ...snapCenter(f.type, f.rotation, x, z) })),
+        // A hanger snaps to the nearer wall (rotation follows the wall); floor fixtures snap to the grid.
+        moveDraftFixture: (id, x, z) =>
+          mapFixture(id, (f) => ({ ...f, ...(f.type === 'hanger' ? snapToWall(x, z) : snapCenter(f.type, f.rotation, x, z)) })),
+        // A hanger moves to the other wall next to the shared corner, even onto another fixture (as a floor fixture
+        // rotates regardless; validateLayout reports the OVERLAP).
         rotateDraftFixture: (id) =>
           mapFixture(id, (f) => {
+            if (f.type === 'hanger') return { ...f, ...otherWall(f) };
             const rotation = ((f.rotation + 90) % 360) as Fixture['rotation'];
             return { ...f, rotation, ...snapCenter(f.type, rotation, f.x, f.z) };
           }),

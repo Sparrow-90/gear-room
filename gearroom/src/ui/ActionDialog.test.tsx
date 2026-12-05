@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { slotsFor } from '../domain/fixtureTypes';
+import type { Asset, Fixture } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { BottomSheet } from './BottomSheet';
@@ -174,6 +176,19 @@ describe('ActionDialog', () => {
     expect(onDone).toHaveBeenCalledWith('Zwrot zapisany.');
     expect(asset().status).toBe('NEEDS_ATTENTION');
     expect(useGearStore.getState().data.issues.some((i) => i.description.includes('Zarysowany obiektyw'))).toBe(true);
+  });
+
+  it('zwrot (admin): lista slotów tylko pasujących do kategorii', async () => {
+    const hanger: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 };
+    const d = useGearStore.getState().data;
+    const stand: Asset = { id: 'GR-0009', assetCode: 'GR-0009', name: 'Statyw', category: 'light_stand', homeSlotId: 'H-1-2', lastSlotId: 'H-1-2', status: 'AVAILABLE', version: 1 };
+    useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, hanger], slots: [...d.slots, ...slotsFor(hanger)], assets: [...d.assets, stand] } });
+    useGearStore.getState().setCurrentUser('u-admin');
+    expect(await useGearStore.getState().checkoutAsset('GR-0009')).toBe(true);
+    render(<ActionDialog action="return" assetId="GR-0009" onClose={() => {}} onDone={() => {}} />);
+    const select = within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Slot' }) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(['H-1-1', 'H-1-2', 'H-1-3', 'H-1-4', 'H-1-5', 'H-1-6']);
+    expect(select.value).toBe('H-1-2');
   });
 
   it('zwrot: członek nie widzi wyboru slotu', async () => {

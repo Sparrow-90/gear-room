@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from './seed';
 import { activeLoan, checkout, openIssue, reportIssue, resolveIssue, returnAsset, setLoanNote } from './rules';
-import type { GearState, OpContext } from './types';
+import { slotsFor } from './fixtureTypes';
+import type { Fixture, GearState, OpContext } from './types';
 
 function ctx(actorId: string, opId: string): OpContext {
   let n = 0;
@@ -105,6 +106,23 @@ describe('rules', () => {
     expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'A-2-2' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'SLOT_OCCUPIED' });
     expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'B-1-1' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'UNKNOWN_SLOT' });
     expect(ok(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'A-2-1' }, ctx('u-member', 'op-2'))).assets[0].lastSlotId).toBe('A-2-1');
+  });
+
+  it('zwrot przez admina na slot innego rodzaju → SLOT_MOUNT_MISMATCH (po UNKNOWN_SLOT, przed SLOT_OCCUPIED), stan bez zmian', () => {
+    const base = checkedOut();
+    const hanger: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0 };
+    const stand = { id: 'GR-0009', assetCode: 'GR-0009', name: 'Statyw', category: 'light_stand' as const, homeSlotId: 'H-1-1', lastSlotId: 'H-1-1', status: 'AVAILABLE' as const, version: 1 };
+    const s: GearState = { ...base, fixtures: [...base.fixtures, hanger], slots: [...base.slots, ...slotsFor(hanger)], assets: [...base.assets, stand] };
+    const snapshot = structuredClone(s);
+    expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'H-1-2' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    // H-1-1 is both occupied and a hook: the mount check comes first.
+    expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'H-1-1' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(returnAsset(s, 'GR-0001', { condition: 'OK', slotId: 'Z-9-9' }, ctx('u-admin', 'op-2'))).toEqual({ ok: false, error: 'UNKNOWN_SLOT' });
+    expect(s).toEqual(snapshot);
+
+    const standOut = ok(checkout(s, 'GR-0009', ctx('u-member', 'op-3')));
+    expect(returnAsset(standOut, 'GR-0009', { condition: 'OK', slotId: 'A-3-1' }, ctx('u-admin', 'op-4'))).toEqual({ ok: false, error: 'SLOT_MOUNT_MISMATCH' });
+    expect(asset(ok(returnAsset(standOut, 'GR-0009', { condition: 'OK', slotId: 'H-1-4' }, ctx('u-admin', 'op-4'))), 'GR-0009').lastSlotId).toBe('H-1-4');
   });
 
   it('resolveIssue przez członka → NOT_ADMIN', () => {

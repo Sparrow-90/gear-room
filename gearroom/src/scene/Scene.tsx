@@ -2,14 +2,15 @@ import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
-import type { Category, Fixture, Slot } from '../domain/types';
+import { FIXTURE_TYPES } from '../domain/fixtureTypes';
+import type { Category, Fixture, Mount, Slot } from '../domain/types';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
-import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, MODEL_BOUNDS, ROOM, slotPosition } from './layout';
-import { MODELS } from './models';
+import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
+import { boundsFor, hangsDown, MODELS, MODELS_BY_NAME } from './models';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
@@ -46,10 +47,14 @@ function GearTip({ assetId, height, instant }: { assetId: string; height: number
   );
 }
 
-/** Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. */
-function GearModel({ assetId, category, selected, attention, pointer, onSelect }: {
+/**
+ * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook slot)
+ * extends down from the slot point, so its outline sits below it and the tooltip / attention marker at its top.
+ */
+function GearModel({ assetId, category, mount, selected, attention, pointer, onSelect }: {
   assetId: string;
   category: Category;
+  mount: Mount;
   selected: boolean;
   attention: boolean;
   /** A fine pointer that can hover (desktop); queried once for the whole scene. */
@@ -62,8 +67,10 @@ function GearModel({ assetId, category, selected, attention, pointer, onSelect }
   const canTip = pointer && labelsReady;
   const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
   useCursor(hovered);
-  const Model = MODELS[category];
-  const size = MODEL_BOUNDS[category];
+  const Model = MODELS_BY_NAME[mount][category] ?? MODELS_BY_NAME.shelf[category] ?? MODELS.accessory;
+  const size = boundsFor(category);
+  const hanging = hangsDown(category, mount);
+  const top = hanging ? 0 : size[1];
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
   useEffect(() => invalidate(), [invalidate, tip]);
@@ -77,10 +84,10 @@ function GearModel({ assetId, category, selected, attention, pointer, onSelect }
       >
         <Model />
       </group>
-      {selected && <Highlight size={size} />}
-      {tip && canTip && <GearTip assetId={assetId} height={size[1]} instant={tip.instant} />}
+      {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
+      {tip && canTip && <GearTip assetId={assetId} height={top} instant={tip.instant} />}
       {attention && (
-        <group position={[0, size[1] + 0.16, 0]}>
+        <group position={[0, top + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
             <octahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color={COLORS.accent} />
@@ -104,6 +111,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   // Archived assets have no home slot, so they never match; the guard keeps them off the scene regardless.
   const asset = found?.status === 'ARCHIVED' ? undefined : found;
   const position = slotPosition(fixture, slot);
+  const mount = FIXTURE_TYPES[fixture.type].mount;
   const rotationY = degToRad(fixture.rotation);
   const slotSelected = selection?.kind === 'slot' && selection.id === slot.id;
   const assetSelected = !!asset && selection?.kind === 'asset' && selection.id === asset.id;
@@ -114,6 +122,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
         <GearModel
           assetId={asset.id}
           category={asset.category}
+          mount={mount}
           selected={assetSelected}
           attention={asset.status === 'NEEDS_ATTENTION'}
           pointer={pointer}
@@ -125,11 +134,14 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
 
   const checkedOut = asset?.status === 'CHECKED_OUT';
   const loan = checkedOut ? selectAssetView(data, asset.id)?.loan : undefined;
+  const size = checkedOut ? boundsFor(asset.category) : emptySlotSize(fixture.type);
+  // A hook slot's ghost hangs from the slot point (an empty hook too), so the marker box starts h below it.
+  const hanging = checkedOut ? hangsDown(asset.category, mount) : mount === 'hook';
   return (
     <SlotMarker
-      position={position}
+      position={hanging ? [position[0], position[1] - size[1], position[2]] : position}
       rotationY={rotationY}
-      size={checkedOut ? MODEL_BOUNDS[asset.category] : emptySlotSize(fixture.type)}
+      size={size}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${loan ? actorName(data, loan.borrowerId) : '—'}` : undefined}
       selected={slotSelected || assetSelected}

@@ -1,4 +1,5 @@
 import { comparePrefix, FIXTURE_TYPES, footprint, nextPrefix, snapToGrid, slotsFor } from './fixtureTypes';
+import { onWall } from './mounts';
 import { ROOM } from './room';
 import { event, fail, isAdmin, isDuplicate } from './ruleHelpers';
 import type { Fixture, GearState, OpContext, RuleResult } from './types';
@@ -6,6 +7,7 @@ import type { Fixture, GearState, OpContext, RuleResult } from './types';
 export type LayoutIssue =
   | { code: 'OVERLAP'; fixtureIds: [string, string] }
   | { code: 'OUT_OF_ROOM'; fixtureId: string }
+  | { code: 'NOT_ON_WALL'; fixtureId: string }
   | { code: 'EMPTY_NAME'; fixtureId: string }
   | { code: 'DUPLICATE_NAME'; fixtureIds: string[] }
   | { code: 'REMOVED_WITH_ASSETS'; fixtureId: string; assetIds: string[] };
@@ -18,7 +20,9 @@ export function issueFixtureIds(issue: LayoutIssue): string[] {
 /**
  * Problems of a draft layout against the saved state. Touching edges (fixture–fixture or fixture–wall) is allowed;
  * only an overlap with positive area or a footprint beyond the room counts. Names are compared trimmed,
- * duplicates case-insensitively.
+ * duplicates case-insensitively. A hanger must hang on the back or left wall (`onWall`).
+ * Issue order (mirrored by `save_layout`): per fixture in draft order OUT_OF_ROOM → NOT_ON_WALL → EMPTY_NAME; then
+ * OVERLAP per pair (i < j); then DUPLICATE_NAME; then REMOVED_WITH_ASSETS per removed fixture.
  */
 export function validateLayout(fixtures: Fixture[], s: GearState): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
@@ -31,6 +35,7 @@ export function validateLayout(fixtures: Fixture[], s: GearState): LayoutIssue[]
     if (r.minX < -halfW || r.maxX > halfW || r.minZ < -halfD || r.maxZ > halfD) {
       issues.push({ code: 'OUT_OF_ROOM', fixtureId: f.id });
     }
+    if (!onWall(f)) issues.push({ code: 'NOT_ON_WALL', fixtureId: f.id });
     if (!f.label.trim()) issues.push({ code: 'EMPTY_NAME', fixtureId: f.id });
   });
 

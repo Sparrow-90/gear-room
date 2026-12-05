@@ -81,7 +81,8 @@ describe('slotPosition for every fixture type', () => {
 /** Tightest slot over all fixture types: inner width between side walls, depth, and clear height between levels. */
 function tightestSlot() {
   let w = Infinity, d = Infinity, h = Infinity;
-  for (const t of Object.values(FIXTURE_TYPES)) {
+  // Hook fixtures (hanger) hold hanging models only; they have no boards to fit between.
+  for (const t of Object.values(FIXTURE_TYPES).filter((x) => x.mount === 'shelf')) {
     w = Math.min(w, (t.width - 2 * FIXTURE_BOARD) / t.slotsPerLevel);
     d = Math.min(d, t.depth);
     for (let i = 1; i < t.levelHeights.length; i++) h = Math.min(h, t.levelHeights[i] - t.levelHeights[i - 1] - FIXTURE_BOARD);
@@ -97,15 +98,41 @@ describe('MODEL_BOUNDS', () => {
     for (const { value } of CATEGORIES) expect(MODEL_BOUNDS).toHaveProperty(value);
   });
 
-  it('every model fits the tightest slot (cabinet / case) with a margin', () => {
+  it('every shelf model fits the tightest slot (cabinet / case) with a margin', () => {
     const { w, d, h } = tightestSlot();
-    for (const { value } of CATEGORIES) {
+    for (const { value } of CATEGORIES.filter((c) => c.value !== 'light_stand')) {
       const [bw, bh, bd] = (MODEL_BOUNDS as Record<string, readonly number[]>)[value] ?? [Infinity, Infinity, Infinity];
       expect(bw, `${value} width`).toBeLessThanOrEqual(w - 0.02);
       // A case's open lid stands on the back edge: keep a lid's thickness (0.03) clear on both sides of the slot centre.
       expect(bd, `${value} depth`).toBeLessThanOrEqual(d - 2 * 0.03 - 0.02);
       expect(bh, `${value} height`).toBeLessThanOrEqual(h - 0.02);
     }
+  });
+});
+
+describe('MODEL_BOUNDS.light_stand', () => {
+  it('is about 1 m long and fits between the hanger hooks and inside its depth', () => {
+    const b = (MODEL_BOUNDS as Record<string, readonly number[]>).light_stand;
+    expect(b).toBeDefined();
+    const [w, h, d] = b;
+    const hanger = FIXTURE_TYPES.hanger;
+    expect(h).toBeGreaterThanOrEqual(0.95);
+    expect(h).toBeLessThanOrEqual(1.05);
+    expect(w).toBeLessThanOrEqual(hanger.width / hanger.slotsPerLevel - 0.02);
+    expect(d).toBeLessThanOrEqual(hanger.depth - 0.02);
+    // Hanging from the bar, the feet stay well clear of the floor.
+    expect(hanger.levelHeights[0] - h).toBeGreaterThan(0.5);
+  });
+});
+
+describe('MODEL_BOUNDS.headphones', () => {
+  it('fits the cabinet slot (0.47 m wide and deep at most, 0.42 m tall at most)', () => {
+    const b = (MODEL_BOUNDS as Record<string, readonly number[]>).headphones;
+    expect(b).toBeDefined();
+    const [w, h, d] = b;
+    expect(w).toBeLessThanOrEqual(0.47);
+    expect(d).toBeLessThanOrEqual(0.47);
+    expect(h).toBeLessThanOrEqual(0.42);
   });
 });
 

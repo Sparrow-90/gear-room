@@ -77,9 +77,44 @@ describe('BuildPanel', () => {
     expect(st().build!.draft.some((f) => f.id === 'F-A')).toBe(false);
     expect(screen.getByRole('alert')).toHaveTextContent('Nie można usunąć REGAŁ A');
   });
+  it('dla wieszaka przycisk i klawisz R przenoszą go na drugą ścianę', async () => {
+    act(() => {
+      st().addDraftFixture('hanger');
+    });
+    const user = userEvent.setup();
+    render(<BuildPanel />);
+    expect(screen.queryByRole('button', { name: 'Obróć o 90°' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Klawisz R przenosi na drugą ścianę/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Przenieś na drugą ścianę' }));
+    expect(draft('F-B')).toMatchObject({ rotation: 90, z: -2.25 });
+    await user.keyboard('r');
+    expect(draft('F-B')).toMatchObject({ rotation: 0, x: -3.25 });
+  });
+
+  it('dla mebla podłogowego zostaje „Obróć o 90°”', () => {
+    act(() => {
+      st().addDraftFixture('cabinet');
+    });
+    render(<BuildPanel />);
+    expect(screen.getByRole('button', { name: 'Obróć o 90°' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Przenieś na drugą ścianę' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Klawisz R obraca/)).toBeInTheDocument();
+  });
 });
 
 describe('BuildToolbar', () => {
+  it('biblioteka ma wieszak; dodany wisi na tylnej ścianie, a bez miejsca — komunikat', async () => {
+    const user = userEvent.setup();
+    render(<BuildToolbar />);
+    await user.click(screen.getByRole('button', { name: 'Wieszak' }));
+    expect(draft('F-B')).toMatchObject({ type: 'hanger', rotation: 0, x: -3.25 });
+    act(() => {
+      while (st().addDraftFixture('hanger'));
+    });
+    await user.click(screen.getByRole('button', { name: 'Wieszak' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
+  });
+
   it('brak miejsca daje komunikat', async () => {
     const user = userEvent.setup();
     render(<BuildToolbar />);

@@ -1,7 +1,9 @@
 export type AssetStatus = 'AVAILABLE' | 'CHECKED_OUT' | 'NEEDS_ATTENTION' | 'ARCHIVED';
 export type Role = 'admin' | 'member';
-export type Category = 'camera' | 'lens' | 'microphone' | 'wireless' | 'light' | 'tripod' | 'battery' | 'recorder' | 'accessory';
-export type FixtureType = 'shelf' | 'cabinet' | 'table' | 'case';
+export type Category = 'camera' | 'lens' | 'microphone' | 'wireless' | 'headphones' | 'light' | 'light_stand' | 'tripod' | 'battery' | 'recorder' | 'accessory';
+export type FixtureType = 'shelf' | 'cabinet' | 'table' | 'case' | 'hanger';
+/** Kind of a fixture's slots: gear rests on a board (`shelf`) or hangs from a hook (`hook`). */
+export type Mount = 'shelf' | 'hook';
 export interface User { id: string; name: string; role: Role; /** Online only; demo users have none. */ email?: string; /** Online only: one of the 90s pixel avatar presets; absent means initials. */ avatarKey?: string }
 /** `x`, `z`: centre of the footprint in metres. Levels and slots per level come from `FIXTURE_TYPES[type]`. */
 export interface Fixture { id: string; type: FixtureType; prefix: string; label: string; x: number; z: number; rotation: 0 | 90 | 180 | 270 }
@@ -15,7 +17,7 @@ export type EventAction =
 export interface ActivityEvent { id: string; assetId?: string; actorId: string; action: EventAction; occurredAt: string; operationId: string; payload?: Record<string, unknown> }
 export interface GearState { users: User[]; fixtures: Fixture[]; slots: Slot[]; assets: Asset[]; loans: Loan[]; issues: Issue[]; events: ActivityEvent[]; layoutVersion: number; nextFixturePrefix: string }
 export type RuleError = 'UNKNOWN_ASSET' | 'UNKNOWN_ISSUE' | 'NOT_AVAILABLE' | 'OPEN_ISSUE' | 'NO_ACTIVE_LOAN' | 'NOT_BORROWER' | 'NOT_ADMIN' | 'ACTIVE_LOAN' | 'SLOT_CHANGE_REQUIRES_ADMIN' | 'ISSUE_ALREADY_OPEN'
-  | 'LAYOUT_CONFLICT' | 'INVALID_LAYOUT' | 'EMPTY_NAME' | 'UNKNOWN_SLOT' | 'SLOT_OCCUPIED' | 'INVALID_INPUT';
+  | 'LAYOUT_CONFLICT' | 'INVALID_LAYOUT' | 'EMPTY_NAME' | 'UNKNOWN_SLOT' | 'SLOT_MOUNT_MISMATCH' | 'SLOT_OCCUPIED' | 'INVALID_INPUT';
 export type RuleResult = { ok: true; state: GearState; duplicate?: boolean } | { ok: false; error: RuleError };
 export interface OpContext { actorId: string; now: string; operationId: string; newId: () => string }
 export type ReturnCondition = 'OK' | 'NEEDS_ATTENTION';

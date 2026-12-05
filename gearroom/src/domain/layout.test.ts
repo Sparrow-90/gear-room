@@ -3,6 +3,7 @@ import { createSeed } from './seed';
 import { checkout, returnAsset } from './rules';
 import { saveLayout, validateLayout } from './layout';
 import { createAsset } from './catalog';
+import { snapCenter } from './fixtureTypes';
 import type { Fixture, GearState, OpContext, RuleResult } from './types';
 
 function ctx(actorId: string, opId: string): OpContext {
@@ -41,6 +42,41 @@ describe('validateLayout', () => {
     // Cabinet x 0..1 touches F-A's right edge (x 0); a second one touches the right wall (x 4).
     const fixtures = [...withCabinet(s, { x: 0.5, z: -2.75 }), cabinet({ id: 'F-C', prefix: 'C', label: 'Szafa C', x: 3.5, z: -2.75 })];
     expect(validateLayout(fixtures, s)).toEqual([]);
+  });
+
+  describe('wieszak (NOT_ON_WALL)', () => {
+    const hanger = (over: Partial<Fixture> = {}): Fixture => {
+      const f: Fixture = { id: 'F-H', type: 'hanger', prefix: 'H', label: 'WIESZAK H', x: 1.25, z: -2.85, rotation: 0, ...over };
+      return { ...f, ...snapCenter(f.type, f.rotation, f.x, f.z) };
+    };
+
+    it('przy tylnej ścianie (rotation 0) i przy lewej (rotation 90) → brak problemów', () => {
+      const s = createSeed();
+      expect(validateLayout([...s.fixtures, hanger()], s)).toEqual([]);
+      expect(validateLayout([...s.fixtures, hanger({ rotation: 90, x: -3.85, z: 0.25 })], s)).toEqual([]);
+    });
+
+    it('na środku pokoju albo przy złej rotacji → NOT_ON_WALL', () => {
+      const s = createSeed();
+      expect(validateLayout([...s.fixtures, hanger({ z: 0.15 })], s)).toEqual([{ code: 'NOT_ON_WALL', fixtureId: 'F-H' }]);
+      expect(validateLayout([...s.fixtures, hanger({ rotation: 180 })], s)).toEqual([{ code: 'NOT_ON_WALL', fixtureId: 'F-H' }]);
+      expect(validateLayout([...s.fixtures, hanger({ rotation: 270, x: -3.85, z: 0.25 })], s)).toEqual([{ code: 'NOT_ON_WALL', fixtureId: 'F-H' }]);
+    });
+
+    it('kolejność dla jednego mebla: OUT_OF_ROOM → NOT_ON_WALL → EMPTY_NAME', () => {
+      const s = createSeed();
+      expect(validateLayout([...s.fixtures, hanger({ z: 3.15, label: ' ' })], s)).toEqual([
+        { code: 'OUT_OF_ROOM', fixtureId: 'F-H' },
+        { code: 'NOT_ON_WALL', fixtureId: 'F-H' },
+        { code: 'EMPTY_NAME', fixtureId: 'F-H' },
+      ]);
+    });
+
+    it('saveLayout z wieszakiem poza ścianą → INVALID_LAYOUT', () => {
+      const s = createSeed();
+      expect(saveLayout(s, [...s.fixtures, hanger({ z: 0.15 })], s.layoutVersion, ctx('u-admin', 'op-1'))).toEqual({ ok: false, error: 'INVALID_LAYOUT' });
+      expect(saveLayout(s, [...s.fixtures, hanger()], s.layoutVersion, ctx('u-admin', 'op-1')).ok).toBe(true);
+    });
   });
 
   it('pusta nazwa → EMPTY_NAME', () => {
