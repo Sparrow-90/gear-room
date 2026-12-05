@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(81);
+select plan(85);
 
 -- Deterministic operation ids.
 create function tests.op(n int) returns uuid language sql immutable as
@@ -55,6 +55,14 @@ select is((select note_updated_by from loans where asset_id = :a1 and returned_a
 select isnt((select note_updated_at from loans where asset_id = :a1 and returned_at is null), null, 'note_updated_at set');
 select is((select payload from activity_events where operation_id = tests.op(1)::text), '{"note":"Dla Kasi"}'::jsonb,
   'CHECKOUT payload {note}');
+rollback to savepoint s;
+
+-- notatka złożona tylko z U+3000 (nie-ASCII spacja) zostaje tekstem (jak w demo)
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select is((public.checkout_asset(:a1, tests.op(1), E'\u3000'))->>'ok', 'true', 'checkout with U+3000-only note ok');
+select tests.logout();
+select is((select note from loans where asset_id = :a1 and returned_at is null), E'\u3000', 'U+3000-only note is kept as text');
 rollback to savepoint s;
 
 -- same spacje → brak notatki
@@ -126,6 +134,15 @@ select tests.logout();
 select is((select payload->'before' from activity_events where operation_id = tests.op(2)::text), 'null'::jsonb, 'before is JSON null');
 select is((select payload ? 'before' from activity_events where operation_id = tests.op(2)::text), true, 'before key present');
 select is((select payload->>'after' from activity_events where operation_id = tests.op(2)::text), 'Nowa', 'after = new note');
+rollback to savepoint s;
+
+-- set_loan_note: notatka tylko z U+3000 zostaje tekstem
+savepoint s;
+select tests.login_as('piotrek@studio-a.test');
+select public.checkout_asset(:a1, tests.op(1));
+select is(public.set_loan_note(:a1, E'\u3000', tests.op(2))->>'ok', 'true', 'U+3000-only note accepted');
+select tests.logout();
+select is((select note from loans where asset_id = :a1 and returned_at is null), E'\u3000', 'set_loan_note: U+3000-only note kept as text');
 rollback to savepoint s;
 
 -- admin na cudzym wypożyczeniu

@@ -1,6 +1,7 @@
 -- P2: optional, editable note on a loan (e.g. who the gear is for, until when, contact).
 -- The note lives on the loan, so a returned loan keeps it and a new loan starts without one.
--- Normalisation (same as return_asset's note): trim leading/trailing whitespace, empty → null.
+-- Normalisation: trim leading/trailing ASCII whitespace [ \t\n\r\f\v] (same class as the demo's normalizeNote;
+-- PG's \s would also match non-ASCII spaces such as U+3000), empty → null.
 -- Limit: 200 characters counted as code points (char_length), longer → INVALID_INPUT.
 
 alter table public.loans
@@ -28,7 +29,7 @@ begin
   select workspace_id into v_ws from public.memberships where user_id = v_uid for share;
   if v_ws is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
   if p_operation_id is null then return jsonb_build_object('ok', false, 'error', 'INVALID_INPUT'); end if;
-  v_note := nullif(regexp_replace(coalesce(p_note, ''), '^\s+|\s+$', '', 'g'), '');
+  v_note := nullif(regexp_replace(coalesce(p_note, ''), '^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$', '', 'g'), '');
   if char_length(v_note) > 200 then return jsonb_build_object('ok', false, 'error', 'INVALID_INPUT'); end if;
   if exists (select 1 from public.activity_events where workspace_id = v_ws and operation_id = p_operation_id::text) then
     return jsonb_build_object('ok', true, 'duplicate', true);
@@ -72,7 +73,7 @@ declare
   v_role text;
   v_asset public.assets;
   v_loan public.loans;
-  v_note text := nullif(regexp_replace(coalesce(p_note, ''), '^\s+|\s+$', '', 'g'), '');
+  v_note text := nullif(regexp_replace(coalesce(p_note, ''), '^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$', '', 'g'), '');
 begin
   select workspace_id, role into v_ws, v_role from public.memberships where user_id = v_uid for share;
   if v_ws is null then return jsonb_build_object('ok', false, 'error', 'NOT_MEMBER'); end if;
