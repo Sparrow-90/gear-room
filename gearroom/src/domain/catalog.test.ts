@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 import { checkout, openIssue, reportIssue, resolveIssue } from './rules';
 import { archiveAsset, createAsset, nextAssetCode, updateAsset } from './catalog';
 import { occupiedSlotIds } from './occupancy';
@@ -204,8 +204,8 @@ describe('rodzaj miejsca (SLOT_MOUNT_MISMATCH)', () => {
   it('updateAsset: zmiana kategorii razem z przeniesieniem na pasujące wolne miejsce → ok', () => {
     const r = ok(updateAsset(withHanger(), 'GR-0001', { category: 'light_stand', homeSlotId: 'H-1-3' }, admin('op-1')));
     expect(asset(r)).toMatchObject({ category: 'light_stand', homeSlotId: 'H-1-3', lastSlotId: 'H-1-3' });
-    const back = ok(updateAsset(withHanger(), 'GR-0009', { category: 'tripod', homeSlotId: 'A-3-1' }, admin('op-1')));
-    expect(asset(back, 'GR-0009')).toMatchObject({ category: 'tripod', homeSlotId: 'A-3-1' });
+    const back = ok(updateAsset(withHanger(), 'GR-0009', { category: 'accessory', homeSlotId: 'A-3-1' }, admin('op-1')));
+    expect(asset(back, 'GR-0009')).toMatchObject({ category: 'accessory', homeSlotId: 'A-3-1' });
   });
 
   it('updateAsset: zmiana miejsca sprawdza nową kategorię; kolejność UNKNOWN_SLOT → SLOT_MOUNT_MISMATCH → SLOT_OCCUPIED', () => {
@@ -219,6 +219,6 @@ describe('rodzaj miejsca (SLOT_MOUNT_MISMATCH)', () => {
   });
 
   it('updateAsset: zmiana kategorii w obrębie półki → ok', () => {
-    expect(asset(ok(updateAsset(withHanger(), 'GR-0001', { category: 'tripod' }, admin('op-1')))).category).toBe('tripod');
+    expect(asset(ok(updateAsset(withHanger(), 'GR-0001', { category: 'accessory' }, admin('op-1')))).category).toBe('accessory');
   });
 });

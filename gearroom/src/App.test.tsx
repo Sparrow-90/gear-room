@@ -1,3 +1,4 @@
+import { createShelfSeed } from './domain/seed';
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -6,7 +7,7 @@ import { AppShell } from './ui/AppShell';
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
   // jsdom has no WebGL; stub getContext with the same null result to avoid its "Not implemented" noise.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });

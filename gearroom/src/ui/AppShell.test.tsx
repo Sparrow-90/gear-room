@@ -1,3 +1,4 @@
+import { createShelfSeed } from '../domain/seed';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +16,7 @@ const stubMatchMedia = (matches: boolean) =>
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
 });
 
 afterEach(() => vi.unstubAllGlobals());

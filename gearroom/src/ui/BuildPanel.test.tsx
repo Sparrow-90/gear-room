@@ -1,3 +1,4 @@
+import { createShelfSeed } from '../domain/seed';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ const st = () => useGearStore.getState();
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
   act(() => {
     st().setCurrentUser('u-admin');
     st().enterBuild();

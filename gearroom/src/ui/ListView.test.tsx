@@ -1,3 +1,4 @@
+import { createShelfSeed } from '../domain/seed';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -6,7 +7,7 @@ import { ListView } from './ListView';
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
 });
 
 describe('ListView', () => {

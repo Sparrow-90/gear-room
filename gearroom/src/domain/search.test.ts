@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 import { searchAssets } from './search';
 
 describe('searchAssets', () => {

@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { slotsFor } from '../domain/fixtureTypes';
+import { createShelfSeed } from '../domain/seed';
 import type { Fixture } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
@@ -11,7 +12,7 @@ const st = () => useGearStore.getState();
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
   act(() => st().setCurrentUser('u-admin'));
 });
 
@@ -22,11 +23,14 @@ function addCabinet() {
   useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, cabinet], slots: [...d.slots, ...slotsFor(cabinet)], nextFixturePrefix: 'C' } });
 }
 
-const groups = (select: HTMLElement) =>
-  [...select.querySelectorAll('optgroup')].map((g) => ({
-    label: g.label,
-    options: [...g.querySelectorAll('option')].map((o) => o.textContent),
-  }));
+/** Groups of the select's options; with `enabledOnly`, only the options that are not greyed (groups left empty are dropped). */
+const groups = (select: HTMLElement, enabledOnly = true) =>
+  [...select.querySelectorAll('optgroup')]
+    .map((g) => ({
+      label: g.label,
+      options: [...g.querySelectorAll('option')].filter((o) => !enabledOnly || !o.disabled).map((o) => o.textContent),
+    }))
+    .filter((g) => g.options.length > 0);
 
 describe('AssetFormDialog — dodawanie', () => {
   it('NOWY SPRZĘT listuje tylko wolne miejsca, pogrupowane po modułach', () => {
@@ -197,12 +201,12 @@ describe('AssetFormDialog — rodzaj miejsca', () => {
     expect(st().data.assets.at(-1)).toMatchObject({ category: 'light_stand', homeSlotId: 'H-1-2' });
   });
 
-  it('statyw bez wolnego haczyka: komunikat o wieszaku i zablokowany zapis', async () => {
+  it('statyw oświetleniowy bez wolnego haczyka i boxa: komunikat o boxie i zablokowany zapis', async () => {
     const user = userEvent.setup();
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
     await user.type(screen.getByLabelText('Nazwa'), 'Manfrotto 1004');
     await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
-    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii. Dodaj wieszak w trybie budowy.')).toBeInTheDocument();
+    expect(screen.getByText('Brak wolnego miejsca dla tej kategorii. Dodaj box w trybie budowy.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
     await user.selectOptions(screen.getByLabelText('Rodzaj'), 'camera');
     expect(screen.queryByText(/Brak wolnego miejsca/)).not.toBeInTheDocument();
@@ -240,6 +244,99 @@ describe('AssetFormDialog — rodzaj miejsca', () => {
   });
 });
 
+/** Adds a saved stand box F-B (two rows of four compartments) in the back right corner. */
+function addBox() {
+  const box: Fixture = { id: 'F-B', type: 'stand_box', prefix: 'B', label: 'BOX B', x: 3.5, z: 2.75, rotation: 0 };
+  const d = st().data;
+  useGearStore.setState({ data: { ...d, fixtures: [...d.fixtures, box], slots: [...d.slots, ...slotsFor(box)], nextFixturePrefix: 'C' } });
+}
+
+const disabledOf = (select: HTMLElement) => [...select.querySelectorAll('option')].filter((o) => o.disabled).map((o) => o.textContent);
+const enabledOf = (select: HTMLElement) => [...select.querySelectorAll('option')].filter((o) => !o.disabled).map((o) => o.textContent);
+
+describe('AssetFormDialog — box na statywy (wyszarzanie)', () => {
+  it('otwarty z przegródki boxa: kategorie inne niż statyw i statyw oświetleniowy są wyszarzone, domyślnie „Statyw”', () => {
+    addBox();
+    render(<AssetFormDialog mode="create" presetSlotId="B-1-2" onClose={() => {}} onDone={() => {}} />);
+    const category = screen.getByLabelText('Rodzaj');
+    expect(category).toHaveValue('tripod');
+    expect(enabledOf(category)).toEqual(['Statyw oświetleniowy', 'Statyw']);
+    expect(disabledOf(category)).toContain('Kamera');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('B-1-2');
+  });
+
+  it('kategoria „Statyw”: półki wyszarzone, przegródki boxa aktywne i wybrana pierwsza; „Kamera” odwraca to i wybór wraca na półkę', async () => {
+    const user = userEvent.setup();
+    addBox();
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    const slot = screen.getByLabelText('Miejsce');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'tripod');
+    expect(disabledOf(slot)).toContain('A·1·1');
+    expect(disabledOf(slot)).not.toContain('B·1·1');
+    expect(enabledOf(slot)).toEqual(['B·1·1', 'B·1·2', 'B·1·3', 'B·1·4', 'B·2·1', 'B·2·2', 'B·2·3', 'B·2·4']);
+    expect(slot).toHaveValue('B-1-1');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'camera');
+    expect(disabledOf(slot)).toContain('B·1·1');
+    expect(disabledOf(slot)).not.toContain('A·1·1');
+    expect(slot).toHaveValue('A-1-1');
+  });
+
+  it('edycja: kategoria, dla której nie ma żadnego wolnego miejsca, jest wyszarzona', () => {
+    render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
+    const category = screen.getByLabelText('Rodzaj');
+    expect(disabledOf(category)).toEqual(expect.arrayContaining(['Statyw', 'Statyw oświetleniowy']));
+    expect(enabledOf(category)).toContain('Kamera');
+  });
+
+  it('edycja statywu w boxie: zmiana na statyw oświetleniowy zostaje w boxie i zapisuje', async () => {
+    const user = userEvent.setup();
+    addBox();
+    const d = st().data;
+    useGearStore.setState({ data: { ...d, assets: [...d.assets, { id: 'GR-0004', assetCode: 'GR-0004', name: 'Manfrotto 055', category: 'tripod', homeSlotId: 'B-1-1', lastSlotId: 'B-1-1', status: 'AVAILABLE', version: 1 }] } });
+    render(<AssetFormDialog mode="edit" assetId="GR-0004" onClose={() => {}} onDone={() => {}} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('B-1-1');
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(st().data.assets.find((a) => a.id === 'GR-0004')).toMatchObject({ category: 'light_stand', homeSlotId: 'B-1-1' });
+  });
+
+  it('edycja: statyw zostawiony na półce (legacy) da się przemianować bez zmiany miejsca i rodzaju', async () => {
+    const user = userEvent.setup();
+    const d = st().data;
+    useGearStore.setState({ data: { ...d, assets: [...d.assets, { id: 'GR-0004', assetCode: 'GR-0004', name: 'Manfrotto 055', category: 'tripod', homeSlotId: 'A-1-2', lastSlotId: 'A-1-2', status: 'AVAILABLE', version: 1 }] } });
+    render(<AssetFormDialog mode="edit" assetId="GR-0004" onClose={() => {}} onDone={() => {}} />);
+    expect(enabledOf(screen.getByLabelText('Rodzaj'))).toContain('Statyw');
+    expect(screen.getByLabelText('Miejsce')).toHaveValue('A-1-2');
+    const name = screen.getByLabelText('Nazwa');
+    await user.clear(name);
+    await user.type(name, 'Manfrotto 190');
+    const save = screen.getByRole('button', { name: 'Zapisz zmiany' });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(st().data.assets.find((a) => a.id === 'GR-0004')).toMatchObject({ name: 'Manfrotto 190', category: 'tripod', homeSlotId: 'A-1-2' });
+  });
+
+  it('statyw przy pełnym boxie: komunikat „Dodaj box w trybie budowy.”', async () => {
+    const user = userEvent.setup();
+    addBox();
+    const d = st().data;
+    const boxSlots = d.slots.filter((s) => s.fixtureId === 'F-B');
+    useGearStore.setState({
+      data: {
+        ...d,
+        assets: boxSlots.map((s, i) => ({
+          id: `T${i}`, assetCode: `GR-${String(i + 10).padStart(4, '0')}`, name: `T${i}`, category: 'tripod' as const,
+          homeSlotId: s.id, lastSlotId: s.id, status: 'AVAILABLE' as const, version: 1,
+        })),
+      },
+    });
+    render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'tripod');
+    expect(screen.getByText(/Dodaj box w trybie budowy\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dodaj sprzęt' })).toBeDisabled();
+  });
+});
+
 describe('AssetFormDialog — kabel i tablica', () => {
   it('kabel: lista miejsc zawiera kołki tablicy i półki', async () => {
     const user = userEvent.setup();
@@ -251,13 +348,13 @@ describe('AssetFormDialog — kabel i tablica', () => {
     expect(groups(screen.getByLabelText('Miejsce')).map((g) => g.label)).toEqual(['REGAŁ A', 'TABLICA P']);
   });
 
-  it('statyw z pełnym wieszakiem: komunikat „Dodaj wieszak”; słuchawki bez miejsca: ogólny', async () => {
+  it('statyw bez boxa: komunikat „Dodaj box”; kabel: bez komunikatu', async () => {
     const user = userEvent.setup();
     render(<AssetFormDialog mode="create" onClose={() => {}} onDone={() => {}} />);
     await user.selectOptions(screen.getByLabelText('Rodzaj'), 'light_stand');
-    expect(screen.getByText(/Dodaj wieszak w trybie budowy/)).toBeInTheDocument();
+    expect(screen.getByText(/Dodaj box w trybie budowy/)).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Rodzaj'), 'cable');
-    expect(screen.queryByText(/Dodaj wieszak/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dodaj box/)).not.toBeInTheDocument();
   });
 });
 
@@ -277,10 +374,10 @@ describe('AssetFormDialog — edycja', () => {
     const user = userEvent.setup();
     const onDone = vi.fn();
     render(<AssetFormDialog mode="edit" assetId="GR-0001" onClose={() => {}} onDone={onDone} />);
-    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'tripod');
+    await user.selectOptions(screen.getByLabelText('Rodzaj'), 'microphone');
     await user.selectOptions(screen.getByLabelText('Miejsce'), 'A-3-1');
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
-    expect(st().data.assets[0]).toMatchObject({ category: 'tripod', homeSlotId: 'A-3-1', lastSlotId: 'A-3-1' });
+    expect(st().data.assets[0]).toMatchObject({ category: 'microphone', homeSlotId: 'A-3-1', lastSlotId: 'A-3-1' });
     expect(onDone).toHaveBeenCalledWith('Zapisano zmiany.');
   });
 });

@@ -33,8 +33,8 @@ select results_eq(
   $$ select c, public.category_mounts(c) from unnest(array['camera','lens','microphone','wireless','headphones','light','light_stand',
        'tripod','battery','recorder','cable','accessory']) c order by c collate "C" $$,
   $$ values ('accessory', array['shelf']), ('battery', array['shelf']), ('cable', array['shelf','peg']), ('camera', array['shelf']),
-            ('headphones', array['shelf','peg']), ('lens', array['shelf']), ('light', array['shelf']), ('light_stand', array['hook']),
-            ('microphone', array['shelf']), ('recorder', array['shelf']), ('tripod', array['shelf']), ('wireless', array['shelf']) $$,
+            ('headphones', array['shelf','peg']), ('lens', array['shelf']), ('light', array['shelf']), ('light_stand', array['hook','stand']),
+            ('microphone', array['shelf']), ('recorder', array['shelf']), ('tripod', array['stand']), ('wireless', array['shelf']) $$,
   'category_mounts: matches CATEGORY_MOUNTS');
 select results_eq('select asset_code, category from public.assets order by workspace_id, asset_code',
   $$ values ('GR-0001', 'camera'), ('GR-0002', 'lens'), ('GR-0003', 'microphone'),

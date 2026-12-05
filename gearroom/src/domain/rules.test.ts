@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeed } from './seed';
+import { createShelfSeed as createSeed } from './seed';
 import { activeLoan, checkout, openIssue, reportIssue, resolveIssue, returnAsset, setLoanNote } from './rules';
 import { slotsFor } from './fixtureTypes';
 import type { Fixture, GearState, OpContext } from './types';

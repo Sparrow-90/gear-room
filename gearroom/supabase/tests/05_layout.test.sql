@@ -36,7 +36,7 @@ select results_eq(
   'select type, width, depth, height, levels, slots_per_level from public.fixture_types order by type',
   $$ values ('cabinet', 1::numeric, 0.5::numeric, 2.0::numeric, 4, 2), ('case', 1, 0.5, 0.35, 1, 2),
             ('hanger', 1.5, 0.3, 2.0, 1, 6), ('pegboard', 1.2, 0.2, 1.85, 2, 4),
-            ('shelf', 2, 0.5, 2.1, 3, 3), ('table', 1.5, 1, 0.75, 1, 3) $$,
+            ('shelf', 2, 0.5, 2.1, 3, 3), ('stand_box', 1, 0.5, 0.8, 2, 4), ('table', 1.5, 1, 0.75, 1, 3) $$,
   'fixture_types: FIXTURE_TYPES values, readable by members');
 select throws_ok($$ insert into public.fixture_types values ('sofa', 1, 1, 1, 1, 1) $$, '42501', null,
   'fixture_types: authenticated cannot insert');
@@ -514,10 +514,11 @@ savepoint s;
 select tests.login_as('ania@studio-b.test');
 select is(public.save_layout(jsonb_build_array(
     '{"id": "F-A", "type": "cabinet", "prefix": "A", "label": "SZAFA A", "x": -0.5, "z": -2.75, "rotation": 0}'::jsonb,
-    tests.cab()), 1, tests.op(1)), '{"ok": true, "layout_version": 2}'::jsonb, 'isolation: Ania saves Studio B with a new F-B');
+    '{"id": "F-B", "type": "stand_box", "prefix": "B", "label": "BOX B", "x": 3.5, "z": 2.75, "rotation": 0}'::jsonb,
+    tests.cab('{"id": "F-C", "prefix": "C", "label": "Szafa C"}')), 1, tests.op(1)), '{"ok": true, "layout_version": 2}'::jsonb, 'isolation: Ania saves Studio B with a new F-C');
 select tests.logout();
 select is(tests.layout_a(), :'layout_a0'::jsonb, 'isolation: Studio A unchanged (version, fixtures, slots)');
-select is((select count(*)::int from slots where workspace_id = :wsb and fixture_id = 'F-B'), 8, 'isolation: F-B slots created in Studio B');
+select is((select count(*)::int from slots where workspace_id = :wsb and fixture_id = 'F-C'), 8, 'isolation: F-C slots created in Studio B');
 select is((select count(*)::int from activity_events where workspace_id = :wsa), 0, 'isolation: no event in Studio A');
 select is((select count(*)::int from activity_events where workspace_id = :wsb and action = 'LAYOUT_SAVED'), 1, 'isolation: event in Studio B');
 rollback to savepoint s;
@@ -529,7 +530,7 @@ select is(public.save_layout(jsonb_build_array(tests.fa()), 1, tests.op(1)), '{"
   'isolation: Studio A fixtures sent by Ania → INVALID_LAYOUT');
 -- removing her own F-A reports only Studio B assets
 select is(public.save_layout('[]'::jsonb, 1, tests.op(2)),
-  '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "REMOVED_WITH_ASSETS", "fixtureId": "F-A", "assetIds": ["bbbbbbbb-0000-0000-0000-000000000001", "bbbbbbbb-0000-0000-0000-000000000002"]}]}'::jsonb,
+  '{"ok": false, "error": "INVALID_LAYOUT", "issues": [{"code": "REMOVED_WITH_ASSETS", "fixtureId": "F-A", "assetIds": ["bbbbbbbb-0000-0000-0000-000000000001"]}, {"code": "REMOVED_WITH_ASSETS", "fixtureId": "F-B", "assetIds": ["bbbbbbbb-0000-0000-0000-000000000002"]}]}'::jsonb,
   'isolation: REMOVED_WITH_ASSETS lists only Studio B assets');
 select tests.logout();
 select is(tests.layout_a(), :'layout_a0'::jsonb, 'isolation: Studio A still unchanged');
@@ -544,7 +545,8 @@ select tests.logout();
 select tests.login_as('ania@studio-b.test');
 select is(public.save_layout(jsonb_build_array(
     '{"id": "F-A", "type": "cabinet", "prefix": "A", "label": "SZAFA A", "x": -0.5, "z": -2.75, "rotation": 0}'::jsonb,
-    tests.cab()), 1, tests.op(1)), '{"ok": true, "layout_version": 2}'::jsonb, 'isolation: same operation id in another workspace is not a duplicate');
+    '{"id": "F-B", "type": "stand_box", "prefix": "B", "label": "BOX B", "x": 3.5, "z": 2.75, "rotation": 0}'::jsonb,
+    tests.cab('{"id": "F-C", "prefix": "C", "label": "Szafa C"}')), 1, tests.op(1)), '{"ok": true, "layout_version": 2}'::jsonb, 'isolation: same operation id in another workspace is not a duplicate');
 select tests.logout();
 rollback to savepoint s;
 

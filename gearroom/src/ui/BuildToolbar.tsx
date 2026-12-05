@@ -7,7 +7,7 @@ import { useMediaQuery } from './useMediaQuery';
 import './shared.css';
 import './Build.css';
 
-const TYPES: FixtureType[] = ['shelf', 'cabinet', 'table', 'case', 'hanger', 'pegboard'];
+const TYPES: FixtureType[] = ['shelf', 'cabinet', 'table', 'case', 'hanger', 'pegboard', 'stand_box'];
 
 /** Bar above the scene in build mode: fixture library and messages. Save and cancel live in the camera controls. */
 export function BuildToolbar() {

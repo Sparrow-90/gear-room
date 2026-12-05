@@ -1,3 +1,4 @@
+import { createShelfSeed } from '../domain/seed';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { slotsFor, snapCenter } from '../domain/fixtureTypes';
 import { onWall } from '../domain/mounts';
@@ -9,7 +10,7 @@ const first = () => useGearStore.getState().data.assets[0];
 
 beforeEach(() => {
   localStorage.clear();
-  useGearStore.setState(useGearStore.getInitialState());
+  useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
 });
 
 describe('useGearStore', () => {
@@ -52,7 +53,7 @@ describe('useGearStore', () => {
   it('uszkodzony localStorage → stan z seeda', async () => {
     localStorage.setItem('gearroom-poc', '{"state":{"data":{"assets":"x"}},"version":1}');
     await useGearStore.persist.rehydrate();
-    expect(useGearStore.getState().data.assets.length).toBe(3);
+    expect(useGearStore.getState().data.assets.length).toBe(createSeed().assets.length);
   });
   it('migruje zapis v1 do v2 bez utraty wypożyczeń i zdarzeń', async () => {
     const slots = [1, 2, 3].flatMap((level) => [1, 2, 3].map((i) => (
@@ -87,7 +88,7 @@ describe('useGearStore', () => {
     const id = first().id;
     useGearStore.getState().checkoutAsset(id);
     const saved = useGearStore.getState().data;
-    useGearStore.setState(useGearStore.getInitialState());
+    useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
     localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: saved, currentUserId: 'u-member' }, version: 2 }));
     await useGearStore.persist.rehydrate();
     expect(useGearStore.getState().data).toEqual(saved);
@@ -97,18 +98,26 @@ describe('useGearStore', () => {
   it('zapis v2 ze sprzętem wireless przechodzi walidację i nie wraca do seeda', async () => {
     const d = useGearStore.getState().data;
     const saved = { ...d, assets: [...d.assets, { id: 'GR-0099', assetCode: 'GR-0099', name: 'Rode Wireless GO', category: 'wireless' as const, homeSlotId: 'A-3-1', lastSlotId: 'A-3-1', status: 'AVAILABLE' as const, version: 1 }] };
-    useGearStore.setState(useGearStore.getInitialState());
+    useGearStore.setState({ ...useGearStore.getInitialState(), data: createShelfSeed() });
     localStorage.setItem('gearroom-poc', JSON.stringify({ state: { data: saved, currentUserId: 'u-admin' }, version: 2 }));
     await useGearStore.persist.rehydrate();
     expect(useGearStore.getState().data).toEqual(saved);
     expect(useGearStore.getState().data.assets.at(-1)!.category).toBe('wireless');
   });
 
-  it('seed v2 ma layoutVersion 1 i kolejny prefiks B', () => {
+  it('seed półkowy (createShelfSeed) ma layoutVersion 1 i kolejny prefiks B', () => {
     const { data } = useGearStore.getState();
     expect(data.layoutVersion).toBe(1);
     expect(data.nextFixturePrefix).toBe('B');
     expect(data.fixtures[0]).toEqual({ id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1, z: -2.75, rotation: 0 });
+  });
+
+  it('początkowe dane demo sklepu to createSeed(): box F-B, GR-0004 w B-1-1, prefiks C', () => {
+    const { data } = useGearStore.getInitialState();
+    expect(data).toEqual(createSeed());
+    expect(data.fixtures.some((f) => f.id === 'F-B' && f.type === 'stand_box')).toBe(true);
+    expect(data.assets.find((a) => a.id === 'GR-0004')?.homeSlotId).toBe('B-1-1');
+    expect(data.nextFixturePrefix).toBe('C');
   });
 
   it('select i focusAsset czyszczą lastError z poprzedniej karty', () => {

@@ -198,9 +198,18 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`. Lista typów montowanych na ścianie w SQL `save_layout` (`r.type in ('hanger','pegboard')`, migracja `20261205000017_pegboard.sql`) musi odpowiadać `FIXTURE_TYPES[*].wallMounted`.
 - E2E: nowy `e2e:pegboard` (5 scenariuszy: tablica w trybie budowy i zapis, kabel na kołku, brak kołków dla statywu/kamery, słuchawki na kołku, pobranie i zwrot przez członka); `e2e:hanger` dopasowany do nowego komunikatu `NOT_ON_WALL`.
 
+## P3d — box na statywy (gałąź `feat/p3d-tripod`, 2026-12-05) — gotowe
+- Nowy mebel podłogowy „Box” (1,0 × 0,5 × 0,8 m, 2 rzędy po 4 przegródki; rząd przedni niski, tylny wyższy) stojący w dowolnym miejscu pokoju (bez ściany); rodzaj miejsca `stand`.
+- Statyw foto/wideo stoi tylko w boxie (stoi na dnie przegródki, pełnej wysokości); statyw oświetleniowy wisi na haczyku wieszaka albo stoi w boxie (model odwrócony). Reszta kategorii bez zmian.
+- Formularz sprzętu pokazuje niepasujące wolne miejsca jako wyszarzone opcje (zamiast ich ukrywać) i wyszarza kategorie niepasujące do miejsca; brak miejsca → „Dodaj box w trybie budowy.”
+- Baza: migracja `20261205000018_stand_box.sql` (typ `stand_box`, `stand`, `category_mounts`; `save_layout` bez zmian, box nie jest ścienny); pgTAP `13_stand_box.test.sql`. Seed SQL: Studio B ma box F-B ze statywem GR-0002 w B-1-1 (Studio A zostaje bez boxa, żeby nie przesuwać numeracji GR-0004 w testach); demo bez bazy (`createSeed`) ma box B ze statywem GR-0004.
+- **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`. Lista typów montowanych na ścianie w SQL `save_layout` (`r.type in ('hanger','pegboard')`, migracja `20261205000017_pegboard.sql`) musi odpowiadać `FIXTURE_TYPES[*].wallMounted`.
+- E2E: nowy `e2e:standbox` (5 scenariuszy: box w trybie budowy i zapis, formularz „Statyw” z aktywnymi przegródkami i wyszarzonymi półkami, „Kamera” z wyszarzonym boxem, pobranie i zwrot przez członka, trwałość po odświeżeniu); `e2e:hanger` i `e2e:pegboard` liczą tylko aktywne opcje. Formularz otwierany z przegródki w scenie 3D (klik w kanwę) pokrywają testy jednostkowe.
+- Użytkownicy demo ze starszym zapisanym stanem demo zachowują swój układ; box jest w trybie budowy, a „Reset demo” wczytuje nowy seed z boxem.
+- P3 (meble i sprzęt) zamknięte: P3a–P3d gotowe.
+
 ## Następny krok
-- **P3d:** statyw foto/wideo na 2 sloty (wg roadmapy); przy nowych rodzajach miejsc zaktualizować `category_mounts` w SQL razem z `CATEGORY_MOUNTS`.
-- Szczegóły P3d wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
+- **P4:** tryb budowy (mebel przy ścianie sam obraca się frontem do pokoju, kolor mebla do wyboru) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`.
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

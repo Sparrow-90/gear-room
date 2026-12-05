@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from '../../domain/categories';
-import { HANGING_BOUNDS, MODEL_BOUNDS } from '../layout';
+import { HANGING_BOUNDS, MODEL_BOUNDS, STAND_BOUNDS } from '../layout';
 import { boundsFor, hangsDown, MODELS, MODELS_BY_MOUNT, MODELS_BY_NAME, modelFor } from './index';
 import { LightStandModel } from './LightStandModel';
 
@@ -15,6 +15,52 @@ describe('MODELS_BY_MOUNT', () => {
     expect(MODELS_BY_MOUNT.shelf).toBe(MODELS);
     expect((MODELS as Record<string, unknown>).light_stand).toBeUndefined();
     expect(MODELS_BY_MOUNT.hook.light_stand).toBe(LightStandModel);
+  });
+});
+
+describe('stand models (stand box)', () => {
+  it('tripod and light stand have their own standing model; the lying tripod is gone', () => {
+    expect(MODELS_BY_NAME.stand.tripod).toBeTypeOf('function');
+    expect(MODELS_BY_NAME.stand.light_stand).toBeTypeOf('function');
+    expect(MODELS_BY_NAME.stand.light_stand).not.toBe(LightStandModel);
+    expect((MODELS as Record<string, unknown>).tripod).toBeUndefined();
+    expect(modelFor('tripod', 'stand')).toBe(MODELS_BY_NAME.stand.tripod);
+    expect(modelFor('light_stand', 'stand')).toBe(MODELS_BY_NAME.stand.light_stand);
+  });
+  it('a tripod or light stand outside the box falls back sanely (hook model, else the accessory)', () => {
+    expect(modelFor('light_stand', 'hook')).toBe(LightStandModel);
+    expect(modelFor('tripod', 'shelf')).toBe(MODELS.accessory);
+    expect(modelFor('tripod', 'hook')).toBe(MODELS.accessory);
+    expect(boundsFor('tripod', 'shelf')).toEqual(MODEL_BOUNDS.accessory);
+  });
+  it('stand models stand (origin at the floor), the hook model still hangs', () => {
+    expect(hangsDown('light_stand', 'stand')).toBe(false);
+    expect(hangsDown('tripod', 'stand')).toBe(false);
+    expect(hangsDown('light_stand', 'hook')).toBe(true);
+    expect(hangsDown('camera', 'stand')).toBe(false);
+  });
+  it('boundsFor picks the standing bounds in the box, the hanging ones on the hook', () => {
+    expect(boundsFor('tripod', 'stand')).toBe(STAND_BOUNDS.tripod);
+    expect(boundsFor('light_stand', 'stand')).toBe(STAND_BOUNDS.light_stand);
+    expect(boundsFor('light_stand', 'hook')).toBe(MODEL_BOUNDS.light_stand);
+    expect(boundsFor('camera', 'stand')).toBe(MODEL_BOUNDS.camera);
+  });
+  it('standing bounds: about 0.85 m tripod, about 1 m light stand, at most 0.24 m across and deep', () => {
+    const [tw, th, td] = STAND_BOUNDS.tripod;
+    expect(th).toBeGreaterThanOrEqual(0.8);
+    expect(th).toBeLessThanOrEqual(0.9);
+    expect(tw).toBeLessThanOrEqual(0.24);
+    expect(td).toBeLessThanOrEqual(0.24);
+    const [lw, lh, ld] = STAND_BOUNDS.light_stand;
+    expect(lh).toBeGreaterThanOrEqual(0.95);
+    expect(lh).toBeLessThanOrEqual(1.05);
+    expect(lw).toBeLessThanOrEqual(0.24);
+    expect(ld).toBeLessThanOrEqual(0.24);
+  });
+  it('every stand model has standing bounds', () => {
+    for (const category of Object.keys(MODELS_BY_MOUNT.stand)) {
+      expect((STAND_BOUNDS as Record<string, unknown>)[category], category).toBeDefined();
+    }
   });
 });
 
