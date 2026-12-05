@@ -52,8 +52,9 @@ export const COLORS = {
  * the SYMMETRIC extent 2·max(|min|, |max|) of the model on x and z (not max − min), h is the top. Rounded up to 0.01 m;
  * Highlight adds another 0.02 m on every side. The gallery (?gallery) measures and flags any model that exceeds these.
  * Every shelf model fits the tightest slot of any shelf-mount fixture type (cabinet: 0.47 m between walls, 0.42 m clear
- * height). MODEL_BOUNDS holds the shelf (lying) bounds of every category; the light stand, which only hangs, keeps its
- * hanging bounds here too. Models that hang have their bounds in HANGING_BOUNDS (stand models stand on the box floor and use MODEL_BOUNDS until P3d adds their own).
+ * height). MODEL_BOUNDS holds the shelf bounds of every category; the light stand, which has no shelf model, keeps its
+ * hanging bounds here too, and the tripod (standing model only) the bounds of the accessory model drawn for it on a shelf.
+ * Models that hang have their bounds in HANGING_BOUNDS, models standing in the box in STAND_BOUNDS.
  */
 export const MODEL_BOUNDS = {
   camera: [0.31, 0.22, 0.35],
@@ -63,7 +64,7 @@ export const MODEL_BOUNDS = {
   headphones: [0.31, 0.06, 0.29],
   light: [0.24, 0.29, 0.32],
   light_stand: [0.13, 0.99, 0.12],
-  tripod: [0.43, 0.1, 0.13],
+  tripod: [0.31, 0.07, 0.21],
   battery: [0.27, 0.21, 0.08],
   recorder: [0.16, 0.05, 0.27],
   cable: [0.24, 0.03, 0.22],
@@ -89,6 +90,33 @@ export const HANGING_BOUNDS = {
 } as const satisfies Record<Exclude<Mount, 'shelf' | 'stand'>, Partial<Record<Category, readonly [number, number, number]>>>;
 
 /**
+ * Stand box body in its local frame (front = +z): panel thicknesses and wall heights. The compartment floors (both rows)
+ * are at `floor` = FIXTURE_TYPES.stand_box.levelHeights; the box stands on casters below `base`. The side walls and the
+ * dividers rise in a slope from the low front wall (`frontH`) to the back wall (`backH`, the fixture height).
+ */
+export const STAND_BOX = {
+  /** Outer panels (sides, front, back). */
+  wall: 0.016,
+  /** Row divider (z = 0) and compartment dividers. */
+  divider: 0.012,
+  /** Underside of the box body (the casters fill the gap to the floor). */
+  base: 0.05,
+  floor: FIXTURE_TYPES.stand_box.levelHeights[0],
+  frontH: 0.5,
+  backH: FIXTURE_TYPES.stand_box.height,
+};
+
+/**
+ * Bounds [w, h, d] of the models standing in the stand box (`stand` mount), origin at the compartment floor, the model
+ * grows up. w and d are symmetric extents like MODEL_BOUNDS and fit the narrowest compartment (outer column: 0.218 m
+ * between divider and side wall; 0.228 m between row divider and front/back wall).
+ */
+export const STAND_BOUNDS = {
+  tripod: [0.15, 0.85, 0.19],
+  light_stand: [0.13, 1.01, 0.12],
+} as const satisfies Partial<Record<Category, readonly [number, number, number]>>;
+
+/**
  * Pegboard body in its local frame (z = 0 is the peg hang line, the wall is at -depth/2 = -0.1): battens on the wall,
  * the board in front of them, pegs reaching out to just past z = 0. Board spans y `bottom`…`top`.
  */
@@ -111,9 +139,10 @@ export function fixtureBounds(type: FixtureType): [number, number, number] {
 }
 
 const EMPTY_SLOT_SIZES = Object.fromEntries(
-  Object.values(FIXTURE_TYPES).map(({ type, width, depth, slotsPerLevel, levelZ }) =>
-    // Two rows in depth (stand box): each compartment is half the depth, minus the walls.
-    [type, [width / slotsPerLevel - 0.08, 0.25, levelZ ? depth / 2 - 0.04 : depth - 0.1] as const]),
+  Object.values(FIXTURE_TYPES).map(({ type, width, depth, slotsPerLevel, levelZ, mount }) =>
+    // Two rows in depth (stand box): each compartment is half the depth, minus the walls. A box compartment's ghost is
+    // as tall as a standing tripod: a 0.25 m one would hide (and lose clicks) behind the walls.
+    [type, [width / slotsPerLevel - 0.08, mount === 'stand' ? STAND_BOUNDS.tripod[1] : 0.25, levelZ ? depth / 2 - 0.04 : depth - 0.1] as const]),
 ) as Record<FixtureType, readonly [number, number, number]>;
 
 /**

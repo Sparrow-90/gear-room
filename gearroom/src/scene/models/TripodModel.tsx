@@ -2,46 +2,71 @@ import { RoundedBox } from '@react-three/drei';
 import { Ed } from './outline';
 import { knurl, lathe, MAT } from './parts';
 
-/** Apex height (top casting) and apex radius of the folded tripod, which stands upright in local space. */
-const APEX_Y = 0.3;
-const APEX_R = 0.03;
-/** Total length of the tripod (apex + head + plate); it lies on the shelf along local x. */
-const TOTAL_H = APEX_Y + 0.114;
-/** Upper (rubber-gripped) leg section length; the lower section covers the rest. */
-const UPPER = APEX_Y * 0.55;
-/** Legs closed into a parallel bundle: two on the bottom so it rests steadily when laid down. */
+/** Heights (y, from the feet up) of the folded video tripod: leg lock, top of the legs, bowl casting, head, camera plate. */
+const LOCK_Y = 0.36;
+const HIP_Y = 0.655;
+const CASTING_Y = 0.672;
+const HEAD_Y = 0.77;
+const PLATE_TOP = 0.85;
+/** Legs folded into a near-parallel bundle: distance of each twin-tube leg from the centre, half gap between its two tubes. */
+const LEG_R = 0.046;
+const TUBE_GAP = 0.013;
+/** One leg faces the front (+z); the pan bar folds down at the back (-z), between the two rear legs. */
 const LEG_ANGLES = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+const UPPER_R = 0.0085;
+const LOWER_R = 0.0065;
+const PAN_Z = -0.082;
+const PAN_TOP = HEAD_Y - 0.01;
+const PAN_LEN = 0.36;
 
-const BOWL = lathe([[0, 0], [0.03, 0.002], [0.038, 0.012], [0.04, 0.022], [0, 0.022]], 32);
-const PAN_LOCK = knurl(0.012, 0.012, 12, 0.002);
+/** 75 mm bowl on top of the leg casting, levelling ball and its lock under it. */
+const BOWL = lathe([[0, 0], [0.045, 0.002], [0.056, 0.014], [0.058, 0.024], [0, 0.024]], 32);
+const DRAG_KNOB = knurl(0.016, 0.014, 14, 0.002);
 
-/** One two-section leg hanging straight down from the apex. */
+/** One twin-tube leg along local +z: carbon upper tubes, a lever lock, thinner alloy lower tubes, rubber foot, hinge at the top. */
 function Leg() {
-  const len = APEX_Y;
+  const upper = HIP_Y - LOCK_Y;
+  const lower = LOCK_Y - 0.02;
   return (
-    <group position={[APEX_R, APEX_Y, 0]}>
-      <mesh position={[0, -UPPER / 2, 0]} material={MAT.body} castShadow>
-        <cylinderGeometry args={[0.011, 0.011, UPPER, 16]} />
+    <group position={[0, 0, LEG_R]}>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * TUBE_GAP, 0, 0]}>
+          <mesh position={[0, LOCK_Y + upper / 2, 0]} material={MAT.body} castShadow>
+            <cylinderGeometry args={[UPPER_R, UPPER_R, upper, 12]} />
+            <Ed />
+          </mesh>
+          <mesh position={[0, 0.02 + lower / 2, 0]} material={MAT.metal} castShadow>
+            <cylinderGeometry args={[LOWER_R, LOWER_R, lower, 10]} />
+          </mesh>
+        </group>
+      ))}
+      {/* Lever lock clamping both tubes, with the lever folded flat on the outside. */}
+      <mesh position={[0, LOCK_Y, 0]} material={MAT.rubber} castShadow>
+        <boxGeometry args={[2 * TUBE_GAP + 0.024, 0.05, 0.026]} />
         <Ed />
       </mesh>
-      <mesh position={[0, -0.03, 0]} material={MAT.rubber}>
-        <cylinderGeometry args={[0.014, 0.014, 0.05, 16]} />
+      <mesh position={[0, LOCK_Y + 0.005, 0.016]} material={MAT.body}>
+        <boxGeometry args={[0.016, 0.045, 0.006]} />
       </mesh>
-      <mesh position={[0, -UPPER, 0]} material={MAT.rubber}>
-        <cylinderGeometry args={[0.015, 0.013, 0.02, 16]} />
+      {/* Hip hinge under the casting and the foot. */}
+      <mesh position={[0, HIP_Y + 0.006, -0.004]} material={MAT.body} castShadow>
+        <boxGeometry args={[2 * TUBE_GAP + 0.022, 0.03, 0.03]} />
+        <Ed />
       </mesh>
-      <mesh position={[0, -(UPPER + len) / 2, 0]} material={MAT.metal} castShadow>
-        <cylinderGeometry args={[0.0075, 0.0075, len - UPPER, 12]} />
-      </mesh>
-      <mesh position={[0, -len + 0.006, 0]} material={MAT.rubber}>
-        <sphereGeometry args={[0.011, 16, 8]} />
+      <mesh position={[0, 0.013, 0]} material={MAT.rubber}>
+        <boxGeometry args={[2 * TUBE_GAP + 0.018, 0.026, 0.022]} />
       </mesh>
     </group>
   );
 }
 
-/** Folded video tripod in upright local space: closed legs, fluid head with bowl, quick-release plate and pan bar laid along the legs. */
-function Tripod() {
+/**
+ * Full-size folded video tripod standing upright in a box compartment: three twin-tube legs closed into a bundle, leg
+ * casting with a 75 mm bowl, fluid head with tilt and drag knobs, quick-release camera plate on top and the pan bar
+ * swung down along the back legs. Origin at the bottom (the feet), on the compartment centre; about 0.85 m tall
+ * (STAND_BOUNDS.tripod).
+ */
+export function TripodModel() {
   return (
     <group>
       {LEG_ANGLES.map((a) => (
@@ -49,42 +74,58 @@ function Tripod() {
           <Leg />
         </group>
       ))}
-      <mesh position={[0, APEX_Y, 0]} material={MAT.body} castShadow>
-        <cylinderGeometry args={[0.042, 0.036, 0.026, 32]} />
+      {/* Leg casting and bowl. */}
+      <mesh position={[0, CASTING_Y, 0]} material={MAT.body} castShadow>
+        <cylinderGeometry args={[0.06, 0.05, 0.03, 32]} />
         <Ed />
       </mesh>
-      <mesh geometry={BOWL} position={[0, APEX_Y + 0.013, 0]} material={MAT.metal} />
-      <mesh position={[0, APEX_Y + 0.05, 0]} material={MAT.body} castShadow>
-        <cylinderGeometry args={[0.03, 0.033, 0.03, 32]} />
+      <mesh geometry={BOWL} position={[0, CASTING_Y + 0.015, 0]} material={MAT.metal} />
+      <mesh position={[0, CASTING_Y - 0.03, 0]} material={MAT.body}>
+        <cylinderGeometry args={[0.012, 0.012, 0.04, 12]} />
+      </mesh>
+      {/* Fluid head: pan base, body with the tilt drum, knobs on both sides. */}
+      <mesh position={[0, HEAD_Y - 0.052, 0]} material={MAT.body} castShadow>
+        <cylinderGeometry args={[0.046, 0.05, 0.026, 32]} />
         <Ed />
       </mesh>
-      <mesh geometry={PAN_LOCK} position={[0.035, APEX_Y + 0.045, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.metal} />
-      <RoundedBox args={[0.064, 0.042, 0.06]} radius={0.012} smoothness={3} position={[0, APEX_Y + 0.085, 0]} material={MAT.body} castShadow>
+      <mesh position={[0, HEAD_Y - 0.036, 0]} material={MAT.accent}>
+        <cylinderGeometry args={[0.0465, 0.0465, 0.005, 32]} />
+      </mesh>
+      <RoundedBox args={[0.088, 0.07, 0.084]} radius={0.016} smoothness={3} position={[0, HEAD_Y, 0]} material={MAT.body} castShadow>
         <Ed />
       </RoundedBox>
-      <mesh position={[0.036, APEX_Y + 0.085, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.accent}>
-        <cylinderGeometry args={[0.012, 0.012, 0.01, 20]} />
+      <mesh position={[0, HEAD_Y + 0.004, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.body} castShadow>
+        <cylinderGeometry args={[0.03, 0.03, 0.1, 24]} />
+        <Ed />
       </mesh>
-      <mesh position={[0, APEX_Y + 0.11, 0]} material={MAT.metal}>
-        <boxGeometry args={[0.05, 0.008, 0.09]} />
+      <mesh geometry={DRAG_KNOB} position={[0.06, HEAD_Y + 0.004, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.rubber} />
+      <mesh geometry={DRAG_KNOB} position={[-0.06, HEAD_Y + 0.004, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.rubber} />
+      <mesh position={[0.07, HEAD_Y + 0.004, 0]} rotation={[0, 0, Math.PI / 2]} material={MAT.metal}>
+        <cylinderGeometry args={[0.006, 0.006, 0.006, 12]} />
       </mesh>
-      <group position={[0, APEX_Y + 0.06, 0.052]} rotation={[-Math.PI / 2, 0, 0]}>
-        <mesh position={[0, 0, -0.08]} rotation={[Math.PI / 2, 0, 0]} material={MAT.metal}>
-          <cylinderGeometry args={[0.006, 0.006, 0.16, 12]} />
-        </mesh>
-        <mesh position={[0, 0, -0.135]} rotation={[Math.PI / 2, 0, 0]} material={MAT.rubber}>
-          <cylinderGeometry args={[0.01, 0.01, 0.055, 16]} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/** Folded tripod lying on the shelf along local x, head at -x. Origin at bottom, on the slot centre (the bundle is slightly off-centre along x). */
-export function TripodModel() {
-  return (
-    <group position={[TOTAL_H / 2, 0.05, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <Tripod />
+      {/* Quick-release clamp and the long camera plate. */}
+      <mesh position={[0, PLATE_TOP - 0.02, 0]} material={MAT.body} castShadow>
+        <boxGeometry args={[0.07, 0.018, 0.09]} />
+        <Ed />
+      </mesh>
+      <mesh position={[0, PLATE_TOP - 0.006, 0.006]} material={MAT.metal} castShadow>
+        <boxGeometry args={[0.05, 0.012, 0.13]} />
+      </mesh>
+      {/* Pan bar: clamp rosette on the back of the head, bar swung down along the back legs, rubber grip at the end. */}
+      <mesh position={[0, PAN_TOP, PAN_Z + 0.03]} rotation={[Math.PI / 2, 0, 0]} material={MAT.body}>
+        <cylinderGeometry args={[0.016, 0.016, 0.03, 16]} />
+      </mesh>
+      <mesh position={[0, PAN_TOP - PAN_LEN / 2 + 0.008, PAN_Z]} material={MAT.metal} castShadow>
+        <cylinderGeometry args={[0.0075, 0.0075, PAN_LEN, 12]} />
+        <Ed />
+      </mesh>
+      <mesh position={[0, PAN_TOP + 0.008, PAN_Z + 0.008]} rotation={[Math.PI / 4, 0, 0]} material={MAT.metal}>
+        <cylinderGeometry args={[0.0075, 0.0075, 0.024, 12]} />
+      </mesh>
+      <mesh position={[0, PAN_TOP - PAN_LEN + 0.06, PAN_Z]} material={MAT.rubber} castShadow>
+        <cylinderGeometry args={[0.011, 0.011, 0.11, 14]} />
+        <Ed />
+      </mesh>
     </group>
   );
 }

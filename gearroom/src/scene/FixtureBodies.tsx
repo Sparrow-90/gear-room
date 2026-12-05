@@ -3,7 +3,7 @@ import { Color, Euler, type InstancedMesh, Matrix4, Quaternion, Vector3 } from '
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { FixtureType } from '../domain/types';
 import { extrude } from './models/parts';
-import { COLORS, FIXTURE_BOARD as T, PEGBOARD, slotLocalX } from './layout';
+import { COLORS, FIXTURE_BOARD as T, PEGBOARD, slotLocalX, STAND_BOX } from './layout';
 
 /** Colours of a fixture body: main panels, the recessed (back / foam) parts and dark metal hardware (hanger). */
 export interface BodyColors { main: string; back: string; metal: string }
@@ -272,18 +272,74 @@ function PegboardBody({ c }: { c: BodyColors }) {
   );
 }
 
-/** Placeholder box body (P3d replaces it): a tray with four walls, open at the top, 0.8 m high. */
+/** Top edge of the stand box's side walls and dividers: a straight slope from the low front wall up to the back wall. */
+function boxSlope(z: number): number {
+  const { depth: d } = FIXTURE_TYPES.stand_box;
+  const { frontH, backH } = STAND_BOX;
+  return frontH + ((d / 2 - z) / d) * (backH - frontH);
+}
+
+/**
+ * Side panel or divider profile seen from the side, extruded across x. Shape x is -z (it is turned +π/2 about y), y up:
+ * from `bottom` at the front (z = zFront) and back (z = -zFront), up to the slope.
+ */
+function slopedPanel(zFront: number, bottom: number, thickness: number) {
+  return extrude([[-zFront, bottom], [zFront, bottom], [zFront, boxSlope(-zFront)], [-zFront, boxSlope(zFront)]], thickness, 0);
+}
+
+const BOX_SIDE = slopedPanel(FIXTURE_TYPES.stand_box.depth / 2, STAND_BOX.base, STAND_BOX.wall);
+const BOX_DIVIDER = slopedPanel(FIXTURE_TYPES.stand_box.depth / 2 - STAND_BOX.wall, STAND_BOX.floor, STAND_BOX.divider);
+
+/** Swivel caster under a corner: top plate, fork, rubber wheel touching the floor (y = 0). */
+function Caster({ color }: { color: string }) {
+  const r = 0.019;
+  return (
+    <group>
+      <Metal size={[0.05, 0.005, 0.05]} position={[0, STAND_BOX.base - 0.0025, 0]} color={color} />
+      <Metal size={[0.028, STAND_BOX.base - 0.005 - r, 0.02]} position={[0, (STAND_BOX.base - 0.005 + r) / 2, -0.008]} color={color} />
+      <mesh position={[0, r, -0.008]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[r, r, 0.016, 16]} />
+        <meshStandardMaterial color={COLORS.gearSoft} roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Mobile box for stands (after the user's photo): a white carcass on four casters, a low front wall and a tall back
+ * wall with sloped sides between them, a row divider and three dividers per row making 2 × 4 compartments. Front = +z;
+ * the compartment floors are at STAND_BOX.floor (the level heights).
+ */
 function StandBoxBody({ c }: { c: BodyColors }) {
-  const { width: w, depth: d, height: h } = FIXTURE_TYPES.stand_box;
+  const { width: w, depth: d, slotsPerLevel: n } = FIXTURE_TYPES.stand_box;
+  const { wall, divider, base, floor, frontH, backH } = STAND_BOX;
+  const inner = w - 2 * wall;
+  const rowH = boxSlope(0);
   return (
     <>
-      <Board size={[w, T, d]} position={[0, 0.06 + T / 2, 0]} color={c.main} />
       {[-1, 1].map((side) => (
-        <Board key={side} size={[T, h, d]} position={[side * (w / 2 - T / 2), h / 2, 0]} color={c.main} />
+        <mesh key={side} geometry={BOX_SIDE} position={[side * (w / 2 - wall / 2), 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={c.main} roughness={0.8} />
+        </mesh>
       ))}
-      {[-1, 1].map((side) => (
-        <Board key={side} size={[w - 2 * T, h, T]} position={[0, h / 2, side * (d / 2 - T / 2)]} color={c.back} />
+      <Board size={[inner, frontH - base, wall]} position={[0, (frontH + base) / 2, d / 2 - wall / 2]} color={c.main} />
+      <Board size={[inner, backH - base, wall]} position={[0, (backH + base) / 2, -d / 2 + wall / 2]} color={c.main} />
+      <Board size={[inner, floor - base, d - 2 * wall]} position={[0, (floor + base) / 2, 0]} color={c.back} />
+      <Board size={[inner, rowH - floor, divider]} position={[0, (rowH + floor) / 2, 0]} color={c.back} />
+      {Array.from({ length: n - 1 }, (_, i) => {
+        const x = (slotLocalX({ type: 'stand_box' }, i + 1) + slotLocalX({ type: 'stand_box' }, i + 2)) / 2;
+        return (
+          <mesh key={x} geometry={BOX_DIVIDER} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow receiveShadow>
+            <meshStandardMaterial color={c.back} roughness={0.8} />
+          </mesh>
+        );
+      })}
+      {[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => (
+        <group key={`${sx}:${sz}`} position={[sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.06)]}>
+          <Caster color={c.metal} />
+        </group>
       ))}
+      <AccentStrip x={-w / 2 + 0.12} y={frontH - 0.04} z={d / 2 + 0.002} />
     </>
   );
 }

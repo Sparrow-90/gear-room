@@ -3,7 +3,7 @@ import { CATEGORIES } from '../domain/categories';
 import { FIXTURE_TYPES, slotsFor } from '../domain/fixtureTypes';
 import { createSeed } from '../domain/seed';
 import type { Fixture } from '../domain/types';
-import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, HANGING_BOUNDS, MODEL_BOUNDS, ROOM, SHELF, slotPosition } from './layout';
+import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, HANGING_BOUNDS, MODEL_BOUNDS, ROOM, SHELF, slotLocalX, slotPosition, STAND_BOUNDS, STAND_BOX } from './layout';
 
 const seed = createSeed();
 const fixture = seed.fixtures[0];
@@ -175,8 +175,11 @@ describe('emptySlotSize', () => {
       expect(w).toBeCloseTo(t.width / t.slotsPerLevel - 0.08);
       expect(d).toBeCloseTo(t.levelZ ? t.depth / 2 - 0.04 : t.depth - 0.1);
       expect(h).toBeGreaterThan(0);
-      expect(h).toBeLessThanOrEqual(0.25);
+      // A box compartment's ghost is as tall as a standing tripod, so it shows (and takes clicks) above the walls.
+      if (t.mount === 'stand') expect(h).toBe(STAND_BOUNDS.tripod[1]);
+      else expect(h).toBeLessThanOrEqual(0.25);
     }
+    expect(STAND_BOX.floor + emptySlotSize('stand_box')[1]).toBeGreaterThan(STAND_BOX.backH);
     expect(emptySlotSize('cabinet')).toBe(emptySlotSize('cabinet'));
     expect(emptySlotSize('cabinet')).toEqual([expect.closeTo(0.42), expect.closeTo(0.25), expect.closeTo(0.4)]);
   });
@@ -223,5 +226,42 @@ describe('pegboard slots', () => {
       expect(high - h).toBeGreaterThan(low + 0.03);
       expect(low - h).toBeGreaterThanOrEqual(0.9);
     }
+  });
+});
+
+describe('stand box compartments (STAND_BOX)', () => {
+  const t = FIXTURE_TYPES.stand_box;
+  const box: Fixture = { id: 'F-B', type: 'stand_box', prefix: 'B', label: 'BOX B', x: 0, z: 0, rotation: 0 };
+
+  it('compartment floors are the level heights; the front wall is low (~0.5 m), the back one the box height', () => {
+    for (const y of t.levelHeights) expect(y).toBeCloseTo(STAND_BOX.floor);
+    expect(STAND_BOX.frontH).toBeGreaterThanOrEqual(0.45);
+    expect(STAND_BOX.frontH).toBeLessThanOrEqual(0.55);
+    expect(STAND_BOX.backH).toBeCloseTo(t.height);
+    expect(fixtureBounds('stand_box')).toEqual([1, 0.8, 0.5]);
+  });
+
+  it('every standing model stays between the walls and dividers of every compartment (rows kept apart)', () => {
+    const { wall, divider } = STAND_BOX;
+    for (const s of slotsFor(box)) {
+      const x = slotLocalX(box, s.slotIndex);
+      const z = t.levelZ![s.level - 1];
+      // Compartment faces: x between the dividers (slot pitch) or the side wall, z between the row divider and the wall.
+      const pitch = t.width / t.slotsPerLevel;
+      const left = Math.max(x - pitch / 2 + divider / 2, -t.width / 2 + wall);
+      const right = Math.min(x + pitch / 2 - divider / 2, t.width / 2 - wall);
+      const [zMin, zMax] = s.level === 1 ? [divider / 2, t.depth / 2 - wall] : [-t.depth / 2 + wall, -divider / 2];
+      for (const [category, [w, , d]] of Object.entries(STAND_BOUNDS)) {
+        const at = `${category} in ${s.id}`;
+        expect(x - w / 2, at).toBeGreaterThanOrEqual(left);
+        expect(x + w / 2, at).toBeLessThanOrEqual(right);
+        expect(z - d / 2, at).toBeGreaterThanOrEqual(zMin);
+        expect(z + d / 2, at).toBeLessThanOrEqual(zMax);
+      }
+    }
+  });
+
+  it('a front-row tripod shows above the low front wall', () => {
+    expect(STAND_BOX.floor + STAND_BOUNDS.tripod[1] - STAND_BOX.frontH).toBeGreaterThan(0.3);
   });
 });

@@ -141,8 +141,9 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   const checkedOut = asset?.status === 'CHECKED_OUT';
   const loan = checkedOut ? selectAssetView(data, asset.id)?.loan : undefined;
   const size = checkedOut ? boundsFor(asset.category, mount) : emptySlotSize(fixture.type);
-  // A hook or peg slot's ghost hangs from the slot point (an empty one too), so the marker box starts h below it.
-  const hanging = checkedOut ? hangsDown(asset.category, mount) : mount !== 'shelf';
+  // A hook or peg slot's ghost hangs from the slot point (an empty one too), so the marker box starts h below it;
+  // shelf and box (stand) slots stand on their floor.
+  const hanging = checkedOut ? hangsDown(asset.category, mount) : mount === 'hook' || mount === 'peg';
   return (
     <SlotMarker
       position={hanging ? [position[0], position[1] - size[1], position[2]] : position}
