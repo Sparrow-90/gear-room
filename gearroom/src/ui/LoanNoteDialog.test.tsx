@@ -143,14 +143,14 @@ describe('LoanNoteDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('zwrot w trakcie edycji: komunikat NO_ACTIVE_LOAN, tekst zostaje, Zapisz nieaktywny', async () => {
+  it('zwrot w trakcie edycji: komunikat o zakończeniu wypożyczenia, tekst zostaje, Zapisz nieaktywny', async () => {
     const { user, onClose } = await openWith('Dla Kasi');
     await user.type(field(), '!');
     await act(async () => {
       expect(await store().returnAsset('GR-0001', { condition: 'OK' })).toBe(true);
     });
     expect(dialog()).toBeInTheDocument();
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Ten sprzęt nie jest aktualnie wypożyczony.');
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('To wypożyczenie już się zakończyło.');
     expect(saveBtn()).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
     expect(field()).toHaveValue('Dla Kasi!');
@@ -171,7 +171,7 @@ describe('LoanNoteDialog', () => {
       },
     });
     expect(field()).toHaveValue('Dla Kasi');
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Ten sprzęt nie jest aktualnie wypożyczony.');
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('To wypożyczenie już się zakończyło.');
     expect(saveBtn()).toBeDisabled();
     await user.type(field(), '!');
     expect(saveBtn()).toBeDisabled();

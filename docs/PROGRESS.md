@@ -175,7 +175,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 
 ## P2 — notatka przy pobraniu (gałąź `feat/p2-external-loans`, 2026-12-03) — gotowe
 - Okno „Pobierz” ma opcjonalną notatkę (do 200 znaków), bez kodu kreskowego; puste pole = pobranie dla siebie jednym kliknięciem.
-- Notatka widoczna w karcie pobranego sprzętu (dla pobierającego i admina z `Edytuj notatkę`), w Zespole („MA TERAZ”) i w AKTYWNOŚCI.
+- Notatka widoczna dla wszystkich członków (w karcie pobranego sprzętu); edytować może tylko pobierający lub admin (`Edytuj notatkę`). Widać ją też w Zespole („MA TERAZ”) i w AKTYWNOŚCI.
 - Zmiana notatki w trakcie wypożyczenia (dodanie, edycja, usunięcie); historia trzyma starą i nową treść (`Dodanie`/`Zmiana`/`Usunięcie notatki`); zmiany na żywo.
 - E2E: nowy `e2e:notes` (7 scenariuszy); `auth`, `data`, `team`, `profile`, `realtime`, `notes` przechodzą na świeżej bazie.
 

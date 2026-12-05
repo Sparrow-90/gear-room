@@ -95,6 +95,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const fixtureSlots = fixture ? data.slots.filter((s) => s.fixtureId === fixture.id) : [];
 
   // The same opId is reused on retry (e.g. after NETWORK), so a request that did reach the server is not repeated.
+  // This holds for checkout even if the note text was edited before the retry: a fresh id after a lost-reply success would hit NOT_AVAILABLE.
   const run = async (message: string, call: () => Promise<boolean>) => {
     if (busyRef.current) return;
     busyRef.current = true;

@@ -124,7 +124,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
               <p id={`${fieldId}-hint`} className="action-dialog__hint">Puste pole usuwa notatkę. Zmiana trafi do historii.</p>
             </div>
             {ended ? (
-              <p role="alert" className="action-dialog__error">{errorMessage.NO_ACTIVE_LOAN}</p>
+              <p role="alert" className="action-dialog__error">To wypożyczenie już się zakończyło.</p>
             ) : (
               error && <p key={error} role="alert" className="action-dialog__error">{error}</p>
             )}
