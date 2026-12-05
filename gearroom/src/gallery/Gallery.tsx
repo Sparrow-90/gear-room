@@ -4,8 +4,8 @@ import type { Group } from 'three';
 import { Box3, Mesh, Vector3 } from 'three';
 import { categoryLabel } from '../domain/categories';
 import type { Category } from '../domain/types';
-import { COLORS, MODEL_BOUNDS } from '../scene/layout';
-import { MODELS } from '../scene/models';
+import { COLORS } from '../scene/layout';
+import { boundsFor, MODELS, MODELS_BY_NAME } from '../scene/models';
 import { OutlineContext } from '../scene/models/outlineContext';
 import './Gallery.css';
 
@@ -61,8 +61,8 @@ const fmt = (n: number) => n.toFixed(3);
 function Cell({ category, view, edges }: { category: Category; view: string; edges: boolean }) {
   const [tris, setTris] = useState(0);
   const [size, setSize] = useState<Size | null>(null);
-  const Model = MODELS[category];
-  const bounds = MODEL_BOUNDS[category];
+  const Model = MODELS_BY_NAME[category] ?? MODELS.accessory;
+  const bounds = boundsFor(category);
   const onMeasure = useCallback((n: number, s: Size) => { setTris(n); setSize(s); }, []);
   const over = size !== null && size.some((v, i) => v > bounds[i] + TOLERANCE);
   return (

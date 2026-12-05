@@ -31,5 +31,5 @@ Statyw oświetleniowy (P3b) i zmiany w meblach.
 ## Weryfikacja
 - **Testy jednostkowe:** kategoria i jej kolejność, etykieta, `MODEL_BOUNDS` w granicach slotu, galeria nie zgłasza przekroczenia.
 - **pgTAP:** `create_asset` i `update_asset` przyjmują `headphones`, a nieznana kategoria dalej daje błąd.
-- **E2E:** admin dodaje słuchawki, a sprzęt pojawia się w grupie „Słuchawki” na LIŚCIE i w scenie.
+- **E2E:** admin dodaje słuchawki, a sprzęt pojawia się w grupie „Słuchawki” na LIŚCIE (scena: zrzuty zaakceptowane przez użytkownika).
 - Komplet `npm test`, `npm run lint`, `npm run build`, `npm run db:test`, E2E na świeżej bazie.

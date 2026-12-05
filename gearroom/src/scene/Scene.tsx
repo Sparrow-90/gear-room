@@ -8,8 +8,8 @@ import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
-import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, MODEL_BOUNDS, ROOM, slotPosition } from './layout';
-import { MODELS } from './models';
+import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
+import { boundsFor, MODELS, MODELS_BY_NAME } from './models';
 import { Room } from './Room';
 import { SceneControls } from './SceneControls';
 import { SlotMarker } from './SlotMarker';
@@ -62,8 +62,8 @@ function GearModel({ assetId, category, selected, attention, pointer, onSelect }
   const canTip = pointer && labelsReady;
   const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
   useCursor(hovered);
-  const Model = MODELS[category];
-  const size = MODEL_BOUNDS[category];
+  const Model = MODELS_BY_NAME[category] ?? MODELS.accessory;
+  const size = boundsFor(category);
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
   useEffect(() => invalidate(), [invalidate, tip]);
@@ -129,7 +129,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
     <SlotMarker
       position={position}
       rotationY={rotationY}
-      size={checkedOut ? MODEL_BOUNDS[asset.category] : emptySlotSize(fixture.type)}
+      size={checkedOut ? boundsFor(asset.category) : emptySlotSize(fixture.type)}
       variant={checkedOut ? 'checkedOut' : 'empty'}
       label={checkedOut ? `${asset.assetCode} · ${loan ? actorName(data, loan.borrowerId) : '—'}` : undefined}
       selected={slotSelected || assetSelected}

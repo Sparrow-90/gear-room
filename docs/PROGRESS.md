@@ -186,7 +186,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 
 ## Następny krok
 - **P3b:** wieszak ścienny + statyw oświetleniowy (wisi na wieszaku).
-- P3c (tablica perforowana) i P3d (statyw foto/wideo na 2 sloty) wg specu P3.
+- P3c (tablica perforowana; z pomysłem użytkownika na warianty wiszące modeli: półka → leżący, haczyk/wieszak → wiszący) i P3d (statyw foto/wideo na 2 sloty) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 
