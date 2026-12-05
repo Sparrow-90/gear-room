@@ -35,3 +35,12 @@ Notatka 11: mebel postawiony przy ścianie ma sam obracać się frontem do pokoj
 ## Akcept i weryfikacja
 - Zrzuty: regał przeciągnięty pod każdą z czterech ścian i do narożnika.
 - `npm test && npm run lint && npm run build`; E2E bez zmian zachowania (pełny zestaw na świeżej bazie).
+
+## Dodatek (2026-12-05): obrót widoku co 90°
+**Po co:** meble przy przedniej i prawej ścianie widać dziś tylko od tyłu (kamera ±45°, rysowane tylko ściany tylna i lewa). Użytkownik wybrał wariant A (spośród: A obrót co 90°, B swobodny 360°, C zostawić blokadę).
+- Dwa przyciski obok „Widok domyślny”: ⟲ i ⟳ (etykiety dostępne, np. „Obróć widok w lewo/w prawo”) — obrót pokoju o 90° wokół środka; obecne ±45° zostaje jako wychylenie wokół wybranej ćwiartki; zoom i przesunięcie jak dziś.
+- Zawsze rysowane są dwie ściany najdalsze od kamery (z linią przekroju na górze), dwie bliższe są pominięte — jak dziś tylna i lewa w widoku domyślnym.
+- „Widok domyślny” wraca do ćwiartki domyślnej.
+- Działa w EXPLORE i w trybie budowy; stan widoku nie jest zapisywany.
+- Bez zmian: reguły mebli ściennych (wieszak i tablica nadal tylko przy tylnej/lewej ścianie — w obróconym widoku mogą wisieć przy niewidocznej ścianie; akceptujemy), baza danych.
+- Zrzuty do akceptu: każda z czterech ćwiartek z regałami przy wszystkich ścianach; napisy mebli czytelne.

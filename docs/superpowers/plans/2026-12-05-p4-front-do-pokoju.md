@@ -47,3 +47,20 @@
 - [ ] **Step 6: Dokumentacja:** `docs/PROGRESS.md` (P4 gotowe bez koloru, kolor odłożony; następny P5), status spec.
 - [ ] **Step 7: Commit** `feat(build): floor fixtures dropped against a wall turn their front to the room`
 - [ ] **Step 8: Bramka:** kontroler pokazuje zrzuty; po akcepcie pełny zestaw E2E na świeżej bazie (regresja).
+
+### Task 2: Obrót widoku co 90° (z akceptem zrzutów)
+
+**Files:**
+- Modify: `src/scene/CameraRig.tsx` (ćwiartka widoku, azymut bazowy + dotychczasowe ±45°), `src/scene/Room.tsx` (ściany zależne od ćwiartki), `src/scene/SceneControls.tsx` (przyciski ⟲ ⟳; „Widok domyślny” zeruje ćwiartkę), stan ćwiartki tam, gdzie dziś żyje stan kamery/sceny, testy
+- Test: `src/scene/SceneControls.test.tsx`, testy czystej funkcji wybierającej ściany
+
+**Interfaces:**
+- Produces: czysta funkcja `visibleWalls(quarter: 0|1|2|3): ('back'|'left'|'front'|'right')[]` — `0` (domyślna) → `['back','left']`; kolejne ćwiartki zgodnie z kierunkiem obrotu przycisku ⟳; zawsze dwie sąsiednie ściany najdalsze od kamery.
+
+- [ ] **Step 1: Testy (FAIL):** `visibleWalls` dla 4 ćwiartek (dwie sąsiednie, dla 0 = tylna+lewa, 4 obroty ⟳ wracają do 0); SceneControls: przyciski „Obróć widok w lewo” / „Obróć widok w prawo” widoczne w EXPLORE i w trybie budowy (także dla członka zespołu — to tylko widok), klik zmienia ćwiartkę, „Widok domyślny” wraca do 0.
+- [ ] **Step 2:** `npx vitest run src/scene` → FAIL.
+- [ ] **Step 3: Implementacja** (kamera przechodzi do nowej ćwiartki; `invalidate()` przy `frameloop="demand"`).
+- [ ] **Step 4:** testy → PASS; `npm test && npm run lint && npm run build`.
+- [ ] **Step 5: Zrzuty do akceptu** (scratchpad `p4/view/`): 4 ćwiartki, w scenie regały przy wszystkich czterech ścianach (każdy frontem do pokoju) + regał demo; widoczne przyciski.
+- [ ] **Step 6: Commit** `feat(scene): rotate the view in 90° steps, draw the two far walls`
+- [ ] **Step 7: Bramka:** zrzuty użytkownikowi; po akcepcie pełny E2E na świeżej bazie.
