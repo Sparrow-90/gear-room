@@ -1,6 +1,6 @@
 # P3b — wieszak ścienny i statyw oświetleniowy: projekt
 
-**Status:** zaakceptowany przez użytkownika 2026-12-05.
+**Status:** zaakceptowany przez użytkownika 2026-12-05; zaimplementowany (P3b gotowe, 2026-12-05).
 **Gałąź:** `feat/p3-gear-furniture` (na P3a, niescalone).
 **Wzór:** zdjęcie od użytkownika (wieszak na statywy w stylu Manfrotto): płaska listwa z wycięciami na dwóch wspornikach L, statywy wiszą pionowo na czopie, nogami w dół.
 

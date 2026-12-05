@@ -184,9 +184,16 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Baza: migracja `20261205000015_headphones.sql` (CHECK na `assets.category`, `create_asset` / `update_asset`); pgTAP `10_headphones.test.sql`.
 - E2E: scenariusz 6b w `e2e:data` (dodanie „Sony MDR-7506”, grupa „Słuchawki” na LIŚCIE, po odświeżeniu nadal jest).
 
+## P3b — wieszak ścienny i statyw oświetleniowy (gałąź `feat/p3-gear-furniture`, 2026-12-05) — gotowe
+- Nowy mebel „Wieszak” (1,5 m, listwa na 1,9 m, 6 haczyków): przyciąga się do tylnej albo lewej ściany, „Przenieś na drugą ścianę” (klawisz R); inne położenie → problem układu `NOT_ON_WALL`.
+- Nowa kategoria `light_stand` („Statyw oświetleniowy”, zaraz po „Lampa”): model 3D wiszący na haczyku, własna grupa na LIŚCIE.
+- Zgodność miejsc: rodzaje miejsc `shelf` / `hook`, `CATEGORY_MOUNTS`; formularz oferuje tylko pasujące wolne miejsca, serwer odrzuca niezgodność kodem `SLOT_MOUNT_MISMATCH`.
+- **Uwaga:** `category_mounts` w SQL (migracja) trzeba aktualizować razem z `CATEGORY_MOUNTS` w `src/domain/mounts.ts`.
+- E2E: nowy `e2e:hanger` (6 scenariuszy: wieszak w trybie budowy i zapis, statyw tylko na haczykach, kamera nie trafia na haczyk, pobranie i zwrot statywu przez członka, trwałość po odświeżeniu, blokada usunięcia wieszaka ze statywem). Przeciąganie po kanwie 3D nie jest w E2E (przyciąganie do ściany pokrywają testy jednostkowe).
+
 ## Następny krok
-- **P3b:** wieszak ścienny + statyw oświetleniowy (wisi na wieszaku).
-- P3c (tablica perforowana; z pomysłem użytkownika na warianty wiszące modeli: półka → leżący, haczyk/wieszak → wiszący) i P3d (statyw foto/wideo na 2 sloty) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
+- **P3c:** tablica perforowana, z pomysłem użytkownika na warianty wiszące modeli (półka → leżący, haczyk/wieszak → wiszący); przy nowych rodzajach miejsc zaktualizować `category_mounts` w SQL razem z `CATEGORY_MOUNTS`.
+- P3d (statyw foto/wideo na 2 sloty) wg roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md`, sekcja „P3 — podział i ustalenia”.
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 
