@@ -199,7 +199,20 @@ describe('AppShell layout', () => {
     expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
     expect(useGearStore.getState().build?.draft).toHaveLength(2);
     setMobile(false);
-    expect(toolbar).not.toHaveTextContent('Tryb budowy jest dostępny na komputerze');
+    // Desktop: the bar moves over the scene (a new element; it keeps no state of its own).
+    expect(screen.getByRole('toolbar', { name: 'Tryb budowy' })).not.toHaveTextContent('Tryb budowy jest dostępny na komputerze');
+  });
+
+  it('na komputerze pasek trybu budowy leży nad sceną, nie nad całym układem (scena nie zmienia rozmiaru)', () => {
+    stubMatchMedia(false);
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    const toolbar = screen.getByRole('toolbar', { name: 'Tryb budowy' });
+    expect(toolbar.closest('.app-shell__build-bar')).not.toBeNull();
+    expect(toolbar.closest('main')).toBe(screen.getByTestId('scene').closest('main'));
   });
 
   it('w trybie budowy panel boczny pokazuje panel modułu', () => {
