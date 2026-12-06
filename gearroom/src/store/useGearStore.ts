@@ -1,3 +1,4 @@
+import { POSITION_MAX, normalizePosition, positionLength } from '../domain/position';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { normalizeNote } from '../domain/loanNote';
@@ -104,6 +105,8 @@ export interface GearStore {
   updateProfile(displayName: string): Promise<boolean>;
   /** `null` returns to initials. */
   setAvatar(key: string | null): Promise<boolean>;
+  /** Own position (Stanowisko): trimmed, blank clears, max 40 code points (else lastError INVALID_INPUT). Online → RPC; demo → local state. */
+  setPosition(position: string): Promise<boolean>;
   /** Switches to online mode for `userId` in `workspaceId`: clears everything first, then loads the workspace. */
   startOnline(userId: string, workspaceId: string): Promise<void>;
   /** Reloads the workspace (online only). False when not online, on a network error or when superseded. */
@@ -546,6 +549,24 @@ export const useGearStore = create<GearStore>()(
           get().mode === 'online' ? remote('update_profile', { p_display_name: displayName }).then((r) => r.ok) : Promise.resolve(false),
         setAvatar: (key) =>
           get().mode === 'online' ? remote('set_avatar', { p_key: key }).then((r) => r.ok) : Promise.resolve(false),
+        setPosition: (position) => {
+          const pos = normalizePosition(position);
+          if (pos !== null && positionLength(pos) > POSITION_MAX) {
+            set({ lastError: 'INVALID_INPUT' });
+            return Promise.resolve(false);
+          }
+          if (get().mode === 'online') return remote('set_position', { p_position: position }).then((r) => r.ok);
+          const { data, currentUserId } = get();
+          set({
+            lastError: null,
+            data: { ...data, users: data.users.map((u) => {
+              if (u.id !== currentUserId) return u;
+              const { position: _old, ...rest } = u;
+              return pos === null ? rest : { ...rest, position: pos };
+            }) },
+          });
+          return Promise.resolve(true);
+        },
         startOnline: async (userId, workspaceId) => {
           generation++;
           teamSeq++;

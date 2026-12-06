@@ -785,3 +785,28 @@ describe('saveBuild a wybór', () => {
     expect(useGearStore.getState().lastError).toBe('INVALID_INPUT');
   });
 });
+
+describe('setPosition (demo)', () => {
+  const me = () => {
+    const s = useGearStore.getState();
+    return s.data.users.find((u) => u.id === s.currentUserId)!;
+  };
+  it('trims, stores and clears the own position locally', async () => {
+    expect(await useGearStore.getState().setPosition('  Operator kamery  ')).toBe(true);
+    expect(me().position).toBe('Operator kamery');
+    expect(await useGearStore.getState().setPosition('   ')).toBe(true);
+    expect(me()).not.toHaveProperty('position');
+  });
+  it('accepts 40 and refuses 41 code points with INVALID_INPUT', async () => {
+    expect(await useGearStore.getState().setPosition('ż'.repeat(40))).toBe(true);
+    expect(await useGearStore.getState().setPosition('😀'.repeat(41))).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('INVALID_INPUT');
+    expect(me().position).toBe('ż'.repeat(40));
+  });
+  it('touches only the current user', async () => {
+    const before = useGearStore.getState().data.users.filter((u) => u.id !== useGearStore.getState().currentUserId);
+    await useGearStore.getState().setPosition('X');
+    const after = useGearStore.getState().data.users.filter((u) => u.id !== useGearStore.getState().currentUserId);
+    expect(after).toEqual(before);
+  });
+});
