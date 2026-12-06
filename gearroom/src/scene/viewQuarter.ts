@@ -1,9 +1,11 @@
+import type { Quarter } from '../domain/viewQuarter';
+
 /**
  * The 3D view turns in 90° steps („Obróć widok w lewo/w prawo”). Quarter 0 is the default view (camera above the
  * front-right corner, back and left walls drawn); each ⟳ step turns the room clockwise on screen, i.e. moves the
  * camera a quarter turn counter-clockwise seen from above (azimuth + 90°). View state only: never saved.
  */
-export type Quarter = 0 | 1 | 2 | 3;
+export type { Quarter };
 export type Wall = 'back' | 'left' | 'front' | 'right';
 
 /** Walls in the order the camera's far corner sweeps them: back (-z), left (-x), front (+z), right (+x). */

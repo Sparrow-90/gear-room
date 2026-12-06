@@ -52,7 +52,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
 
   const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
   // A dirty draft is discarded only after the same confirm as leaving EXPLORE.
-  // The rig follows the store's quarter (CameraRig), so the turn works even before the canvas is up.
+  // The rig follows the store's quarter (CameraRig); a rig that mounts later starts over at quarter 0.
   const turn = (dir: 1 | -1) => store().setViewQuarter(nextQuarter(store().viewQuarter, dir));
   const resetView = () => {
     store().setViewQuarter(0);

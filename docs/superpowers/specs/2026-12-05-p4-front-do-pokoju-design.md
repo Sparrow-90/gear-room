@@ -1,6 +1,6 @@
 # P4 — mebel przy ścianie sam odwraca się frontem do pokoju: projekt (krótki)
 
-**Status:** zaakceptowany przez użytkownika 2026-12-05. Zmiana koloru mebli (notatka 7) odłożona na później (opcjonalnie). **Implementacja:** zrobiona w Task 1 (`faceRoom`), czeka na akcept zrzutów i regresję E2E.
+**Status:** zaakceptowany przez użytkownika 2026-12-05. Zmiana koloru mebli (notatka 7) odłożona na później (opcjonalnie). **Implementacja:** zrobiona (`faceRoom`, obrót widoku 90°).
 **Gałąź:** `feat/p4-wall-snap` (z `main` po PR #16).
 
 ## Po co

@@ -22,7 +22,7 @@ import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
 import { subscribeWorkspace, type ChannelStatus } from '../data/realtime';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
-import type { Quarter } from '../scene/viewQuarter';
+import type { Quarter } from '../domain/viewQuarter';
 
 /** `team` exists only online (the tab is hidden in demo). */
 export type View = 'explore' | 'list' | 'activity' | 'team';

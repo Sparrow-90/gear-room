@@ -211,6 +211,8 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 ## P4 — front do pokoju (gałąź `feat/p4-wall-snap`, 2026-12-05) — gotowe bez koloru
 - Mebel podłogowy (nie ścienny) przeciągnięty do ściany sam obraca się tyłem do niej, frontem do pokoju: tylna → 0°, lewa → 90°, przednia → 180°, prawa → 270° (`faceRoom` w `src/domain/wall.ts`, wołane z `moveDraftFixture`). Tył leży równo na ścianie, krawędzie na siatce 0,5 m, wynik w pokoju (też przy przeciągnięciu poza ścianę).
 - Narożnik: mebel już tyłem do jednej z dotykanych ścian zostaje; inaczej ściana wzdłuż dłuższego boku (remis: tylna, lewa, prawa, przednia). Mebel nie przy ścianie, wieszak/tablica, dodawanie z biblioteki i „Obróć o 90°” bez zmian (ręczny obrót zostaje do następnego przeciągnięcia).
+- Obrót widoku 3D co 90°: przyciski ⟲/⟳ obok „Widok domyślny”. `viewQuarter` (0–3) w store, nie zapisywany. Rysowane są dwie najdalsze od kamery ściany danej ćwiartki, etykiety odwracają się, gdy front mebla jest tyłem do kamery, światło główne obraca się razem z widokiem, a strzałki w trybie budowy idą za widokiem. `CameraRig` przy montażu zeruje ćwiartkę (kamera startuje w widoku domyślnym).
+- **Ograniczenie:** meble ścienne (wieszak, tablica) zostają na tylnej i lewej ścianie, więc w dwóch ćwiartkach wiszą na niewidocznej (odciętej) bliskiej ścianie, a nowo dodany trafia tam też.
 - Kolor mebla (notatka 7) odłożony na później.
 
 ## Następny krok

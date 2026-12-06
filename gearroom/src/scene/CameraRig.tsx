@@ -5,7 +5,8 @@ import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
-import { quarterAzimuth, quarterTurnAngle, type Quarter } from './viewQuarter';
+import type { Quarter } from '../domain/viewQuarter';
+import { quarterAzimuth, quarterTurnAngle } from './viewQuarter';
 
 /** Azimuth of the default camera position, seen from above (π/4 for [10, 10, 10]). */
 const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA.offset[0], DEFAULT_CAMERA.offset[2]);
@@ -116,6 +117,10 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       get().invalidate();
     },
   }), [get]);
+
+  // The camera is created for the default view, so a rig that mounts (sign-in, workspace switch) starts at quarter 0:
+  // the walls follow the store and must agree with the camera.
+  useEffect(() => useGearStore.getState().setViewQuarter(0), []);
 
   // A new quarter turns the room about its centre by the same number of 90° steps: target and camera turn together,
   // so zoom, the framing on screen and the wobble within the quarter are kept. The limits are set first, or update()
