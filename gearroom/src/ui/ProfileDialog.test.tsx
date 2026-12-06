@@ -76,20 +76,20 @@ describe('ProfileDialog', () => {
     expect(screen.getByLabelText('Imię')).toHaveValue('x'.repeat(60));
   });
 
-  it('siatka ma 6 kafli, wybrany ma aria-pressed', async () => {
+  it('siatka ma 16 kafli (15 avatarów + inicjały), wybrany ma aria-pressed', async () => {
     await openProfile();
     const group = within(screen.getByRole('group', { name: 'AVATAR' }));
-    expect(group.getAllByRole('button')).toHaveLength(6);
+    expect(group.getAllByRole('button')).toHaveLength(16);
     expect(tile('Inicjały')).toHaveAttribute('aria-pressed', 'true');
-    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'false');
+    expect(tile('Kapelusz i okulary')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('preview changes at once: nagłówek pokazuje wybór, setAvatar nie jest wołany', async () => {
     const user = await openProfile();
     const head = dialog().querySelector('header')!;
     expect(head.querySelector('.avatar--64 svg')).toBeNull();
-    await user.click(tile('Reżyser'));
-    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(tile('Kapelusz i okulary'));
+    expect(tile('Kapelusz i okulary')).toHaveAttribute('aria-pressed', 'true');
     expect(head.querySelector('.avatar--64 svg path')).not.toBeNull();
     expect(setCalls()).toHaveLength(0);
   });
@@ -100,7 +100,7 @@ describe('ProfileDialog', () => {
     expect(cancelBtn()).toHaveClass('btn');
     expect(saveBtn()).toHaveClass('btn', 'btn--primary');
     expect(cancelBtn().className).toBe('btn');
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     expect(saveBtn()).toBeEnabled();
     await user.click(tile('Inicjały'));
     expect(saveBtn()).toBeDisabled();
@@ -110,14 +110,14 @@ describe('ProfileDialog', () => {
     const user = await openProfile();
     expect(within(dialog()).queryByText(/Niezapisane zmiany/)).not.toBeInTheDocument();
     await rename(user, 'Nowe');
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     expect(within(dialog()).getByText('Niezapisane zmiany: imię, avatar')).toBeInTheDocument();
   });
 
   it('Zapisz zapisuje imię i avatar razem', async () => {
     const user = await openProfile();
     await rename(user, 'Nowe');
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     await user.click(saveBtn());
     expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
     expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
@@ -140,7 +140,7 @@ describe('ProfileDialog', () => {
     await user.click(saveBtn());
     await within(dialog()).findByText('Zapisano.');
     expect(setCalls()).toHaveLength(0);
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     await user.click(saveBtn());
     await waitFor(() => expect(setCalls()).toHaveLength(1));
     expect(rpc.mock.calls.filter(([n]) => n === 'update_profile')).toHaveLength(1);
@@ -149,7 +149,7 @@ describe('ProfileDialog', () => {
   it('częściowa porażka zostawia resztę niezapisaną', async () => {
     const user = await openProfile();
     await rename(user, 'Nowe');
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     const base = rpc.getMockImplementation()!;
     rpc.mockImplementation(async (name, args) =>
       name === 'set_avatar' ? { ok: false, error: 'NETWORK' } : base(name, args));
@@ -157,7 +157,7 @@ describe('ProfileDialog', () => {
     expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
     expect(within(dialog()).getByText('Niezapisane zmiany: avatar')).toBeInTheDocument();
     expect(saveBtn()).toBeEnabled();
-    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Kapelusz i okulary')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('błędy imienia: puste, za długie, sieć', async () => {
@@ -182,21 +182,21 @@ describe('ProfileDialog', () => {
       }));
     });
     expect(screen.getByLabelText('Imię')).toHaveValue('Zdalne');
-    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Kapelusz i okulary')).toHaveAttribute('aria-pressed', 'true');
     expect(saveBtn()).toBeDisabled();
   });
 
   it('zewnętrzna zmiana: edytowane pola zachowują szkic', async () => {
     const user = await openProfile();
     await rename(user, 'Moje');
-    await user.click(tile('Operator'));
+    await user.click(tile('Daszek do tyłu i flanela'));
     act(() => {
       useGearStore.setState((s) => ({
         data: { ...s.data, users: s.data.users.map((u) => (u.id === MAT.id ? { ...u, name: 'Zdalne', avatarKey: 'dir90' } : u)) },
       }));
     });
     expect(screen.getByLabelText('Imię')).toHaveValue('Moje');
-    expect(tile('Operator')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Daszek do tyłu i flanela')).toHaveAttribute('aria-pressed', 'true');
     expect(saveBtn()).toBeEnabled();
   });
 
@@ -215,13 +215,13 @@ describe('ProfileDialog', () => {
 
   it('Anuluj ze zmianami pyta; Wróć do edycji zostawia okno, Odrzuć zmiany zamyka', async () => {
     const user = await openProfile();
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     await user.click(cancelBtn());
     expect(within(confirmDlg()).getByText('Odrzucić zmiany?')).toBeInTheDocument();
     await user.click(within(confirmDlg()).getByRole('button', { name: 'Wróć do edycji' }));
     expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).not.toBeInTheDocument();
     expect(dialog()).toBeInTheDocument();
-    expect(tile('Reżyser')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Kapelusz i okulary')).toHaveAttribute('aria-pressed', 'true');
     await user.click(cancelBtn());
     await user.click(within(confirmDlg()).getByRole('button', { name: 'Odrzuć zmiany' }));
     expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('ProfileDialog', () => {
 
   it('Escape ze zmianami pyta, a Escape w potwierdzeniu zamyka tylko potwierdzenie', async () => {
     const user = await openProfile();
-    await user.click(tile('Reżyser'));
+    await user.click(tile('Kapelusz i okulary'));
     fireEvent(dialog(), new Event('cancel', { cancelable: true }));
     expect(confirmDlg()).toBeInTheDocument();
     expect(dialog()).toBeInTheDocument();

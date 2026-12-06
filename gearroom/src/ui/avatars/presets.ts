@@ -1,14 +1,29 @@
 import grids from './presets90.json';
 
-export const AVATAR_KEYS = ['op90', 'sound90', 'dir90', 'prod90', 'edit90'] as const;
+export const AVATAR_KEYS = [
+  'op90', 'sound90', 'dir90', 'prod90', 'edit90',
+  // P5: five men, then five women — appended so stored choices keep their keys.
+  'bald90', 'curly90', 'beanie90', 'spiky90', 'headset90',
+  'pony90', 'locks90', 'bob90', 'buns90', 'cap90',
+] as const;
 export type AvatarKey = (typeof AVATAR_KEYS)[number];
 
 export const AVATAR_LABELS: Record<AvatarKey, string> = {
-  op90: 'Operator',
-  sound90: 'Dźwiękowiec',
-  dir90: 'Reżyser',
-  prod90: 'Producentka',
-  edit90: 'Montażystka',
+  op90: 'Daszek do tyłu i flanela',
+  sound90: 'Słuchawki na szyi',
+  dir90: 'Kapelusz i okulary',
+  prod90: 'Marynarka z poduszkami',
+  edit90: 'Frotka i duże okulary',
+  bald90: 'Łysy z brodą',
+  curly90: 'Kręcone włosy',
+  beanie90: 'Czapka z pomponem i wąsy',
+  spiky90: 'Jeżyk i kolczyk',
+  headset90: 'Słuchawka z mikrofonem',
+  pony90: 'Kucyk',
+  locks90: 'Długie falowane włosy',
+  bob90: 'Grzywka na prosto',
+  buns90: 'Dwa koczki',
+  cap90: 'Czapka z daszkiem i kółka',
 };
 
 export function isAvatarKey(v: unknown): v is AvatarKey {

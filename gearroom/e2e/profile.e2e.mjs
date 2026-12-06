@@ -121,10 +121,10 @@ await scenario('1 Mateusz renames himself to "Mateusz W." and the top bar shows 
   await mateusz.setViewportSize({ width: 1440, height: 900 })
 })
 
-await scenario('2 Mateusz picks Reżyser: the top bar shows an SVG path, not initials', async () => {
+await scenario('2 Mateusz picks the hat-and-glasses avatar: the top bar shows an SVG path, not initials', async () => {
   const d = dialog(mateusz)
-  await tile(d, 'Reżyser').click()
-  if ((await tile(d, 'Reżyser').getAttribute('aria-pressed')) !== 'true') throw new Error('Reżyser tile not pressed')
+  await tile(d, 'Kapelusz i okulary').click()
+  if ((await tile(d, 'Kapelusz i okulary').getAttribute('aria-pressed')) !== 'true') throw new Error('hat-and-glasses tile not pressed')
   await d.getByRole('button', { name: 'Zapisz' }).click()
   await status(d).filter({ hasText: 'Zapisano.' }).waitFor({ timeout: 10000 })
   await account(mateusz).locator('svg path').waitFor({ timeout: 10000 })
