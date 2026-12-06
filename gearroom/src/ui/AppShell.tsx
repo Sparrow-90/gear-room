@@ -90,9 +90,15 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
         {notice && <p className="app-shell__notice" role="status">{notice}</p>}
         {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
         {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
-        {building && view === 'explore' && <BuildToolbar />}
+        {/* Phone (building is desktop-only, only „Anuluj” is offered): the bar sits above the body as before. */}
+        {building && view === 'explore' && isMobile && <BuildToolbar />}
         <div className="app-shell__body">
           <main className="app-shell__main" ref={mainRef}>
+            {/* Desktop: the bar floats over the top of the scene instead of pushing it down, so entering and leaving
+                build mode keeps the canvas size and the room does not jump. */}
+            {building && view === 'explore' && !isMobile && (
+              <div className="app-shell__build-bar"><BuildToolbar /></div>
+            )}
             {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
                 (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
             {scene != null && (
