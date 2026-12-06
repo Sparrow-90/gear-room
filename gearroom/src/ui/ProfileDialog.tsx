@@ -38,6 +38,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorOnPosition, setErrorOnPosition] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const alive = useRef(true);
@@ -79,7 +80,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const requestClose = () => (dirty ? setConfirming(true) : onClose());
   const { dialogProps, focusFirst } = useModalDialog(requestClose);
 
-  const edited = () => { setStatus(null); setError(null); };
+  const edited = () => { setStatus(null); setError(null); setErrorOnPosition(false); };
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,20 +89,27 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     edited();
     // Name, position, then avatar; the first failure stops and leaves the rest dirty against the server state.
     let failure: string | null = null;
+    let onPosition = false;
     try {
       if (nameDirty && !(await store().updateProfile(name.trim()))) failure = nameError(store().lastError);
-      else if (positionDirty && !(await store().setPosition(positionNorm))) failure = positionError(store().lastError);
-      else if (avatarDirty && !(await store().setAvatar(selected))) failure = errorMessage[store().lastError ?? 'NETWORK'];
+      if (!failure && positionDirty) {
+        if (await store().setPosition(positionNorm)) {
+          // Saved: show the normalised value even if the avatar step below fails.
+          if (alive.current) setPosition(positionNorm);
+        } else {
+          failure = positionError(store().lastError);
+          onPosition = true;
+        }
+      }
+      if (!failure && avatarDirty && !(await store().setAvatar(selected))) failure = errorMessage[store().lastError ?? 'NETWORK'];
     } catch {
       failure = errorMessage.NETWORK;
     } finally {
       if (alive.current) setBusy(false);
     }
     if (!alive.current) return;
-    if (failure) setError(failure);
+    if (failure) { setError(failure); setErrorOnPosition(onPosition); }
     else {
-      // The field shows what was saved (trimmed), not the typed spaces.
-      if (positionDirty) setPosition(positionNorm);
       setStatus('Zapisano.');
     }
   };
@@ -148,7 +156,8 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
                 autoComplete="off"
                 placeholder="np. Operator"
                 aria-invalid={positionTooLong}
-                aria-describedby={`${positionId}-hint ${positionId}-count`}
+                aria-describedby={`${positionId}-hint ${positionId}-count${error && errorOnPosition ? ` ${positionId}-error` : ''}`}
+                aria-errormessage={error && errorOnPosition ? `${positionId}-error` : undefined}
                 onChange={(e) => { setPosition(e.target.value); edited(); }}
               />
               <datalist id={`${positionId}-list`}>
@@ -180,7 +189,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
               </div>
             </fieldset>
             <p role="status" className="profile-dialog__status">{status}</p>
-            {error && <p key={error} role="alert" className="action-dialog__error">{error}</p>}
+            {error && <p key={error} id={`${positionId}-error`} role="alert" className="action-dialog__error">{error}</p>}
           </div>
           <footer className="profile-dialog__foot">
             <small className="profile-dialog__dirty">{dirty ? `Niezapisane zmiany: ${changes}` : ''}</small>

@@ -1,5 +1,6 @@
 /* Shell and fields come from ActionDialog.css (action-dialog); only the header, picker and footer are specific. */
-.profile-dialog { width: 520px; }
+/* dialog.* matches the specificity of the base rule; desktop only, so the mobile full-width rule in ActionDialog.css wins on phones. */
+@media (min-width: 761px) { dialog.profile-dialog { width: 520px; } }
 /* Header and footer stay put; only the body (fields and the 16-tile grid) scrolls, so „Zapisz” is always reachable. */
 .profile-dialog .action-dialog__inner { display: flex; flex-direction: column; max-height: calc(85vh - 2px); max-height: calc(85dvh - 2px); }
 .profile-dialog .action-dialog__inner > header, .profile-dialog .action-dialog__inner > footer { flex: none; }

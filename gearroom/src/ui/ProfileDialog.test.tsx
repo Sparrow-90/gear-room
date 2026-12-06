@@ -337,6 +337,30 @@ describe('ProfileDialog — Stanowisko', () => {
     expect(saveBtn()).toBeEnabled();
   });
 
+  it('błąd stanowiska łączy alert z polem (aria-errormessage)', async () => {
+    const user = await openProfile();
+    await user.type(field(), 'X');
+    rpc.mockResolvedValueOnce({ ok: false, error: 'INVALID_INPUT' });
+    await user.click(saveBtn());
+    const alert = await within(dialog()).findByRole('alert');
+    expect(field()).toHaveAttribute('aria-errormessage', alert.id);
+    expect(field().getAttribute('aria-describedby')).toContain(alert.id);
+  });
+
+  it('stanowisko zapisane, avatar nie: pole pokazuje zapisaną (przyciętą) wartość', async () => {
+    const user = await openProfile();
+    await user.type(field(), '  Reżyser  ');
+    await user.click(tile('Kapelusz i okulary'));
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name, args) =>
+      name === 'set_avatar' ? { ok: false, error: 'NETWORK' } : base(name, args));
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('alert')).toBeInTheDocument();
+    expect(field()).toHaveValue('Reżyser');
+    expect(field()).not.toHaveAttribute('aria-errormessage');
+    expect(within(dialog()).getByText('Niezapisane zmiany: avatar')).toBeInTheDocument();
+  });
+
   it('kolejność zapisu: imię, stanowisko, avatar', async () => {
     const user = await openProfile();
     await rename(user, 'Nowe');
