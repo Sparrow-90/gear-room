@@ -215,8 +215,16 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Ograniczenie:** meble ścienne (wieszak, tablica) zostają na tylnej i lewej ścianie, więc w dwóch ćwiartkach wiszą na niewidocznej (odciętej) bliskiej ścianie, a nowo dodany trafia tam też.
 - Kolor mebla (notatka 7) odłożony na później.
 
+## P5 — avatary i stanowisko (gałąź `feat/p5-avatars-position`, 2026-12-06) — gotowe
+- 10 nowych avatarów lat 90. (5 męskich, 5 żeńskich; razem 15), dopisanych na końcu `AVATAR_KEYS` (istniejące klucze bez zmian, wybrane avatary zostają). Podpisy opisują wygląd (także 5 istniejących). Makieta zaakceptowana przed kodem.
+- Pole **Stanowisko** w profilu: opcjonalne, najwyżej 40 znaków liczonych w code points (licznik `n / 40`, „za długie” blokuje „Zapisz”), przycinane spacje, puste = brak. Każdy zmienia tylko własne (RPC `set_position`). Podpowiedzi (`<datalist>`): unikalne niepuste stanowiska innych osób z bieżącego zespołu, bez rozróżniania wielkości liter, posortowane, bez własnego.
+- Stanowisko widać w liście ZESPÓŁ (pod imieniem, bez pustej linii, gdy brak), w karcie osoby i w dymku (`title`) avatara w pasku górnym (imię · stanowisko).
+- Okno profilu: siatka 4 × 4 kafle; nagłówek i stopka stoją, przewija się tylko środek, więc „Zapisz” jest zawsze widoczne (też na telefonie).
+- Baza: migracja `20261206000019_avatars_position.sql` (nowe klucze w `profiles_avatar_key_check`, kolumna `profiles.position`, `set_position`); pgTAP. Seed: Piotrek „Operator”, Albert „Dźwiękowiec”.
+- E2E: `e2e:profile` rozszerzony (podpowiedzi tylko ze Studia A, zapis stanowiska, widoczne u Piotrka w ZESPÓŁ, limit 41 znaków, nowy avatar „Kucyk”, przywrócenie danych).
+
 ## Następny krok
-- **P5:** kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P4 bez koloru zamknięte).
+- **P6:** animacje (Motion), kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P5 zamknięte).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

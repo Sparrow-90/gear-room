@@ -72,6 +72,15 @@ describe('TeamView — podsumowanie i lista (członek)', () => {
     expect(within(mat).getByText(MAT.email!)).toBeInTheDocument();
   });
 
+  it('stanowisko pod imieniem; bez stanowiska brak pustej linii', () => {
+    online(PIO.id, [MAT, { ...PIO, position: 'Operator' }]);
+    render(<TeamView />);
+    const pio = personRow(PIO.name);
+    expect(within(pio).getByText('Operator')).toHaveClass('team-row__position');
+    expect(pio.querySelector('.team-row__name-line')?.nextElementSibling).toHaveTextContent('Operator');
+    expect(personRow(MAT.name).querySelector('.team-row__position')).toBeNull();
+  });
+
   it('osoba bez e-maila: pod imieniem rola', () => {
     online(PIO.id, [MAT, { ...PIO, email: undefined }]);
     render(<TeamView />);

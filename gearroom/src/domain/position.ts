@@ -8,3 +8,19 @@ export function normalizePosition(raw: string | null | undefined): string | null
 
 /** Length in code points (matches PG `char_length`). */
 export const positionLength = (s: string): number => [...s].length;
+
+/**
+ * Suggestions for the position field: the non-empty positions of the other members in `users` (the current
+ * workspace), deduplicated case-insensitively (the first spelling wins), without the own value, sorted (pl).
+ */
+export function positionSuggestions(users: readonly { id: string; position?: string }[], selfId: string): string[] {
+  const key = (s: string) => s.toLocaleLowerCase('pl');
+  const own = normalizePosition(users.find((u) => u.id === selfId)?.position);
+  const seen = new Map<string, string>();
+  for (const u of users) {
+    const p = u.id === selfId ? null : normalizePosition(u.position);
+    if (p !== null && !seen.has(key(p))) seen.set(key(p), p);
+  }
+  if (own !== null) seen.delete(key(own));
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pl'));
+}

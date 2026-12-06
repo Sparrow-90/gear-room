@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
 import { callRpc } from '../data/rpc';
 import { loadWorkspace } from '../data/loadWorkspace';
+import { normalizePosition } from '../domain/position';
 import { createSeed } from '../domain/seed';
+import type { User } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
 import { TopBar } from './TopBar';
 import { MAT, PIO, online, stubMedia } from './team/testUtils';
@@ -16,17 +18,22 @@ const rpc = vi.mocked(callRpc);
 const load = vi.mocked(loadWorkspace);
 
 /** Fake server: remembers the profile so every reload returns what the RPCs wrote. */
-let server: { name: string; avatarKey?: string };
+let server: { name: string; avatarKey?: string; position?: string };
+/** Teammates of the current workspace with positions (one duplicate in other case). */
+const ALB: User = { id: 'u-alb', name: 'Albert', role: 'member', position: 'Dźwiękowiec' };
+const ALA: User = { id: 'u-ala', name: 'Ala', role: 'member', position: 'operator' };
+const TEAM: User[] = [{ ...PIO, position: 'Operator' }, ALB, ALA];
 function fakeServer() {
   server = { name: MAT.name };
   rpc.mockImplementation(async (name, args) => {
     if (name === 'set_avatar') server.avatarKey = (args.p_key as string | null) ?? undefined;
     if (name === 'update_profile') server.name = (args.p_display_name as string).trim();
+    if (name === 'set_position') server.position = normalizePosition(args.p_position as string) ?? undefined;
     return { ok: true, data: { ok: true } };
   });
   load.mockImplementation(async () => ({
     ok: true,
-    state: { ...createSeed(), users: [{ ...MAT, name: server.name, avatarKey: server.avatarKey }, PIO], loans: [] },
+    state: { ...createSeed(), users: [{ ...MAT, name: server.name, avatarKey: server.avatarKey, position: server.position }, ...TEAM], loans: [] },
   }));
 }
 
@@ -43,8 +50,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openProfile() {
-  online(MAT.id);
+async function openProfile(position?: string) {
+  server.position = position;
+  online(MAT.id, [{ ...MAT, position }, ...TEAM], []);
   const user = userEvent.setup();
   render(<TopBar />);
   await user.click(screen.getByRole('button', { name: 'Profil' }));
@@ -248,6 +256,107 @@ describe('ProfileDialog', () => {
   it('w demo nie ma przycisku Profil', () => {
     render(<TopBar />);
     expect(screen.queryByRole('button', { name: 'Profil' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfileDialog — Stanowisko', () => {
+  const field = () => within(dialog()).getByLabelText('Stanowisko');
+  const options = () => [...document.querySelectorAll(`datalist#${field().getAttribute('list')} option`)]
+    .map((o) => (o as HTMLOptionElement).value);
+  const posCalls = () => rpc.mock.calls.filter(([n]) => n === 'set_position');
+
+  it('pole pokazuje obecne stanowisko i licznik', async () => {
+    await openProfile('Reżyser');
+    expect(field()).toHaveValue('Reżyser');
+    expect(within(dialog()).getByText('7 / 40')).toBeInTheDocument();
+    expect(field()).not.toHaveAttribute('maxLength');
+  });
+
+  it('podpowiedzi: stanowiska innych osób z zespołu, bez duplikatów i bez własnego, posortowane', async () => {
+    await openProfile('Operator');
+    expect(options()).toEqual(['Dźwiękowiec']);
+  });
+
+  it('podpowiedzi bez własnego stanowiska: wszystkie unikalne', async () => {
+    await openProfile();
+    expect(options()).toHaveLength(2);
+    expect(options().map((o) => o.toLowerCase())).toEqual(['dźwiękowiec', 'operator']);
+  });
+
+  it('podpowiedzi tylko z bieżącego zespołu (idą za danymi workspace)', async () => {
+    await openProfile();
+    act(() => {
+      useGearStore.setState((s) => ({ data: { ...s.data, users: [MAT, { ...PIO, position: 'Montażysta' }] } }));
+    });
+    expect(options()).toEqual(['Montażysta']);
+  });
+
+  it('zapis wysyła przycięte stanowisko; stopka wymienia stanowisko', async () => {
+    const user = await openProfile();
+    await user.type(field(), '  Kierownik produkcji ');
+    expect(within(dialog()).getByText('Niezapisane zmiany: stanowisko')).toBeInTheDocument();
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+    expect(posCalls()).toEqual([['set_position', { p_position: 'Kierownik produkcji' }]]);
+    await waitFor(() => expect(saveBtn()).toBeDisabled());
+    expect(field()).toHaveValue('Kierownik produkcji');
+  });
+
+  it('same spacje to brak zmiany przy pustym stanowisku', async () => {
+    const user = await openProfile();
+    await user.type(field(), '   ');
+    expect(saveBtn()).toBeDisabled();
+  });
+
+  it('puste pole usuwa stanowisko', async () => {
+    const user = await openProfile('Reżyser');
+    await user.clear(field());
+    await user.click(saveBtn());
+    await within(dialog()).findByText('Zapisano.');
+    expect(posCalls()).toEqual([['set_position', { p_position: '' }]]);
+  });
+
+  it('limit 40 znaków liczony w code points (emoji, polskie znaki)', async () => {
+    await openProfile();
+    fireEvent.change(field(), { target: { value: '😀'.repeat(40) } });
+    expect(within(dialog()).getByText('40 / 40')).toBeInTheDocument();
+    expect(field()).toHaveAttribute('aria-invalid', 'false');
+    expect(saveBtn()).toBeEnabled();
+    fireEvent.change(field(), { target: { value: 'ż'.repeat(41) } });
+    expect(within(dialog()).getByText(/41 \/ 40/)).toHaveTextContent('41 / 40 · za długie');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(saveBtn()).toBeDisabled();
+  });
+
+  it('błąd serwera INVALID_INPUT ma własny tekst', async () => {
+    const user = await openProfile();
+    await user.type(field(), 'X');
+    rpc.mockResolvedValueOnce({ ok: false, error: 'INVALID_INPUT' });
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Stanowisko może mieć najwyżej 40 znaków.');
+    expect(saveBtn()).toBeEnabled();
+  });
+
+  it('kolejność zapisu: imię, stanowisko, avatar', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    await user.type(field(), 'Reżyser');
+    await user.click(tile('Kucyk'));
+    await user.click(saveBtn());
+    await within(dialog()).findByText('Zapisano.');
+    expect(rpc.mock.calls.map(([n]) => n)).toEqual(['update_profile', 'set_position', 'set_avatar']);
+  });
+
+  it('zewnętrzna zmiana: nieedytowane pole idzie za serwerem, edytowane zachowuje szkic', async () => {
+    const user = await openProfile('A');
+    const remote = (position: string) => act(() => {
+      useGearStore.setState((s) => ({ data: { ...s.data, users: s.data.users.map((u) => (u.id === MAT.id ? { ...u, position } : u)) } }));
+    });
+    remote('B');
+    expect(field()).toHaveValue('B');
+    await user.type(field(), 'x');
+    remote('C');
+    expect(field()).toHaveValue('Bx');
   });
 });
 

@@ -201,7 +201,7 @@ describe('TopBar — stan połączenia', () => {
   it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Profil button carries the hint "Profil · %s"', (live, label) => {
     goOnline(live as keyof typeof LIVE_LABEL);
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Profil · ${label}`);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Ala\nProfil · ${label}`);
     expect(screen.getByRole('img', { name: label })).not.toHaveAttribute('title');
   });
 
@@ -213,7 +213,23 @@ describe('TopBar — stan połączenia', () => {
       membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
     });
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Profil');
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala\nProfil');
+  });
+
+  it('dymek nad avatarem: imię i stanowisko z danych zespołu', () => {
+    goOnline('live');
+    act(() => useGearStore.setState((s) => ({
+      data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin', position: 'Kierowniczka planu' }] },
+    })));
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nProfil · Na żywo');
+  });
+
+  it('dymek bez stanowiska: samo imię', () => {
+    goOnline('live');
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin' }] } })));
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot\nProfil · Na żywo');
   });
 
   it('marks the offline dot with a distinct shape', () => {

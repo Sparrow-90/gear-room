@@ -88,3 +88,4 @@
   .team__actions .btn { flex: 1 1 auto; }
   .app-shell[data-sheet-open='true'] .team { padding-bottom: 88px; }
 }
+.team-row__position { font-weight: 700; overflow-wrap: anywhere; }

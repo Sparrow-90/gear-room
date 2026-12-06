@@ -1,6 +1,6 @@
 # P5 — więcej avatarów i pole Stanowisko: projekt
 
-**Status:** zaakceptowany przez użytkownika 2026-12-06.
+**Status:** zrealizowany 2026-12-06 (gałąź `feat/p5-avatars-position`); projekt zaakceptowany przez użytkownika 2026-12-06.
 **Gałąź:** `feat/p5-avatars-position` (z `main` po PR #17).
 **Notatka 12:** więcej avatarów (męskie i żeńskie, ten sam styl lat 90.), „rola” jako osobne pole Stanowisko, niezależne od avatara i uprawnień.
 

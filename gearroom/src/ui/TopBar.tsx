@@ -43,6 +43,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const teamName = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.name : undefined));
   const displayName = teamName ?? profileName;
   const avatarKey = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.avatarKey : undefined));
+  const position = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.position : undefined));
   const signOut = useAuthStore((s) => s.signOut);
   const store = useGearStore.getState;
 
@@ -107,8 +108,12 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             type="button"
             className="topbar__account"
             aria-label="Profil"
-            // The status dot ignores the pointer (it overlaps the avatar): its hint sits on the hovered button.
-            title={online && live !== 'off' ? `Profil · ${LIVE_LABEL[live]}` : 'Profil'}
+            // Who (name · position), then the action; the status dot ignores the pointer (it overlaps the avatar),
+            // so its hint sits on the hovered button too.
+            title={[
+              [displayName, position].filter(Boolean).join(' · '),
+              online && live !== 'off' ? `Profil · ${LIVE_LABEL[live]}` : 'Profil',
+            ].filter(Boolean).join('\n')}
             disabled={!online}
             onClick={() => setProfileOpen(true)}
           >

@@ -71,3 +71,4 @@
 .team-copy__btn { align-self: flex-start; }
 /* The invitation text grows with its content. */
 textarea.team-copy__field { field-sizing: content; min-height: 4lh; }
+.team-card__position { margin: 0; font-weight: 700; overflow-wrap: anywhere; }

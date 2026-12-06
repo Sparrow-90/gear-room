@@ -1,7 +1,7 @@
-import { POSITION_MAX, normalizePosition, positionLength } from '../domain/position';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { normalizeNote } from '../domain/loanNote';
+import { POSITION_MAX, normalizePosition, positionLength } from '../domain/position';
 import { checkout, reportIssue, resolveIssue, returnAsset, setLoanNote } from '../domain/rules';
 import {
   archiveAsset as archiveAssetRule,
