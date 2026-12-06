@@ -1,5 +1,5 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { CanvasTexture, Plane, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { GRID } from '../domain/fixtureTypes';
 import { issueFixtureIds, validateLayout } from '../domain/layout';
@@ -7,9 +7,10 @@ import type { Fixture } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
 import { progress } from '../ui/motion/easing';
 import { DURATION } from '../ui/motion/tokens';
+import { wasKeyboardAction } from '../ui/motion/inputModality';
 import { prefersReducedMotion } from '../ui/motion/useReducedMotion';
 import { Fixture3D } from './Fixture3D';
-import { dropPose, motionActive, snapOffset, type FixtureMotion } from './fixtureMotion';
+import { dropPose, followOffset, motionActive, snapOffset, type FixtureMotion } from './fixtureMotion';
 import { COLORS, degToRad, fixtureBounds, ROOM } from './layout';
 
 /** Floor plane y = 0 and the hit point, allocated once (not per pointer move). */
@@ -45,7 +46,8 @@ function softShadow(): CanvasTexture {
 /**
  * A draft fixture with its build-mode motion (`motion`, mutated outside React and read here every frame):
  * - drop-in (`dropIn`, a fixture just added): it lands from above on `--ease-spring` while a soft shadow grows under it;
- * - drag: it follows the pointer 1:1 (`motion.follow`) while the store already holds the snapped spot;
+ * - drag: it leans towards the pointer (`motion.follow`, at most half a cell from the snapped spot the store holds; a
+ *   wall-mounted fixture only along its wall), so it moves smoothly but never off its wall or out of the room;
  * - release: it eases from where it was let go to the snapped spot (`motion.snap`, `--d-snap`, `--ease-spring`).
  * The pose is written to the groups directly (no React render per frame); frames are requested only while moving.
  */
@@ -70,7 +72,9 @@ function DraftFixture({ fixture, motionOf, dropIn, ...props }: {
     if (!g || !b) return false;
     const motion = motionOf(fixture.id);
     let off: [number, number] = [0, 0];
-    if (motion.follow) off = [motion.follow[0] - fixture.x, motion.follow[1] - fixture.z];
+    // Moved elsewhere meanwhile (arrow key, R): the glide is dropped, the fixture stands at its new spot.
+    if (motion.snap && (motion.snap.tx !== fixture.x || motion.snap.tz !== fixture.z)) motion.snap = undefined;
+    if (motion.follow) off = followOffset(motion.follow, fixture);
     else if (motion.snap) {
       const p = progress(motion.snap.startedAt, now, DURATION.snap);
       off = snapOffset([motion.snap.x - fixture.x, motion.snap.z - fixture.z], p);
@@ -91,14 +95,15 @@ function DraftFixture({ fixture, motionOf, dropIn, ...props }: {
     return motionActive(motion, now);
   };
 
-  // A fixture added while building drops in (not under reduced motion; not the ones there when building started).
-  useLayoutEffect(() => {
-    if (dropIn && !prefersReducedMotion()) {
+  // A fixture added while building drops in: not under reduced motion, not when added from the keyboard, not the ones
+  // there when building started. Once, when the fixture appears.
+  const appeared = useEffectEvent(() => {
+    if (dropIn && !prefersReducedMotion() && !wasKeyboardAction()) {
       motionOf(fixture.id).drop = performance.now();
       invalidate();
     }
-    // Once, when the fixture appears.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useLayoutEffect(() => appeared(), []);
 
   // Every commit (new snapped spot, rotation): place the groups at once, before the frame is drawn.
   useLayoutEffect(() => {
@@ -189,11 +194,14 @@ export function BuildLayer() {
       if (c) c.enabled = true;
       const m = motions.current.get(d.id);
       if (!m?.follow) return;
-      const [x, z] = m.follow;
+      const follow = m.follow;
       m.follow = undefined;
       const f = useGearStore.getState().build?.draft.find((g) => g.id === d.id);
-      const glide = e && e.type !== 'blur' && f && (Math.abs(x - f.x) > SNAP_EPS || Math.abs(z - f.z) > SNAP_EPS);
-      if (glide && !prefersReducedMotion()) m.snap = { x, z, startedAt: performance.now() };
+      if (!f) return;
+      // Glide from where the fixture is drawn (snapped spot + bounded lean) to the snapped spot.
+      const [ox, oz] = followOffset(follow, f);
+      const glide = e && e.type !== 'blur' && (Math.abs(ox) > SNAP_EPS || Math.abs(oz) > SNAP_EPS);
+      if (glide && !prefersReducedMotion()) m.snap = { x: f.x + ox, z: f.z + oz, tx: f.x, tz: f.z, startedAt: performance.now() };
       get().invalidate();
     };
     window.addEventListener('pointerup', end);
@@ -239,7 +247,7 @@ export function BuildLayer() {
     if (!e.ray.intersectPlane(FLOOR, HIT)) return;
     const x = clamp(HIT.x + d.dx, ROOM.width / 2 + MARGIN);
     const z = clamp(HIT.z + d.dz, ROOM.depth / 2 + MARGIN);
-    // The store snaps; the fixture itself follows the pointer 1:1 (reduced motion: it jumps from cell to cell).
+    // The store snaps; the fixture itself leans towards the pointer (reduced motion: it jumps from cell to cell).
     if (!prefersReducedMotion()) motionOf(d.id).follow = [x, z];
     useGearStore.getState().moveDraftFixture(d.id, x, z);
     get().invalidate();

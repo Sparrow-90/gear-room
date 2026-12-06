@@ -67,7 +67,8 @@ export function SidePanelContent() {
   } else if (selection.kind === 'team-link') {
     body = <JoinLinkCard />;
   } else if (selection.kind === 'asset') {
-    body = <AssetCard assetId={selection.id} notice={created?.selection === selection ? created.message : undefined} />;
+    // Keyed by asset: a different asset is a new card (its status Swap doesn't blur the previous asset's status over it).
+    body = <AssetCard key={selection.id} assetId={selection.id} notice={created?.selection === selection ? created.message : undefined} />;
   } else if (selection.kind === 'fixture') {
     const fixture = data.fixtures.find((f) => f.id === selection.id);
     const slots = data.slots.filter((s) => s.fixtureId === selection.id);

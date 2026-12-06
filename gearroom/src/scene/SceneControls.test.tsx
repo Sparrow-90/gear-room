@@ -1,10 +1,11 @@
 import { createShelfSeed } from '../domain/seed';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { resetInputModality, wasKeyboardAction } from '../ui/motion/inputModality';
 import { AppShell } from '../ui/AppShell';
 import { BuildToolbar } from '../ui/BuildToolbar';
 import type { CameraRigHandle } from './CameraRig';
@@ -101,6 +102,17 @@ describe('SceneControls — obrót widoku', () => {
     expect(st().viewQuarter).toBe(3);
     await user.click(screen.getByRole('button', { name: 'Widok domyślny' }));
     expect(st().viewQuarter).toBe(0);
+  });
+
+  it('Enter/Spacja na ⟲/⟳ (klik z detail 0) to akcja z klawiatury: obrót bez animacji', () => {
+    resetInputModality();
+    render(<SceneControls rig={rig} />);
+    fireEvent.click(right(), { detail: 1 });
+    expect(wasKeyboardAction()).toBe(false);
+    fireEvent.click(right(), { detail: 0 });
+    expect(wasKeyboardAction()).toBe(true);
+    expect(st().viewQuarter).toBe(2);
+    resetInputModality();
   });
 
   it('członek zespołu też obraca widok', async () => {

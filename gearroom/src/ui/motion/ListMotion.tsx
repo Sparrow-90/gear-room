@@ -54,21 +54,26 @@ export class ListMotion extends Component<ListMotionProps> {
     const added = new Set(snap.added);
     const live = new Set(snap.live);
     const vh = window.innerHeight || Infinity;
+    // Read every layout first, then start the animations: no read/write interleaving (one layout pass).
+    const moves: { row: HTMLElement; dy: number }[] = [];
     for (const row of rows) {
       const id = row.getAttribute('data-motion-id') ?? '';
-      if (added.has(id)) {
-        play(row, [{ opacity: 0, transform: 'translateY(-10px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: DURATION.list });
-        if (live.has(id)) play(row, [{ opacity: 0.45 }, { opacity: 0 }], { duration: DURATION.flash, delay: 120, pseudoElement: '::before' });
-        continue;
-      }
+      if (added.has(id)) continue;
       const was = snap.before.get(row);
       if (was == null) continue;
       const rect = row.getBoundingClientRect();
       const dy = was - (rect.top - rootTop);
       // Off-screen rows (a long log) just take their place.
       if (Math.abs(dy) < 0.5 || rect.bottom + Math.abs(dy) < 0 || rect.top - Math.abs(dy) > vh) continue;
-      play(row, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: DURATION.list });
+      moves.push({ row, dy });
     }
+    for (const row of rows) {
+      const id = row.getAttribute('data-motion-id') ?? '';
+      if (!added.has(id)) continue;
+      play(row, [{ opacity: 0, transform: 'translateY(-10px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: DURATION.list });
+      if (live.has(id)) play(row, [{ opacity: 0.45 }, { opacity: 0 }], { duration: DURATION.flash, delay: 120, pseudoElement: '::before' });
+    }
+    for (const { row, dy } of moves) play(row, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: DURATION.list });
   }
 
   render() {

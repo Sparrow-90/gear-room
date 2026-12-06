@@ -85,7 +85,7 @@
   padding: 8px 12px;
   min-width: 36px;
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--d-press) var(--ease-out);
 }
 .scene-controls__btn:first-child { border-left: 0; }
 .scene-controls__btn:active:not(:disabled) { transform: scale(0.97); }

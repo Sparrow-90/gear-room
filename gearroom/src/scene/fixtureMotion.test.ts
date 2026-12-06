@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DURATION } from '../ui/motion/tokens';
-import { DROP_LIFT, DROP_SCALE, dropPose, motionActive, snapOffset, type FixtureMotion } from './fixtureMotion';
+import { GRID } from '../domain/fixtureTypes';
+import { DROP_LIFT, DROP_SCALE, dropPose, followOffset, motionActive, snapOffset, type FixtureMotion } from './fixtureMotion';
 
 describe('dropPose', () => {
   it('start: uniesiony, skala .96, cień skala .6 i niewidoczny', () => {
@@ -46,9 +47,32 @@ describe('motionActive', () => {
     const drop: FixtureMotion = { drop: now };
     expect(motionActive(drop, now + DURATION.drop - 1)).toBe(true);
     expect(motionActive(drop, now + DURATION.drop)).toBe(false);
-    const snap: FixtureMotion = { snap: { x: 1, z: 1, startedAt: now } };
+    const snap: FixtureMotion = { snap: { x: 1, z: 1, tx: 0, tz: 0, startedAt: now } };
     expect(motionActive(snap, now + DURATION.snap - 1)).toBe(true);
     expect(motionActive(snap, now + DURATION.snap)).toBe(false);
     expect(motionActive({ follow: [1, 1] }, now + 1e6)).toBe(true);
+  });
+});
+
+describe('followOffset', () => {
+  const shelf = { type: 'shelf' as const, x: 1, z: 0.5, rotation: 0 as const };
+
+  it('drobne odchylenie od kratki podąża 1:1', () => {
+    const [x, z] = followOffset([1.2, 0.4], shelf);
+    expect(x).toBeCloseTo(0.2);
+    expect(z).toBeCloseTo(-0.1);
+  });
+
+  it('najwyżej pół kratki od pozycji ze store (nie wisi poza pokojem)', () => {
+    expect(followOffset([3, -2], shelf)).toEqual([GRID / 2, -GRID / 2]);
+  });
+
+  it('mebel ścienny ślizga się tylko wzdłuż ściany', () => {
+    const back = { type: 'hanger' as const, x: 0, z: -3, rotation: 0 as const };
+    expect(followOffset([0.1, -1], back)).toEqual([0.1, 0]);
+    const left = { type: 'pegboard' as const, x: -4, z: 0, rotation: 90 as const };
+    const [x, z] = followOffset([-2, 0.15], left);
+    expect(x).toBe(0);
+    expect(z).toBeCloseTo(0.15);
   });
 });

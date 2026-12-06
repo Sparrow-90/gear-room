@@ -124,12 +124,18 @@ export function CameraRig({ ref, onTurn }: { ref?: Ref<CameraRigHandle>; onTurn?
     if (controls.current && !turn.current) clampTargetToRoom(controls.current, get().camera as OrthographicCamera);
   };
 
-  /** Turn the view to `angle` (camera, target, key light) and switch walls and labels at half way. */
-  const applyAngle = (c: Controls, angle: number) => {
-    turnAboutRoom(c, get().camera as OrthographicCamera, angle - applied.current);
+  /**
+   * Turn the view to `angle` (camera, target, key light). Walls and labels follow the quarter nearest to the camera's
+   * real azimuth (turn plus the user's free orbit within the quarter), so they switch when the camera actually passes
+   * half way between two quarter views; a landed turn sets the target quarter (`shown`), never a ±45° tie.
+   */
+  const applyAngle = (c: Controls, angle: number, shown?: Quarter) => {
+    const camera = get().camera as OrthographicCamera;
+    turnAboutRoom(c, camera, angle - applied.current);
     applied.current = angle;
     onTurn?.(angle);
-    useGearStore.getState().setShownQuarter(nearestQuarter(angle));
+    const off = camera.position.clone().sub(c.target);
+    useGearStore.getState().setShownQuarter(shown ?? nearestQuarter(Math.atan2(off.x, off.z) - DEFAULT_AZIMUTH));
   };
 
   /** Land the turn exactly on its goal, with the final quarter's limits and the target back on the floor. */
@@ -137,7 +143,7 @@ export function CameraRig({ ref, onTurn }: { ref?: Ref<CameraRigHandle>; onTurn?
     const c = controls.current;
     const t = turn.current;
     if (!c || !t) return;
-    applyAngle(c, t.goal);
+    applyAngle(c, t.goal, useGearStore.getState().viewQuarter);
     turn.current = null;
     setLimits(c, useGearStore.getState().viewQuarter);
     clampTargetToRoom(c, get().camera as OrthographicCamera);

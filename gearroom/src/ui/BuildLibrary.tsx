@@ -3,6 +3,7 @@ import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { FixtureType } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { noteKeyboardAction } from './motion/inputModality';
 import { play } from './motion/play';
 import { DURATION, TILE_ROT, staggerDelays } from './motion/tokens';
 import { useMediaQuery } from './useMediaQuery';
@@ -63,7 +64,11 @@ function LibraryRow() {
             type="button"
             className="build-library__tile"
             aria-label={`Dodaj ${ADD_NAME[t]}`}
-            onClick={() => useGearStore.getState().addDraftFixture(t)}
+            onClick={(e) => {
+              // Enter/Space on a tile (detail 0): the new fixture appears without the drop.
+              if (e.detail === 0) noteKeyboardAction();
+              useGearStore.getState().addDraftFixture(t);
+            }}
           >
             <img className="build-library__img" src={thumb(t)} alt="" width={72} height={72} draggable={false} />
             <span className="build-library__caption">{FIXTURE_TYPES[t].label}</span>

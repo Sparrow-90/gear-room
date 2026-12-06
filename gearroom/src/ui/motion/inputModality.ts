@@ -18,6 +18,12 @@ export function wasKeyboardAction(): boolean {
   return lastKey > lastPointer && performance.now() - lastKey < KEY_WINDOW;
 }
 
+/** A click with `detail === 0` (Enter/Space on a button) is a keyboard action even without a seen key press. */
+export function noteKeyboardAction(): void {
+  lastKey = performance.now();
+  lastPointer = -Infinity;
+}
+
 /** Tests: forget earlier key presses. */
 export function resetInputModality(): void {
   lastKey = -Infinity;

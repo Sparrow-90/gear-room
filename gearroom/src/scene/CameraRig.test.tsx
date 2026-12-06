@@ -112,6 +112,28 @@ describe('CameraRig', () => {
     expect(notified).toHaveBeenCalledTimes(2);
   });
 
+  it('walls switch by the real camera azimuth: a view orbited +40° within its quarter switches early in a ⟳ turn', () => {
+    let turned = 0;
+    render(<CameraRig onTurn={(a) => { turned = a; }} />);
+    // The user's free orbit: +40° about the target (within the ±45° of quarter 0).
+    const off = camera.position.clone().sub(controls.target).applyAxisAngle(new Vector3(0, 1, 0), (40 * Math.PI) / 180);
+    camera.position.copy(controls.target).add(off);
+    act(() => useGearStore.getState().setViewQuarter(1));
+    let checked = false;
+    for (let f = 0.05; f < 1 && !checked; f += 0.05) {
+      act(() => runFrame(1000 + DURATION.rotate * f));
+      const deg = (turned * 180) / Math.PI;
+      // Camera azimuth is 45° + 40° + turn: past 90° (half way to quarter 1's 135°) after just 5° of turning.
+      if (deg > 10 && deg < 40) {
+        expect(useGearStore.getState().shownQuarter).toBe(1);
+        checked = true;
+      }
+    }
+    expect(checked).toBe(true);
+    act(() => runFrame(1000 + DURATION.rotate));
+    expect(useGearStore.getState().shownQuarter).toBe(1);
+  });
+
   it('a keyboard press on ⟲/⟳ turns at once (keyboard actions are instant)', () => {
     render(<CameraRig />);
     act(() => {
