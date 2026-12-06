@@ -78,7 +78,11 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
     return free.find((s) => s.id === presetSlotId)?.id ?? free[0]?.id ?? '';
   });
 
-  const { dialogProps, focusFirst, exit } = useModalDialog((close) => close(onClose));
+  const { dialogProps, focusFirst, exit } = useModalDialog((close, via) => {
+    // Mid-request a backdrop click does nothing (Anuluj is disabled too), so the success close and its message win.
+    if (via === 'backdrop' && busyRef.current) return;
+    close(onClose);
+  });
 
   useEffect(() => {
     store().clearError();

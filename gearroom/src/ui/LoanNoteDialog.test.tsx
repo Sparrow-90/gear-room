@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { LoanNoteDialog } from './LoanNoteDialog';
@@ -133,27 +134,41 @@ describe('LoanNoteDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('z animacją: Odrzuć zmiany zamyka najpierw pytanie, potem okno; onClose raz, po animacjach', async () => {
+  it('z animacją: Odrzuć zmiany zamyka pytanie od razu i okno jednym wyjściem; fokus wraca na otwierający przycisk', async () => {
     const original = Element.prototype.animate;
     const exits: (() => void)[] = [];
     Element.prototype.animate = vi.fn((_frames: Keyframe[], opts: KeyframeAnimationOptions) => {
       let resolve!: () => void;
       const finished = new Promise<void>((r) => { resolve = r; });
-      if (opts.fill === 'forwards') exits.push(resolve);
+      if (opts.fill === 'forwards' && !opts.pseudoElement) exits.push(resolve);
       return { finished, cancel: vi.fn() } as unknown as Animation;
     }) as unknown as typeof Element.prototype.animate;
     try {
-      const { user, onClose } = await openWith('Dla Kasi');
+      expect(await store().checkoutAsset('GR-0001', { note: 'Dla Kasi' })).toBe(true);
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      function Opener() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>Notatka</button>
+            {open && <LoanNoteDialog assetId="GR-0001" onClose={() => { onClose(); setOpen(false); }} />}
+          </>
+        );
+      }
+      render(<Opener />);
+      await user.click(screen.getByRole('button', { name: 'Notatka' }));
       await user.type(field(), '!');
       await user.click(cancelBtn());
       await user.click(within(confirmDlg()).getByRole('button', { name: 'Odrzuć zmiany' }));
-      expect(onClose).not.toHaveBeenCalled();
-      await act(async () => { exits.splice(0).forEach((f) => f()); });
+      // The prompt is gone at once; only the note dialog plays its (single) exit.
       expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
-      expect(exits.length).toBeGreaterThan(0);
+      expect(exits).toHaveLength(1);
       await act(async () => { exits.splice(0).forEach((f) => f()); });
       expect(onClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Notatka' })).toHaveFocus();
     } finally {
       Element.prototype.animate = original;
     }

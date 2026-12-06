@@ -379,6 +379,21 @@ describe('ActionDialog — akcja asynchroniczna (online)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('klik w tło w trakcie oczekiwania nic nie robi; po sukcesie onDone (komunikat nie ginie)', async () => {
+    const onDone = vi.fn();
+    const onClose = vi.fn();
+    const call = pending();
+    useGearStore.setState({ checkoutAsset: () => call.promise });
+    const user = await open({ action: 'checkout', onDone, onClose });
+    await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
+    await user.click(screen.getByRole('dialog'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await act(async () => call.resolve(true));
+    expect(onDone).toHaveBeenCalledWith('Pobrano.');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('brak sieci: okno zostaje otwarte z komunikatem i wpisanym opisem, przycisk znów aktywny', async () => {
     const onDone = vi.fn();
     const call = pending();

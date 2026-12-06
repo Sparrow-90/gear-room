@@ -58,6 +58,17 @@ function Harness({ onClose, dirty = false }: { onClose(): void; dirty?: boolean 
   );
 }
 
+/** Opens the dialog from a button, so focus has somewhere to return to. */
+function Opener() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Otwórz</button>
+      {open && <Harness onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function Host({ onClose, dirty }: { onClose(): void; dirty?: boolean }) {
   const [open, setOpen] = useState(true);
   return (
@@ -168,27 +179,62 @@ describe('useModalDialog: animation', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('ConfirmDialog: both buttons wait for the exit', async () => {
+  it('ConfirmDialog acts at once on both buttons and the backdrop (no exit for the prompt)', async () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const user = userEvent.setup();
     render(<ConfirmDialog open title="T" message="M" confirmLabel="Tak" onConfirm={onConfirm} onCancel={onCancel} />);
     await user.click(screen.getByRole('button', { name: 'Tak' }));
-    expect(onConfirm).not.toHaveBeenCalled();
-    await finishExit();
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onCancel).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('dialog'));
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(exits()).toHaveLength(0);
+  });
+
+  it('after an animated close focus returns to the opener', async () => {
+    const user = userEvent.setup();
+    render(<Opener />);
+    await user.click(screen.getByRole('button', { name: 'Otwórz' }));
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    await finishExit();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Otwórz' })).toHaveFocus();
+  });
+
+  it('safety net: a dialog that `after` did not unmount stays hidden for a couple of frames, then comes back', async () => {
+    render(<Harness onClose={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    const out = exits();
+    await finishExit();
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    // React may commit the unmount a frame later: no flash back to visible yet.
+    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+    expect(dialog).toHaveAttribute('inert');
+    expect(out.every((a) => a.cancel.mock.calls.length === 0)).toBe(true);
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+    expect(dialog).not.toHaveAttribute('inert');
+    expect(out.every((a) => a.cancel.mock.calls.length === 1)).toBe(true);
   });
 });
 
 describe('useModalDialog: an engine that rejects the animation', () => {
-  it('opens, and Anuluj closes at once (play() returns null instead of throwing)', async () => {
-    Element.prototype.animate = vi.fn(() => { throw new SyntaxError('pseudoElement'); }) as unknown as typeof Element.prototype.animate;
+  it('no ::backdrop support: the box still animates and Anuluj closes after it', async () => {
+    const fake = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(function animate(this: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) {
+      if (opts.pseudoElement) throw new SyntaxError('pseudoElement');
+      return fake.call(this, frames, opts);
+    }) as unknown as typeof Element.prototype.animate;
     const onClose = vi.fn();
     const user = userEvent.setup();
     render(<Host onClose={onClose} />);
     expect(screen.getByRole('dialog')).toHaveAttribute('open');
     await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(exits()).toHaveLength(1);
+    await finishExit();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

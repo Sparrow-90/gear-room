@@ -15,12 +15,16 @@ const BACKDROP = '::backdrop';
 
 /** Plays the dialog's exit, then calls `after` (see `useModalDialog`). */
 export type DialogExit = (after: () => void) => void;
+/** What asked the dialog to dismiss itself. */
+export type DismissVia = 'escape' | 'backdrop' | 'native';
+/** How long after `after` a dialog still in the page counts as kept open (React may commit its unmount a frame later). */
+const KEPT_OPEN_MS = 50;
 
 /**
  * Shell behaviour shared by the native `<dialog>` modals (ActionDialog, ConfirmDialog, AssetFormDialog, …).
  * - On mount: `showModal()`, the entry animation (blur + scale on the box, fade on the backdrop), focus `initialFocus`,
  *   and on unmount return focus to the opener (if still in the page).
- * - Escape (native `cancel`) and a backdrop click call `onDismiss(exit)`. A click counts as a backdrop click only when
+ * - Escape (native `cancel`) and a backdrop click call `onDismiss(exit, via)`. A click counts as a backdrop click only when
  *   the mousedown also started on the dialog itself, so a drag out of a field never closes it.
  * - A close the browser makes on its own (e.g. Android back gesture) also calls `onDismiss`.
  * - Escape is kept from reaching document-level handlers (e.g. BottomSheet).
@@ -28,7 +32,7 @@ export type DialogExit = (after: () => void) => void;
  *   (not a „discard changes?” prompt). It is instant inside an Escape / native close, under reduced motion and
  *   without WAAPI (tests). One exit at a time; Escape during it closes at once; an unmount drops it.
  */
-export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
+export function useModalDialog(onDismiss: (exit: DialogExit, via: DismissVia) => void) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocus = useRef<HTMLElement | null>(null);
   const pressedOnBackdrop = useRef(false);
@@ -38,6 +42,7 @@ export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
   const exiting = useRef<{ done(): void } | null>(null);
   /** Set while handling Escape / a native close: an exit asked for meanwhile is instant. */
   const instant = useRef(false);
+  const keptOpenTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const stopAnims = () => {
     anims.current.forEach((a) => a.cancel());
@@ -57,6 +62,7 @@ export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
     initialFocus.current?.focus();
     return () => {
       exiting.current = null;
+      clearTimeout(keptOpenTimer.current);
       stopAnims();
       el.removeAttribute('inert');
       closingByUs.current = true;
@@ -88,23 +94,24 @@ export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
         if (exiting.current !== run) return;
         exiting.current = null;
         after();
-        // `after` normally unmounts the dialog; if it is still here a frame later, show it again.
-        requestAnimationFrame(() => {
+        // `after` normally unmounts the dialog (the cleanup clears this timer). If it is still here a little later
+        // (not just one frame, which could come before React commits the unmount), show it again.
+        keptOpenTimer.current = setTimeout(() => {
           if (el.isConnected && !exiting.current) {
             stopAnims();
             el.removeAttribute('inert');
           }
-        });
+        }, KEPT_OPEN_MS);
       },
     };
     exiting.current = run;
     box.finished.then(run.done, () => {});
   }, []);
 
-  const dismissNow = () => {
+  const dismissNow = (via: DismissVia) => {
     instant.current = true;
     try {
-      onDismiss(exit);
+      onDismiss(exit, via);
     } finally {
       instant.current = false;
     }
@@ -116,12 +123,12 @@ export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
       e.preventDefault();
       // Escape: no animation. During an exit it completes that close now (exactly once).
       if (exiting.current) exiting.current.done();
-      else dismissNow();
+      else dismissNow('escape');
     },
     onClose: (e: SyntheticEvent<HTMLDialogElement>) => {
       if (e.currentTarget.hasAttribute('open') || closingByUs.current) return;
       if (exiting.current) exiting.current.done();
-      else dismissNow();
+      else dismissNow('native');
     },
     onKeyDown: (e: KeyboardEvent<HTMLDialogElement>) => {
       if (e.key === 'Escape') e.stopPropagation();
@@ -132,7 +139,7 @@ export function useModalDialog(onDismiss: (exit: DialogExit) => void) {
     onClick: (e: MouseEvent<HTMLDialogElement>) => {
       const fromBackdrop = pressedOnBackdrop.current;
       pressedOnBackdrop.current = false;
-      if (fromBackdrop && e.target === e.currentTarget && !exiting.current) onDismiss(exit);
+      if (fromBackdrop && e.target === e.currentTarget && !exiting.current) onDismiss(exit, 'backdrop');
     },
   };
 

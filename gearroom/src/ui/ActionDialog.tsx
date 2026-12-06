@@ -69,7 +69,11 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
   const [checkoutNote, setCheckoutNote] = useState('');
   const noteId = useId();
 
-  const { dialogProps, focusFirst, exit } = useModalDialog((close) => close(onClose));
+  const { dialogProps, focusFirst, exit } = useModalDialog((close, via) => {
+    // Mid-request a backdrop click does nothing (Anuluj is disabled too), so the success close and its message win.
+    if (via === 'backdrop' && busyRef.current) return;
+    close(onClose);
+  });
 
   // A stale store error must not show on open (it is shown only after an attempt in this dialog).
   useEffect(() => {
