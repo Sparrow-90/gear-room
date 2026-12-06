@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { FIXTURE_TYPES, GRID } from '../domain/fixtureTypes';
 import { layoutIssueMessage, useGearStore } from '../store/useGearStore';
 import { issueFixtureIds } from '../domain/layout';
+import { turnAboutCentre } from '../scene/viewQuarter';
 import { useDraftIssues } from './useDraftIssues';
 import './shared.css';
 import './Build.css';
@@ -15,7 +16,10 @@ const isShortcut = (e: KeyboardEvent) =>
   !(e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
   && !isEditable(e.target) && !document.querySelector('dialog[open]');
 
-/** Arrow key → grid step on the floor: ←/→ along x, ↑ away from the camera (−z), ↓ towards it (+z). */
+/**
+ * Arrow key → grid step on the floor in the default view quarter: ←/→ along x, ↑ away from the camera (−z), ↓ towards
+ * it (+z). In a turned view the step turns with the camera (turnAboutCentre), so the keys keep their screen directions.
+ */
 const ARROW_STEP: Record<string, [number, number]> = {
   ArrowLeft: [-GRID, 0],
   ArrowRight: [GRID, 0],
@@ -51,7 +55,8 @@ export function BuildPanel() {
       if (rotate) return store().rotateDraftFixture(fixtureId);
       // Current position at key time, not from the render that installed the listener.
       const f = store().build?.draft.find((d) => d.id === fixtureId);
-      if (f) store().moveDraftFixture(fixtureId, f.x + step[0], f.z + step[1]);
+      const [dx, , dz] = turnAboutCentre([step[0], 0, step[1]], store().viewQuarter);
+      if (f) store().moveDraftFixture(fixtureId, f.x + dx, f.z + dz);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelFlipped, nextQuarter, turnAboutCentre, visibleWalls, type Quarter } from './viewQuarter';
+import { labelFlipped, nextQuarter, quarterTurnAngle, turnAboutCentre, visibleWalls, type Quarter } from './viewQuarter';
 
 const opposite = { back: 'front', front: 'back', left: 'right', right: 'left' } as const;
 
@@ -64,5 +64,16 @@ describe('turnAboutCentre', () => {
     near(turnAboutCentre([4, 9, 6], 1), [6, 9, -4]);
     near(turnAboutCentre([4, 9, 6], 2), [-4, 9, -6]);
     near(turnAboutCentre([4, 9, 6], 3), [-6, 9, 4]);
+  });
+});
+
+describe('quarterTurnAngle', () => {
+  it('kierunek i najkrótsza droga obrotu kamery między ćwiartkami', () => {
+    expect(quarterTurnAngle(0, 1)).toBeCloseTo(Math.PI / 2);
+    expect(quarterTurnAngle(1, 0)).toBeCloseTo(-Math.PI / 2);
+    expect(quarterTurnAngle(0, 3)).toBeCloseTo(-Math.PI / 2);
+    expect(quarterTurnAngle(3, 0)).toBeCloseTo(Math.PI / 2);
+    expect(Math.abs(quarterTurnAngle(0, 2))).toBeCloseTo(Math.PI);
+    expect(quarterTurnAngle(2, 2)).toBe(0);
   });
 });

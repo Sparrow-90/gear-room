@@ -12,6 +12,12 @@ const WALLS: readonly Wall[] = ['back', 'left', 'front', 'right'];
 /** The quarter after one ⟳ (`1`) or ⟲ (`-1`) step. */
 export const nextQuarter = (q: Quarter, dir: 1 | -1): Quarter => ((q + dir + 4) % 4) as Quarter;
 
+/**
+ * Camera turn (radians about the vertical axis, + = azimuth up) from quarter `from` to `to`, the short way round:
+ * one step is ±90°, two steps are 180° (sign irrelevant).
+ */
+export const quarterTurnAngle = (from: Quarter, to: Quarter): number => ((((to - from + 6) % 4) - 2) * Math.PI) / 2;
+
 /** The two adjacent walls farthest from the camera in quarter `q` (the near two are cut away). */
 export const visibleWalls = (q: Quarter): Wall[] => [WALLS[q], WALLS[(q + 1) % 4]];
 

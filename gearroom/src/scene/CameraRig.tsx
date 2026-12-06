@@ -5,7 +5,7 @@ import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
-import { quarterAzimuth, type Quarter } from './viewQuarter';
+import { quarterAzimuth, quarterTurnAngle, type Quarter } from './viewQuarter';
 
 /** Azimuth of the default camera position, seen from above (π/4 for [10, 10, 10]). */
 const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA.offset[0], DEFAULT_CAMERA.offset[2]);
@@ -125,7 +125,7 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       useGearStore.subscribe((state, prev) => {
         const c = controls.current;
         if (state.viewQuarter === prev.viewQuarter || !c) return;
-        const angle = ((((state.viewQuarter - prev.viewQuarter + 6) % 4) - 2) * Math.PI) / 2;
+        const angle = quarterTurnAngle(prev.viewQuarter, state.viewQuarter);
         const camera = get().camera as OrthographicCamera;
         const next = azimuthLimits(state.viewQuarter);
         tween.current = null;
