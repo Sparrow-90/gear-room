@@ -398,6 +398,31 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     expect(draftIssues(st())).toEqual([]);
   });
 
+  it('nieudany addDraftFixture zapamiętuje szkic jako noRoomDraft, nie brudząc go', () => {
+    asAdminInBuild();
+    while (st().addDraftFixture('table'));
+    const b = st().build!;
+    expect(b.noRoomDraft).toBe(b.draft);
+    st().removeDraftFixture(b.draft.at(-1)!.id);
+    expect(st().build!.noRoomDraft).not.toBe(st().build!.draft);
+    st().exitBuild();
+    asAdminInBuild();
+    expect(st().build!.noRoomDraft ?? null).toBeNull();
+  });
+
+  it('nieudany addDraftFixture nie oznacza szkicu jako zmienionego i nie czyści problemów z serwera', () => {
+    asAdminInBuild();
+    const issues = [{ code: 'OVERLAP' }] as never;
+    useGearStore.setState((s) => ({ build: { ...s.build!, draft: [...s.build!.draft] }, layoutIssues: issues }));
+    // Fill the room without editDraft so the draft stays clean.
+    let n = 0;
+    while (st().addDraftFixture('table') && n++ < 100);
+    useGearStore.setState((s) => ({ build: { ...s.build!, dirty: false }, layoutIssues: issues }));
+    expect(st().addDraftFixture('table')).toBe(false);
+    expect(st().build!.dirty).toBe(false);
+    expect(st().layoutIssues).toBe(issues);
+  });
+
   it('addDraftFixture(hanger) bez miejsca na ścianach → false (komunikat „Brak wolnego miejsca w pokoju”)', () => {
     asAdminInBuild();
     let added = 0;

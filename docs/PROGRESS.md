@@ -223,6 +223,11 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Baza: migracja `20261206000019_avatars_position.sql` (nowe klucze w `profiles_avatar_key_check`, kolumna `profiles.position`, `set_position`); pgTAP. Seed: Piotrek „Operator”, Albert „Dźwiękowiec”.
 - E2E: `e2e:profile` rozszerzony (podpowiedzi tylko ze Studia A, zapis stanowiska, widoczne u Piotrka w ZESPÓŁ, limit 41 znaków, nowy avatar „Kucyk”, przywrócenie danych).
 
+## Biblioteka mebli jako kafelki (gałąź `feat/build-library-tiles`, 2026-12-06) — gotowe
+- W trybie budowy meble dodaje się z rzędu 7 kafelków na dole sceny, nad przyciskami kamery (`src/ui/BuildLibrary.tsx`): miniatura 72 px + podpis, przycisk „Dodaj <nazwa>”, grupa „Dodaj moduł”. Pasek „TRYB BUDOWY” zostaje tylko z komunikatami („Brak wolnego miejsca w pokoju” trzyma `build.noRoomDraft` w store). Na telefonie kafelków nie ma. Przy węższej scenie rząd przewija się poziomo (7 kafelków mieści się od 1024 px).
+- Miniatury: `public/fixtures/<type>.png` (144 px, przezroczyste), generowane `npm run thumbs` (dev server na :5173) ze strony `?thumb=<type>` (tylko dev, jak `?gallery`): bryła mebla w kolorach i kącie sceny, dopasowana do kadru; wieszak i tablica na kawałku ściany.
+- Spec/plan: `docs/superpowers/specs/2026-12-06-biblioteka-kafelki-design.md`, `docs/superpowers/plans/2026-12-06-biblioteka-kafelki.md`. E2E (data, realtime, hanger, pegboard, standbox) klikają kafelki.
+
 ## Następny krok
 - **P6:** animacje (Motion), kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P5 zamknięte).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).

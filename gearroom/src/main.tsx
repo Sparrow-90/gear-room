@@ -15,11 +15,14 @@ captureJoinToken(new URL(location.href))
 // Dev-only model gallery for approval screenshots (?gallery); not linked from the UI.
 const showGallery = import.meta.env.DEV && new URLSearchParams(location.search).has('gallery')
 const Gallery = showGallery ? lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery }))) : null
+// Dev-only fixture thumbnail (?thumb=<type>) for `npm run thumbs`; not linked from the UI.
+const showThumb = import.meta.env.DEV && new URLSearchParams(location.search).has('thumb')
+const Thumb = showThumb ? lazy(() => import('./gallery/Thumb').then((m) => ({ default: m.Thumb }))) : null
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RootErrorBoundary>
-      {Gallery ? <Suspense fallback={null}><Gallery /></Suspense> : <App />}
+      {Thumb ? <Suspense fallback={null}><Thumb /></Suspense> : Gallery ? <Suspense fallback={null}><Gallery /></Suspense> : <App />}
     </RootErrorBoundary>
   </StrictMode>,
 )

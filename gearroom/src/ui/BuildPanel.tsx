@@ -106,7 +106,7 @@ export function BuildPanel() {
       ) : (
         <>
           <p className="build-panel__hint">
-            Kliknij moduł na scenie lub wybierz go z listy, aby go edytować. Nowe moduły dodasz z paska nad sceną.
+            Kliknij moduł na scenie lub wybierz go z listy, aby go edytować. Nowe moduły dodasz z kafelków na dole sceny.
           </p>
           <ul className="build-panel__list" aria-label="Moduły w układzie">
             {build.draft.map((f) => (

@@ -56,6 +56,7 @@ const card = (page, code) => page.getByRole('region', { name: `Karta ${code}` })
 const dialog = (page) => page.getByRole('dialog')
 const cameraGroup = (page) => page.getByRole('group', { name: 'Kamera' })
 const toolbar = (page) => page.getByRole('toolbar', { name: 'Tryb budowy' })
+const library = (page) => page.getByRole('group', { name: 'Dodaj moduł' })
 const panel = (page) => page.getByRole('region', { name: 'Panel modułu' })
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
 async function scenario(name, fn) {
@@ -87,7 +88,7 @@ try {
 
 await scenario('1 admin adds a hanger in build mode: it stands on a wall, can move to the other wall, layout saves', async () => {
   await enterBuild(mateusz)
-  await toolbar(mateusz).getByRole('button', { name: 'Wieszak', exact: true }).click()
+  await library(mateusz).getByRole('button', { name: 'Dodaj wieszak', exact: true }).click()
   // A freshly added module is selected right away, so its panel is already open.
   const move = panel(mateusz).getByRole('button', { name: 'Przenieś na drugą ścianę' })
   await move.waitFor({ timeout: 5000 })

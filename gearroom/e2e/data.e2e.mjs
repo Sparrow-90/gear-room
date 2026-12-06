@@ -177,7 +177,7 @@ await scenario('5 Mateusz adds a cabinet in build mode, then "Lampa E2E" (GR-000
   const camera = mateusz.getByRole('group', { name: 'Kamera' })
   await camera.getByRole('button', { name: 'Tryb budowy' }).click()
   const bar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
-  await bar.getByRole('button', { name: 'Szafa', exact: true }).click()
+  await mateusz.getByRole('group', { name: 'Dodaj moduł' }).getByRole('button', { name: 'Dodaj szafa', exact: true }).click()
   await camera.getByRole('button', { name: /^Zapisz układ/ }).click()
   await bar.waitFor({ state: 'detached', timeout: 15000 })
   await shots(mateusz, 'c-po-zapisie-ukladu')

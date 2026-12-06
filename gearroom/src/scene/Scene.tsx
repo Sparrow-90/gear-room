@@ -20,6 +20,7 @@ import { createHoverDelay, gearTooltip } from './tooltipModel';
 import { GearTooltip } from './GearTooltip';
 import { useHoverTip } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
+import { BuildLibrary } from '../ui/BuildLibrary';
 import { turnAboutCentre } from './viewQuarter';
 import './Scene.css';
 
@@ -284,6 +285,7 @@ export function Scene() {
         </LabelsReady.Provider>
         <CameraRig ref={rig} />
       </Canvas>
+      <BuildLibrary />
       <SceneControls rig={rig} />
     </div>
   );

@@ -192,7 +192,6 @@ describe('AppShell layout', () => {
     setMobile(true);
     const toolbar = screen.getByRole('toolbar', { name: 'Tryb budowy' });
     expect(toolbar).toHaveTextContent('Tryb budowy jest dostępny na komputerze');
-    expect(screen.queryByRole('button', { name: 'Stół' })).not.toBeInTheDocument();
     // The draft survives; the build panel is not shown as a sheet on mobile.
     expect(screen.queryByRole('region', { name: 'TRYB BUDOWY' })).not.toBeInTheDocument();
     act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
@@ -200,7 +199,7 @@ describe('AppShell layout', () => {
     expect(screen.queryByRole('button', { name: 'Zamknij panel' })).not.toBeInTheDocument();
     expect(useGearStore.getState().build?.draft).toHaveLength(2);
     setMobile(false);
-    expect(screen.getByRole('button', { name: 'Stół' })).toBeInTheDocument();
+    expect(toolbar).not.toHaveTextContent('Tryb budowy jest dostępny na komputerze');
   });
 
   it('w trybie budowy panel boczny pokazuje panel modułu', () => {

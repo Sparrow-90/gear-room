@@ -55,6 +55,7 @@ const row = (page, text) => page.getByRole('row').filter({ hasText: text })
 const dialog = (page) => page.getByRole('dialog')
 const cameraGroup = (page) => page.getByRole('group', { name: 'Kamera' })
 const toolbar = (page) => page.getByRole('toolbar', { name: 'Tryb budowy' })
+const library = (page) => page.getByRole('group', { name: 'Dodaj moduł' })
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
 async function scenario(name, fn) {
   current = name.split(' ')[0]
@@ -90,7 +91,7 @@ try {
 
 await scenario('1 admin adds a stand box in build mode: it stands on the floor (no wall needed), layout saves', async () => {
   await enterBuild(mateusz)
-  await toolbar(mateusz).getByRole('button', { name: 'Box', exact: true }).click()
+  await library(mateusz).getByRole('button', { name: 'Dodaj box', exact: true }).click()
   await mateusz.waitForTimeout(500)
   if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown for the box')
   await shots(mateusz, 'build-standbox-selected')

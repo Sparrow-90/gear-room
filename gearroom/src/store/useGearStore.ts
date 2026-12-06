@@ -71,6 +71,8 @@ export interface BuildState {
   saving: boolean;
   /** The draft of the latest save attempt (`n` counts attempts): its error shows only while the draft is unchanged. */
   attempt: { draft: Fixture[]; n: number } | null;
+  /** The draft a failed add (no free spot) was tried on: „Brak wolnego miejsca” shows only while the draft is unchanged. */
+  noRoomDraft?: Fixture[] | null;
 }
 
 export interface GearStore {
@@ -737,7 +739,11 @@ export const useGearStore = create<GearStore>()(
           if (!build) return false;
           // A wall-mounted fixture goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
           const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type) : freeSpot(build.draft, type);
-          if (!spot) return false;
+          if (!spot) {
+            // Not an edit: the draft stays clean and server issues stay (no editDraft).
+            set({ build: { ...build, noRoomDraft: build.draft } });
+            return false;
+          }
           const prefix = draftPrefix(build.draft, data.nextFixturePrefix);
           const fixture: Fixture = {
             id: `F-${prefix}`, type, prefix, label: `${FIXTURE_TYPES[type].label} ${prefix}`, rotation: 0, ...spot,
