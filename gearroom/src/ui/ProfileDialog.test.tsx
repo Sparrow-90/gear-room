@@ -127,11 +127,9 @@ describe('ProfileDialog', () => {
     await rename(user, 'Nowe');
     await user.click(tile('Kapelusz i okulary'));
     await user.click(saveBtn());
-    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
     expect(rpc).toHaveBeenCalledWith('set_avatar', { p_key: 'dir90' });
-    await waitFor(() => expect(saveBtn()).toBeDisabled());
-    expect(dialog()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Profil' })).toHaveTextContent('Nowe');
   });
 
@@ -139,15 +137,34 @@ describe('ProfileDialog', () => {
     const user = await openProfile();
     await rename(user, 'Nowe{Enter}');
     expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
-    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
+  });
+
+  it('udany zapis zamyka okno', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    await user.click(saveBtn());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('nieudany zapis zostawia okno otwarte z błędem', async () => {
+    const user = await openProfile();
+    await rename(user, 'Nowe');
+    rpc.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
+    await user.click(saveBtn());
+    expect(await within(dialog()).findByRole('alert')).toBeInTheDocument();
+    expect(dialog()).toBeInTheDocument();
+    expect(saveBtn()).toBeEnabled();
   });
 
   it('only changed fields are sent', async () => {
     const user = await openProfile();
     await rename(user, 'Nowe');
     await user.click(saveBtn());
-    await within(dialog()).findByText('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(setCalls()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Profil' }));
     await user.click(tile('Kapelusz i okulary'));
     await user.click(saveBtn());
     await waitFor(() => expect(setCalls()).toHaveLength(1));
@@ -296,10 +313,11 @@ describe('ProfileDialog — Stanowisko', () => {
     await user.type(field(), '  Kierownik produkcji ');
     expect(within(dialog()).getByText('Niezapisane zmiany: stanowisko')).toBeInTheDocument();
     await user.click(saveBtn());
-    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(posCalls()).toEqual([['set_position', { p_position: 'Kierownik produkcji' }]]);
-    await waitFor(() => expect(saveBtn()).toBeDisabled());
+    await user.click(screen.getByRole('button', { name: 'Profil' }));
     expect(field()).toHaveValue('Kierownik produkcji');
+    expect(saveBtn()).toBeDisabled();
   });
 
   it('same spacje to brak zmiany przy pustym stanowisku', async () => {
@@ -312,7 +330,7 @@ describe('ProfileDialog — Stanowisko', () => {
     const user = await openProfile('Reżyser');
     await user.clear(field());
     await user.click(saveBtn());
-    await within(dialog()).findByText('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(posCalls()).toEqual([['set_position', { p_position: '' }]]);
   });
 
@@ -367,7 +385,7 @@ describe('ProfileDialog — Stanowisko', () => {
     await user.type(field(), 'Reżyser');
     await user.click(tile('Kucyk'));
     await user.click(saveBtn());
-    await within(dialog()).findByText('Zapisano.');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(rpc.mock.calls.map(([n]) => n)).toEqual(['update_profile', 'set_position', 'set_avatar']);
   });
 

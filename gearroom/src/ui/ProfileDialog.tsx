@@ -36,7 +36,6 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const [position, setPosition] = useState(serverPosition);
   const [selected, setSelected] = useState<string | null>(serverKey);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorOnPosition, setErrorOnPosition] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -80,7 +79,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const requestClose = () => (dirty ? setConfirming(true) : onClose());
   const { dialogProps, focusFirst } = useModalDialog(requestClose);
 
-  const edited = () => { setStatus(null); setError(null); setErrorOnPosition(false); };
+  const edited = () => { setError(null); setErrorOnPosition(false); };
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -109,9 +108,8 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     }
     if (!alive.current) return;
     if (failure) { setError(failure); setErrorOnPosition(onPosition); }
-    else {
-      setStatus('Zapisano.');
-    }
+    // Saved: nothing left to edit, so the dialog closes itself.
+    else onClose();
   };
 
   return (
@@ -188,7 +186,6 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
                 })}
               </div>
             </fieldset>
-            <p role="status" className="profile-dialog__status">{status}</p>
             {error && <p key={error} id={`${positionId}-error`} role="alert" className="action-dialog__error">{error}</p>}
           </div>
           <footer className="profile-dialog__foot">
