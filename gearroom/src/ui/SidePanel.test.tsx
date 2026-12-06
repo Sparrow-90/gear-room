@@ -1,7 +1,8 @@
-import { createShelfSeed } from '../domain/seed';
+import { createSeed, createShelfSeed } from '../domain/seed';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DURATION } from './motion/tokens';
 import { useGearStore } from '../store/useGearStore';
 import { ListView } from './ListView';
 import { SidePanelContent } from './SidePanel';
@@ -161,5 +162,61 @@ describe('SidePanelContent — zakładka ZESPÓŁ', () => {
     render(<SidePanelContent />);
     expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     expect(screen.queryByText('Wolne miejsce')).not.toBeInTheDocument();
+  });
+});
+
+describe('SidePanelContent — odsłonięcie treści przy zmianie wyboru', () => {
+  const original = Element.prototype.animate;
+  let calls: { el: Element; frames: Keyframe[]; opts: KeyframeAnimationOptions; cancel: ReturnType<typeof vi.fn> }[] = [];
+  beforeEach(() => {
+    calls = [];
+    Element.prototype.animate = vi.fn(function animate(this: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) {
+      const cancel = vi.fn();
+      calls.push({ el: this, frames, opts, cancel });
+      return { cancel, finished: new Promise(() => {}) } as unknown as Animation;
+    }) as unknown as typeof Element.prototype.animate;
+  });
+  afterEach(() => { Element.prototype.animate = original; });
+  // The full seed has two fixtures (the shelf and a box).
+  const fixtures = () => {
+    useGearStore.setState({ data: createSeed() });
+    return useGearStore.getState().data.fixtures;
+  };
+
+  it('nic przy pierwszym renderze; nowy regał: tytuł odkrywa się od lewej, wiersze wjeżdżają po kolei', () => {
+    const [a, b] = fixtures();
+    useGearStore.getState().select({ kind: 'fixture', id: a.id });
+    render(<SidePanelContent />);
+    expect(calls).toHaveLength(0);
+    act(() => useGearStore.getState().select({ kind: 'fixture', id: b.id }));
+    const [title, ...rows] = calls;
+    expect(title.el.tagName).toBe('H2');
+    expect(title.frames).toEqual([{ clipPath: 'inset(0 100% 0 0)', opacity: 0.4 }, { clipPath: 'inset(0 0% 0 0)', opacity: 1 }]);
+    expect(title.opts.duration).toBe(DURATION.panel);
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.every((r) => r.el.tagName === 'LI')).toBe(true);
+    expect(rows[0].frames).toEqual([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }]);
+    expect(rows.slice(0, 3).map((r) => r.opts.delay)).toEqual([40, 70, 100]);
+  });
+
+  it('kolejna zmiana przerywa poprzednie odsłonięcie; zmiana danych przy tym samym wyborze nic nie gra', () => {
+    const [a, b] = fixtures();
+    useGearStore.getState().select({ kind: 'fixture', id: a.id });
+    render(<SidePanelContent />);
+    act(() => useGearStore.getState().select({ kind: 'fixture', id: b.id }));
+    const first = [...calls];
+    act(() => useGearStore.getState().select({ kind: 'fixture', id: a.id }));
+    expect(first.every((c) => c.cancel.mock.calls.length === 1)).toBe(true);
+    const n = calls.length;
+    act(() => useGearStore.setState({ data: { ...useGearStore.getState().data } }));
+    expect(calls).toHaveLength(n);
+  });
+
+  it('karta sprzętu nie dostaje odsłonięcia (ma własne wejście)', () => {
+    const [a] = fixtures();
+    useGearStore.getState().select({ kind: 'fixture', id: a.id });
+    render(<SidePanelContent />);
+    act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
+    expect(calls).toHaveLength(0);
   });
 });

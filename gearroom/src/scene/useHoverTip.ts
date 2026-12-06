@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DURATION } from '../ui/motion/tokens';
+import { prefersReducedMotion } from '../ui/motion/useReducedMotion';
 import type { createHoverDelay } from './tooltipModel';
 
 type HoverDelay = ReturnType<typeof createHoverDelay>;
@@ -50,4 +52,32 @@ export function useHoverTip(enabled: boolean, delay: HoverDelay) {
   }, []);
 
   return { tip, hoverIn, hoverOut };
+}
+
+/**
+ * What to render for a hover tooltip, with its exit: after the pointer leaves, the tooltip stays `leaving` for
+ * `--d-tip-exit` (CSS plays the fade). It goes at once when a neighbour takes over (same dispatch, or any hover during
+ * the fade), so two tooltips never show together, and under reduced motion.
+ */
+export function useTipPresence(tip: { instant: boolean } | null, delay: HoverDelay): { instant: boolean; leaving: boolean } | null {
+  const [prev, setPrev] = useState(tip);
+  const [leaving, setLeaving] = useState<{ instant: boolean } | null>(null);
+  if (tip !== prev) {
+    setPrev(tip);
+    setLeaving(!tip && prev && !delay.handedOff() && !prefersReducedMotion() ? prev : null);
+  }
+
+  useEffect(() => {
+    if (!leaving) return;
+    const drop = () => setLeaving(null);
+    const timer = setTimeout(drop, DURATION['tip-exit']);
+    const unregister = delay.leave(drop);
+    return () => {
+      clearTimeout(timer);
+      unregister();
+    };
+  }, [leaving, delay]);
+
+  if (tip) return { instant: tip.instant, leaving: false };
+  return leaving ? { instant: leaving.instant, leaving: true } : null;
 }

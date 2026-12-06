@@ -78,7 +78,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
     return free.find((s) => s.id === presetSlotId)?.id ?? free[0]?.id ?? '';
   });
 
-  const { dialogProps, focusFirst } = useModalDialog(onClose);
+  const { dialogProps, focusFirst, exit } = useModalDialog((close) => close(onClose));
 
   useEffect(() => {
     store().clearError();
@@ -110,13 +110,13 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
     setAttempts((n) => n + 1);
     try {
       if (editing) {
-        if (await store().updateAsset(editing.id, { name, category, serial, homeSlotId: chosen }, opId)) onDone('Zapisano zmiany.');
+        if (await store().updateAsset(editing.id, { name, category, serial, homeSlotId: chosen }, opId)) exit(() => onDone('Zapisano zmiany.'));
         return;
       }
       if (!(await store().createAsset({ name, category, serial, homeSlotId: chosen }, opId))) return;
       const created = store().data.events.find((ev) => ev.operationId === opId && ev.action === 'ASSET_CREATED');
       if (created?.assetId) store().select({ kind: 'asset', id: created.assetId });
-      onDone('Dodano sprzęt.');
+      exit(() => onDone('Dodano sprzęt.'));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -165,7 +165,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
             <button type="submit" className="btn btn--primary" disabled={busy || !name.trim() || noRoom}>
               {editing ? 'Zapisz zmiany' : 'Dodaj sprzęt'}
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => exit(onClose)}>Anuluj</button>
           </div>
         </div>
       </form>

@@ -46,16 +46,34 @@ export function tooltipPlacement(
 
 /**
  * Shared hover delay: the first tooltip waits `delay` ms; moving on to the next gear within `warmFor` ms of the last
- * tooltip closing opens it at once.
+ * tooltip closing opens it at once. It also lets a tooltip that is fading out step aside for the next one:
+ * `handedOff()` says whether another hover started since the last close, and `leave(stop)` registers the fading
+ * tooltip so the next `open()` removes it at once (returns an unregister function).
  */
 export function createHoverDelay({ delay = 300, warmFor = 300, now = Date.now }: {
   delay?: number;
   warmFor?: number;
   now?: () => number;
-} = {}): { open(): number; close(): void } {
+} = {}): { open(): number; close(): void; handedOff(): boolean; leave(stop: () => void): () => void } {
   let closedAt = -Infinity;
+  let openedSinceClose = false;
+  let leaving: (() => void) | null = null;
   return {
-    open: () => (now() - closedAt <= warmFor ? 0 : delay),
-    close: () => { closedAt = now(); },
+    open: () => {
+      openedSinceClose = true;
+      const stop = leaving;
+      leaving = null;
+      stop?.();
+      return now() - closedAt <= warmFor ? 0 : delay;
+    },
+    close: () => {
+      closedAt = now();
+      openedSinceClose = false;
+    },
+    handedOff: () => openedSinceClose,
+    leave: (stop) => {
+      leaving = stop;
+      return () => { if (leaving === stop) leaving = null; };
+    },
   };
 }

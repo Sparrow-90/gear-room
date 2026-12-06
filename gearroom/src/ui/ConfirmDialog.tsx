@@ -23,7 +23,7 @@ function OpenConfirm({ title, message, confirmLabel, cancelLabel = 'Anuluj', onC
   const titleId = useId();
   const messageId = useId();
   // The safe choice takes focus, so Enter never discards anything by accident.
-  const { dialogProps, focusFirst } = useModalDialog(onCancel);
+  const { dialogProps, focusFirst, exit } = useModalDialog((close) => close(onCancel));
 
   return (
     <dialog {...dialogProps} className="action-dialog" aria-labelledby={titleId} aria-describedby={messageId}>
@@ -34,8 +34,8 @@ function OpenConfirm({ title, message, confirmLabel, cancelLabel = 'Anuluj', onC
         <div className="action-dialog__body">
           <p id={messageId} className="confirm-dialog__message">{message}</p>
           <div className="action-dialog__actions">
-            <button type="button" className="btn btn--primary" onClick={onConfirm}>{confirmLabel}</button>
-            <button ref={focusFirst} type="button" className="btn" onClick={onCancel}>{cancelLabel}</button>
+            <button type="button" className="btn btn--primary" onClick={() => exit(onConfirm)}>{confirmLabel}</button>
+            <button ref={focusFirst} type="button" className="btn" onClick={() => exit(onCancel)}>{cancelLabel}</button>
           </div>
         </div>
       </div>

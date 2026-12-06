@@ -133,6 +133,32 @@ describe('LoanNoteDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('z animacją: Odrzuć zmiany zamyka najpierw pytanie, potem okno; onClose raz, po animacjach', async () => {
+    const original = Element.prototype.animate;
+    const exits: (() => void)[] = [];
+    Element.prototype.animate = vi.fn((_frames: Keyframe[], opts: KeyframeAnimationOptions) => {
+      let resolve!: () => void;
+      const finished = new Promise<void>((r) => { resolve = r; });
+      if (opts.fill === 'forwards') exits.push(resolve);
+      return { finished, cancel: vi.fn() } as unknown as Animation;
+    }) as unknown as typeof Element.prototype.animate;
+    try {
+      const { user, onClose } = await openWith('Dla Kasi');
+      await user.type(field(), '!');
+      await user.click(cancelBtn());
+      await user.click(within(confirmDlg()).getByRole('button', { name: 'Odrzuć zmiany' }));
+      expect(onClose).not.toHaveBeenCalled();
+      await act(async () => { exits.splice(0).forEach((f) => f()); });
+      expect(screen.queryByRole('dialog', { name: 'NIEZAPISANE ZMIANY' })).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(exits.length).toBeGreaterThan(0);
+      await act(async () => { exits.splice(0).forEach((f) => f()); });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.animate = original;
+    }
+  });
+
   it('Escape przy zmianie pyta, bez zmiany zamyka', async () => {
     const { user, onClose } = await openWith('Dla Kasi');
     fireEvent(dialog(), new Event('cancel', { cancelable: true }));

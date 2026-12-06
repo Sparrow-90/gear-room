@@ -26,4 +26,11 @@ describe('GearTooltip', () => {
     const { container } = render(<GearTooltip content={available} instant />);
     expect(container.querySelector('.gear-tip')).toHaveAttribute('data-instant', 'true');
   });
+
+  it('marks a leaving tooltip so the CSS plays the exit', () => {
+    const { container, rerender } = render(<GearTooltip content={available} instant={false} />);
+    expect(container.querySelector('.gear-tip')).toHaveAttribute('data-leaving', 'false');
+    rerender(<GearTooltip content={available} instant={false} leaving />);
+    expect(container.querySelector('.gear-tip')).toHaveAttribute('data-leaving', 'true');
+  });
 });

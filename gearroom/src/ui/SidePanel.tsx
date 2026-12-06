@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { occupiedSlotIds } from '../domain/occupancy';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
+import { revealContent } from './motion/reveal';
 import { StatusBadge } from './StatusBadge';
 import { InvitationCard } from './team/InvitationCard';
 import { InviteFormCard } from './team/InviteFormCard';
@@ -22,6 +23,19 @@ export function SidePanelContent() {
   const [addToSlot, setAddToSlot] = useState<string | null>(null);
   // „Dodano sprzęt.” belongs to the selection the create made; any later selection drops it.
   const [created, setCreated] = useState<{ selection: Selection; message: string } | null>(null);
+
+  // A new selection reveals its content (not the first render, not a data change of the same selection). The asset
+  // card has its own entry. A newer selection cancels a running reveal, so nothing stays half-shown.
+  const revealRef = useRef<HTMLDivElement>(null);
+  const revealKey = selection ? `${selection.kind}:${'id' in selection ? selection.id : ''}` : '';
+  const shownKey = useRef(revealKey);
+  useLayoutEffect(() => {
+    if (shownKey.current === revealKey) return;
+    shownKey.current = revealKey;
+    if (!revealRef.current || revealKey.startsWith('asset:')) return;
+    const anims = revealContent(revealRef.current);
+    return () => anims.forEach((a) => a.cancel());
+  }, [revealKey]);
 
   let body;
   if (!selection) {
@@ -97,7 +111,7 @@ export function SidePanelContent() {
 
   return (
     <>
-      {body}
+      <div ref={revealRef} className="side-panel__reveal">{body}</div>
       <AssetFormDialog
         mode={addToSlot ? 'create' : null}
         presetSlotId={addToSlot ?? undefined}

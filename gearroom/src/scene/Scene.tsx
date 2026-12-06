@@ -18,7 +18,7 @@ import { actorName } from '../ui/actorName';
 import { LabelsReady } from './labelsReady';
 import { createHoverDelay, gearTooltip } from './tooltipModel';
 import { GearTooltip } from './GearTooltip';
-import { useHoverTip } from './useHoverTip';
+import { useHoverTip, useTipPresence } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { BuildLibrary } from '../ui/BuildLibrary';
 import { turnAboutCentre } from './viewQuarter';
@@ -37,14 +37,14 @@ const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
  * The hover tooltip, mounted only while it is shown: only then does it read the store (a gear model itself does not
  * re-render on every data change).
  */
-function GearTip({ assetId, height, instant }: { assetId: string; height: number; instant: boolean }) {
+function GearTip({ assetId, height, instant, leaving }: { assetId: string; height: number; instant: boolean; leaving: boolean }) {
   const data = useGearStore((s) => s.data);
   const content = gearTooltip(data, assetId);
   if (!content) return null;
   return (
     // Below the scene controls (z-index 30), so the tooltip never covers them.
     <Html position={[0, height, 0]} pointerEvents="none" zIndexRange={[25, 0]}>
-      <GearTooltip content={content} instant={instant} />
+      <GearTooltip content={content} instant={instant} leaving={leaving} />
     </Html>
   );
 }
@@ -72,6 +72,9 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const invalidate = useThree((s) => s.invalidate);
   const canTip = pointer && labelsReady;
   const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
+  const shownTip = useTipPresence(tip, hoverDelay);
+  const tipShown = shownTip !== null;
+  const tipLeaving = shownTip?.leaving ?? false;
   useCursor(hovered);
   const Model = MODELS_BY_NAME[mount][category] ?? MODELS_BY_NAME.shelf[category] ?? MODELS.accessory;
   const size = boundsFor(category, mount);
@@ -80,7 +83,7 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const markerBelow = hanging && !topRow;
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
-  useEffect(() => invalidate(), [invalidate, tip]);
+  useEffect(() => invalidate(), [invalidate, tipShown, tipLeaving]);
 
   return (
     <group>
@@ -92,7 +95,7 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
         <Model />
       </group>
       {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
-      {tip && canTip && <GearTip assetId={assetId} height={top} instant={tip.instant} />}
+      {shownTip && canTip && <GearTip assetId={assetId} height={top} instant={shownTip.instant} leaving={tipLeaving} />}
       {attention && (
         <group position={[0, markerBelow ? -size[1] - 0.16 : top + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>

@@ -4,7 +4,7 @@ import { activeLoan } from '../domain/rules';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore, type StoreError } from '../store/useGearStore';
 import { ConfirmDialog } from './ConfirmDialog';
-import { useModalDialog } from './useModalDialog';
+import { useModalDialog, type DialogExit } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
 
@@ -65,13 +65,13 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
   const tooLong = length > NOTE_MAX;
   const dirty = normalized !== (normalizeNote(base) ?? '');
 
-  const requestClose = () => {
+  const requestClose = (close: DialogExit) => {
     // Mid-save, Escape and a backdrop click do nothing (no „Odrzucić zmiany?” over a running request).
     if (busy) return;
     if (dirty) setConfirming(true);
-    else onClose();
+    else close(onClose);
   };
-  const { dialogProps, focusFirst } = useModalDialog(requestClose);
+  const { dialogProps, focusFirst, exit } = useModalDialog(requestClose);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,7 +89,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
     }
     if (!alive.current) return;
     if (failure) setError(failure);
-    else onClose();
+    else exit(onClose);
   };
 
   return (
@@ -129,7 +129,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
               error && <p key={error} role="alert" className="action-dialog__error">{error}</p>
             )}
             <div className="action-dialog__actions">
-              <button type="button" className="btn" disabled={busy} onClick={requestClose}>Anuluj</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => requestClose(exit)}>Anuluj</button>
               <button type="submit" className="btn btn--primary" disabled={!dirty || tooLong || busy || ended}>Zapisz</button>
             </div>
           </div>
@@ -141,7 +141,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
         message="Odrzucić zmiany?"
         confirmLabel="Odrzuć zmiany"
         cancelLabel="Wróć do edycji"
-        onConfirm={onClose}
+        onConfirm={() => { setConfirming(false); exit(onClose); }}
         onCancel={() => setConfirming(false)}
       />
     </>
