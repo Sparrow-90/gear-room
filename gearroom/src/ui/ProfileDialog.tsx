@@ -122,7 +122,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
             <Avatar id={currentUserId} name={name.trim() || me?.name || ''} size={64} avatarKey={selected} />
             <div>
               <h2 id={titleId} className="action-dialog__title">PROFIL</h2>
-              <small className="profile-dialog__hint">Podgląd zmienia się od razu, zapis po kliknięciu „Zapisz”.</small>
+              <small className="profile-dialog__hint">Wybierz swój avatar i uzupełnij dane.</small>
             </div>
           </header>
           <div className="action-dialog__body">
