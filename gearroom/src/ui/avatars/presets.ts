@@ -15,7 +15,7 @@ export const AVATAR_LABELS: Record<AvatarKey, string> = {
   prod90: 'Marynarka z poduszkami',
   edit90: 'Frotka i duże okulary',
   bald90: 'Łysy z brodą',
-  curly90: 'Kręcone włosy',
+  curly90: 'Kręcone włosy i okulary',
   beanie90: 'Czapka z pomponem i wąsy',
   spiky90: 'Jeżyk i kolczyk',
   headset90: 'Słuchawka z mikrofonem',
