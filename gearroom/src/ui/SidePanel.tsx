@@ -3,7 +3,10 @@ import { occupiedSlotIds } from '../domain/occupancy';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
+import { wasKeyboardAction } from './motion/inputModality';
+import { play } from './motion/play';
 import { revealContent } from './motion/reveal';
+import { DURATION } from './motion/tokens';
 import { StatusBadge } from './StatusBadge';
 import { InvitationCard } from './team/InvitationCard';
 import { InviteFormCard } from './team/InviteFormCard';
@@ -24,16 +27,27 @@ export function SidePanelContent() {
   // „Dodano sprzęt.” belongs to the selection the create made; any later selection drops it.
   const [created, setCreated] = useState<{ selection: Selection; message: string } | null>(null);
 
-  // A new selection reveals its content (not the first render, not a data change of the same selection). The asset
-  // card has its own entry. A newer selection cancels a running reveal, so nothing stays half-shown.
+  // A new selection reveals its content (not the first render, not a data change of the same selection, not a
+  // keyboard selection such as Enter on a list row). An asset card slides in from the right instead (mockup §3), 40 ms
+  // late when it replaces something. A newer selection cancels a running reveal, so nothing stays half-shown.
   const revealRef = useRef<HTMLDivElement>(null);
   const revealKey = selection ? `${selection.kind}:${'id' in selection ? selection.id : ''}` : '';
   const shownKey = useRef(revealKey);
   useLayoutEffect(() => {
-    if (shownKey.current === revealKey) return;
+    const prevKey = shownKey.current;
+    if (prevKey === revealKey) return;
     shownKey.current = revealKey;
-    if (!revealRef.current || revealKey.startsWith('asset:')) return;
-    const anims = revealContent(revealRef.current);
+    const root = revealRef.current;
+    if (!root || wasKeyboardAction()) return;
+    if (revealKey.startsWith('asset:')) {
+      const card = root.querySelector('.asset-card');
+      const anim = card && play(card, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], {
+        duration: DURATION.panel,
+        delay: prevKey ? 40 : 0,
+      });
+      return () => anim?.cancel();
+    }
+    const anims = revealContent(root);
     return () => anims.forEach((a) => a.cancel());
   }, [revealKey]);
 

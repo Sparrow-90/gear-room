@@ -14,6 +14,8 @@ import { ActionDialog, type DialogAction } from './ActionDialog';
 import { AssetFormDialog } from './AssetFormDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LoanNoteDialog } from './LoanNoteDialog';
+import { ListMotion } from './motion/ListMotion';
+import { Swap } from './motion/Swap';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
 import './AssetCard.css';
@@ -43,6 +45,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   // One operationId per issue until a successful resolve (see the „Zamknij zgłoszenie” handler).
   const resolveOp = useRef<{ issueId: string; id: string } | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (success) statusRef.current?.focus();
@@ -64,6 +67,10 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
     .filter((e) => e.assetId === assetId)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
     .slice(0, 5);
+
+  const primary: { action: DialogAction; label: string } | null = asset.status === 'AVAILABLE'
+    ? { action: 'checkout', label: 'Pobierz' }
+    : canReturn ? { action: 'return', label: 'Zwróć' } : null;
 
   const open = (action: DialogAction) => {
     setSuccess(null);
@@ -97,7 +104,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         </header>
 
         <dl className="asset-card__grid">
-          <div><dt>STATUS</dt><dd><StatusBadge status={asset.status} /></dd></div>
+          <div><dt>STATUS</dt><dd><Swap k={asset.status}><StatusBadge status={asset.status} /></Swap></dd></div>
           <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
           <div><dt>HOLDER</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
           <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
@@ -175,11 +182,11 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
             </>
           )}
 
-          {asset.status === 'AVAILABLE' && (
-            <button type="button" className="btn btn--primary" onClick={() => open('checkout')}>Pobierz</button>
-          )}
-          {canReturn && (
-            <button type="button" className="btn btn--primary" onClick={() => open('return')}>Zwróć</button>
+          {/* One button for Pobierz ↔ Zwróć, so its label can blur across instead of the button being replaced. */}
+          {primary && (
+            <button type="button" className="btn btn--primary" onClick={() => open(primary.action)}>
+              <Swap k={primary.label}>{primary.label}</Swap>
+            </button>
           )}
           {canReport && (
             <button type="button" className="btn" onClick={() => open('report')}>Zgłoś usterkę</button>
@@ -213,7 +220,8 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
           )}
         </div>
 
-        <div className="asset-card__log">
+        <ListMotion rootRef={logRef} items={events} currentUserId={currentUserId}>
+        <div className="asset-card__log" ref={logRef}>
           <h3>OSTATNIE ZDARZENIA</h3>
           {events.length === 0 ? (
             <p className="asset-card__empty">Brak zdarzeń.</p>
@@ -222,7 +230,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
               {events.map((e) => {
                 const actor = actorName(data, e.actorId);
                 return (
-                  <li key={e.id}>
+                  <li key={e.id} data-motion-id={e.id}>
                     <span>{formatTime(e.occurredAt)}</span>
                     <span>{noteEventLabel(e)}</span>
                     <span className="asset-card__actor">
@@ -236,6 +244,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
             </ul>
           )}
         </div>
+        </ListMotion>
       </section>
       <ActionDialog
         action={dialog}

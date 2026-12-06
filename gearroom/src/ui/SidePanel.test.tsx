@@ -217,6 +217,9 @@ describe('SidePanelContent — odsłonięcie treści przy zmianie wyboru', () =>
     useGearStore.getState().select({ kind: 'fixture', id: a.id });
     render(<SidePanelContent />);
     act(() => useGearStore.getState().select({ kind: 'asset', id: 'GR-0001' }));
-    expect(calls).toHaveLength(0);
+    // Only the card's own slide-in (mockup §3), 40 ms late as it replaces the shelf; no heading clip, no row stagger.
+    expect(calls).toHaveLength(1);
+    expect(calls[0].el.classList.contains('asset-card')).toBe(true);
+    expect(calls[0].opts.delay).toBe(40);
   });
 });

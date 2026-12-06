@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRefreshOnFocus } from '../data/useRefreshOnFocus';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
@@ -8,6 +8,9 @@ import { BuildToolbar } from './BuildToolbar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ConfirmDiscardContext } from './discardConfirm';
 import { ListView } from './ListView';
+import { play } from './motion/play';
+import { DURATION } from './motion/tokens';
+import { clearViewMotion, isViewMotion } from './motion/viewMotion';
 import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
 import { TeamView } from './TeamView';
@@ -48,6 +51,38 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
     proceed?.();
   };
 
+  // Tab click (mockup §5): the new view fades in from a 2 px blur, 40 ms late; the scene, the only view that stays
+  // mounted, fades out first (--d-fade-exit) and is inert at once. Keyboard and programmatic switches are instant.
+  // List, activity and team unmount at once (a copy of the old DOM would put its text on screen twice).
+  const mainRef = useRef<HTMLElement>(null);
+  const shownView = useRef(view);
+  const [sceneLeaving, setSceneLeaving] = useState(false);
+  useLayoutEffect(() => {
+    const prev = shownView.current;
+    if (prev === view) return;
+    shownView.current = view;
+    const animated = isViewMotion(view);
+    clearViewMotion();
+    const main = mainRef.current;
+    const sceneEl = main?.querySelector<HTMLElement>(':scope > .app-shell__scene');
+    sceneEl?.getAnimations?.().forEach((a) => a.cancel());
+    setSceneLeaving(false);
+    if (!animated || !main) return;
+    const next = view === 'explore' ? sceneEl : [...main.children].find((c) => !c.classList.contains('app-shell__scene'));
+    const fade = next && play(next, [{ opacity: 0, filter: 'blur(2px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: DURATION.fade, delay: 40 });
+    if (prev === 'explore' && sceneEl) {
+      const out = play(sceneEl, [{ opacity: 1 }, { opacity: 0 }], { duration: DURATION['fade-exit'], fill: 'forwards' });
+      if (out) {
+        setSceneLeaving(true);
+        out.finished.then(() => {
+          out.cancel();
+          setSceneLeaving(false);
+        }, () => {});
+      }
+    }
+    return () => fade?.cancel();
+  }, [view]);
+
   return (
     <ConfirmDiscardContext.Provider value={confirmDiscard}>
       <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
@@ -57,13 +92,13 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
         {online && <p className="app-shell__offline" role="status">{offline ? 'Brak połączenia — dane mogą być nieaktualne.' : ''}</p>}
         {building && view === 'explore' && <BuildToolbar />}
         <div className="app-shell__body">
-          <main className="app-shell__main">
+          <main className="app-shell__main" ref={mainRef}>
             {/* The scene stays mounted outside EXPLORE so the camera and the WebGL context survive view switches.
                 (The former removeChild crash came from drei <Html> mounting before canvas init: see LabelsReady.) */}
             {scene != null && (
               <div
                 className="app-shell__scene"
-                style={view === 'explore' ? undefined : { visibility: 'hidden' }}
+                style={view === 'explore' ? undefined : sceneLeaving ? { pointerEvents: 'none' } : { visibility: 'hidden' }}
                 inert={view !== 'explore'}
               >
                 {scene}
