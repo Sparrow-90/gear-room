@@ -107,7 +107,7 @@ try {
 
 await scenario('1 admin adds a pegboard in build mode: it stands on a wall (no NOT_ON_WALL), layout saves', async () => {
   await enterBuild(mateusz)
-  await library(mateusz).getByRole('button', { name: 'Dodaj tablica', exact: true }).click()
+  await library(mateusz).getByRole('button', { name: 'Dodaj tablicę', exact: true }).click()
   await panel(mateusz).getByRole('button', { name: 'Przenieś na drugą ścianę' }).waitFor({ timeout: 5000 })
   await mateusz.waitForTimeout(500)
   if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown')

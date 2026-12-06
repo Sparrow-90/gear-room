@@ -14,6 +14,11 @@ const thumb = (type: FixtureType) => `${import.meta.env.BASE_URL}fixtures/${type
  * Build-mode fixture library: a row of picture tiles at the bottom of the scene, above the camera controls.
  * A tile adds its fixture at the first free spot; „Brak wolnego miejsca” shows in the build toolbar. Not on a phone.
  */
+/** Accusative form for the button name („Dodaj szafę”), so screen readers read proper Polish. */
+const ADD_NAME: Record<FixtureType, string> = {
+  shelf: 'regał', cabinet: 'szafę', table: 'stół', case: 'walizkę', hanger: 'wieszak', pegboard: 'tablicę', stand_box: 'box',
+};
+
 export function BuildLibrary() {
   const building = useGearStore((s) => s.build != null);
   const isMobile = useMediaQuery(MOBILE_QUERY);
@@ -27,7 +32,7 @@ export function BuildLibrary() {
             key={t}
             type="button"
             className="build-library__tile"
-            aria-label={`Dodaj ${FIXTURE_TYPES[t].label.toLowerCase()}`}
+            aria-label={`Dodaj ${ADD_NAME[t]}`}
             onClick={() => useGearStore.getState().addDraftFixture(t)}
           >
             <img className="build-library__img" src={thumb(t)} alt="" width={72} height={72} draggable={false} />

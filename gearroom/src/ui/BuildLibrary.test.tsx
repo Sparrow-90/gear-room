@@ -36,7 +36,7 @@ describe('BuildLibrary — kafelki mebli', () => {
     render(<BuildLibrary />);
     const group = screen.getByRole('group', { name: 'Dodaj moduł' });
     const buttons = within(group).getAllByRole('button');
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(ORDER.map(([, label]) => `Dodaj ${label.toLowerCase()}`));
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Dodaj regał', 'Dodaj szafę', 'Dodaj stół', 'Dodaj walizkę', 'Dodaj wieszak', 'Dodaj tablicę', 'Dodaj box']);
     buttons.forEach((b, i) => {
       const [type, label] = ORDER[i];
       const img = b.querySelector('img')!;
@@ -55,10 +55,10 @@ describe('BuildLibrary — kafelki mebli', () => {
     expect(st().build!.selectedId).toBe(added.id);
   });
 
-  it('„Dodaj tablica” dodaje tablicę przy ścianie', async () => {
+  it('„Dodaj tablicę” dodaje tablicę przy ścianie', async () => {
     const user = userEvent.setup();
     render(<BuildLibrary />);
-    await user.click(screen.getByRole('button', { name: 'Dodaj tablica' }));
+    await user.click(screen.getByRole('button', { name: 'Dodaj tablicę' }));
     expect(st().build!.draft.at(-1)).toMatchObject({ type: 'pegboard', rotation: 0 });
   });
 
