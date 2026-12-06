@@ -57,6 +57,7 @@ const row = (page, text) => page.getByRole('row').filter({ hasText: text })
 const dialog = (page) => page.getByRole('dialog')
 const cameraGroup = (page) => page.getByRole('group', { name: 'Kamera' })
 const toolbar = (page) => page.getByRole('toolbar', { name: 'Tryb budowy' })
+const library = (page) => page.getByRole('group', { name: 'Dodaj moduł' })
 const panel = (page) => page.getByRole('region', { name: 'Panel modułu' })
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
 async function scenario(name, fn) {
@@ -106,7 +107,7 @@ try {
 
 await scenario('1 admin adds a pegboard in build mode: it stands on a wall (no NOT_ON_WALL), layout saves', async () => {
   await enterBuild(mateusz)
-  await toolbar(mateusz).getByRole('button', { name: 'Tablica', exact: true }).click()
+  await library(mateusz).getByRole('button', { name: 'Dodaj tablicę', exact: true }).click()
   await panel(mateusz).getByRole('button', { name: 'Przenieś na drugą ścianę' }).waitFor({ timeout: 5000 })
   await mateusz.waitForTimeout(500)
   if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown')

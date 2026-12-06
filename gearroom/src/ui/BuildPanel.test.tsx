@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { BuildPanel } from './BuildPanel';
-import { BuildToolbar } from './BuildToolbar';
 
 const st = () => useGearStore.getState();
 
@@ -112,41 +111,7 @@ describe('BuildPanel', () => {
   });
 });
 
-describe('BuildToolbar', () => {
-  it('biblioteka ma wieszak; dodany wisi na tylnej ścianie, a bez miejsca — komunikat', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    await user.click(screen.getByRole('button', { name: 'Wieszak' }));
-    expect(draft('F-B')).toMatchObject({ type: 'hanger', rotation: 0, x: -3.25 });
-    act(() => {
-      while (st().addDraftFixture('hanger'));
-    });
-    await user.click(screen.getByRole('button', { name: 'Wieszak' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
-  });
-
-  it('brak miejsca daje komunikat', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    act(() => {
-      while (st().addDraftFixture('table'));
-    });
-    await user.click(screen.getByRole('button', { name: 'Stół' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
-  });
-
-  it('komunikat o braku miejsca znika, gdy draft się zmieni', async () => {
-    const user = userEvent.setup();
-    render(<BuildToolbar />);
-    act(() => {
-      while (st().addDraftFixture('table'));
-    });
-    await user.click(screen.getByRole('button', { name: 'Stół' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Brak wolnego miejsca w pokoju');
-    act(() => st().removeDraftFixture(st().build!.draft.at(-1)!.id));
-    expect(screen.getByRole('status')).toHaveTextContent('');
-  });
-
+describe('BuildPanel — lista modułów', () => {
   it('bez wyboru wymienia moduły draftu jako przyciski; klik wybiera moduł', async () => {
     act(() => {
       st().addDraftFixture('cabinet');

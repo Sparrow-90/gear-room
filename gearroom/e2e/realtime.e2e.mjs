@@ -258,7 +258,7 @@ await scenario('4 Mateusz builds; Albert (second admin) saves a layout: warning 
   await camera.getByRole('button', { name: 'Tryb budowy' }).click()
   const toolbar = mateusz.getByRole('toolbar', { name: 'Tryb budowy' })
   await toolbar.waitFor({ timeout: 10000 })
-  await toolbar.getByRole('button', { name: 'Walizka' }).click()
+  await mateusz.getByRole('group', { name: 'Dodaj moduł' }).getByRole('button', { name: 'Dodaj walizkę', exact: true }).click()
   const save = camera.getByRole('button', { name: /^Zapisz układ/ })
   await within(5000, 'draft dirty', () => save.isEnabled())
   // Albert renames a fixture (a real layout change: the version goes up).
