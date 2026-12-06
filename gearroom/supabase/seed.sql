@@ -39,6 +39,10 @@ insert into public.memberships (user_id, workspace_id, role) values
   ('b0000000-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', 'member'),
   ('c0000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'admin');
 
+-- Positions (Stanowisko) for Studio A, so the team form has suggestions to show.
+update public.profiles set position = 'Operator' where email = 'piotrek@studio-a.test';
+update public.profiles set position = 'Dźwiękowiec' where email = 'albert@studio-a.test';
+
 -- Each room already has fixture F-A, so the next prefix is B (Studio B also has the stand box F-B, so C).
 insert into public.rooms (workspace_id, name, layout_version, next_fixture_prefix) values
   ('11111111-1111-1111-1111-111111111111', 'Pokój', 1, 'B'),

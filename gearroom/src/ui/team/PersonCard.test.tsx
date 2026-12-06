@@ -58,6 +58,19 @@ describe('PersonCard — nagłówek, rola, MA TERAZ', () => {
     await screen.findByText('Brak pobrań.');
   });
 
+  it('stanowisko pod imieniem; bez stanowiska brak pustej linii', async () => {
+    online(PIO.id, [MAT, { ...PIO, position: 'Operator' }]);
+    const { unmount } = render(<PersonCard userId={PIO.id} />);
+    const heading = screen.getByRole('heading', { level: 2, name: PIO.name });
+    expect(heading.nextElementSibling).toHaveTextContent('Operator');
+    expect(heading.nextElementSibling).toHaveClass('team-card__position');
+    await screen.findByText('Brak pobrań.');
+    unmount();
+    render(<PersonCard userId={MAT.id} />);
+    expect(document.querySelector('.team-card__position')).toBeNull();
+    await screen.findByText('Brak pobrań.');
+  });
+
   it('desktop: fokus na nagłówku karty po otwarciu', async () => {
     online(PIO.id);
     render(<PersonCard userId={PIO.id} />);

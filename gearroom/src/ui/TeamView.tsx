@@ -150,6 +150,7 @@ function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected:
             <span className="team-row__name">{user.name}</span>
             {user.role === 'admin' && <span className="team-tag">admin</span>}
           </span>
+          {user.position && <span className="team-row__position">{user.position}</span>}
           <span className="team-row__sub">{user.email || ROLE_LABEL[user.role]}</span>
         </span>
         <span className="team-row__gear">

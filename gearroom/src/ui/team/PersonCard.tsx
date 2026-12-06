@@ -104,6 +104,7 @@ function Card({ member }: { member: TeamMember }) {
         <Avatar id={user.id} name={user.name} size={48} avatarKey={user.avatarKey} />
         <div className="team-card__who">
           <h2 ref={headingRef} id={headingId} tabIndex={-1} className="team-card__title">{user.name}</h2>
+          {user.position && <p className="team-card__position">{user.position}</p>}
           {user.email && <p className="team-card__sub">{user.email}</p>}
         </div>
       </div>

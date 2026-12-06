@@ -129,3 +129,14 @@ describe('mapWorkspace', () => {
     expect('note' in s.loans[1] || 'noteUpdatedAt' in s.loans[1] || 'noteUpdatedBy' in s.loans[1]).toBe(false)
   })
 })
+
+describe('position mapping', () => {
+  it('maps position to position and omits it when null or absent', () => {
+    const rows = seedRows()
+    rows.members[0].profiles = { display_name: 'Mateusz', position: 'Operator' }
+    rows.members[1].profiles = { display_name: 'Piotrek', position: null }
+    const users = mapWorkspace(rows).users
+    expect(users[0].position).toBe('Operator')
+    expect(users[1]).not.toHaveProperty('position')
+  })
+})
