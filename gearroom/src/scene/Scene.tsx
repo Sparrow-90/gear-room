@@ -20,6 +20,7 @@ import { createHoverDelay, gearTooltip } from './tooltipModel';
 import { GearTooltip } from './GearTooltip';
 import { useHoverTip } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
+import { turnAboutCentre } from './viewQuarter';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -159,18 +160,21 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   );
 }
 
-/** frameloop="demand": repaint whenever store data, selection or the build draft changes. */
+/** frameloop="demand": repaint whenever store data, selection, the build draft or the view quarter changes. */
 function InvalidateOnStore() {
   const invalidate = useThree((s) => s.invalidate);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const build = useGearStore((s) => s.build);
-  useEffect(() => invalidate(), [invalidate, data, selection, build]);
+  const viewQuarter = useGearStore((s) => s.viewQuarter);
+  useEffect(() => invalidate(), [invalidate, data, selection, build, viewQuarter]);
   return null;
 }
 
 /** Stable reference: drei's ContactShadows re-allocates its two render targets whenever `scale` changes identity. */
 const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
+/** Key light for the default view; it turns with the view quarter, so fixtures are lit and shadowed alike in each. */
+const KEY_LIGHT: [number, number, number] = [4, 9, 6];
 
 /**
  * Contact shadows bake one frame per render (drei resets its frame counter on every render), so
@@ -235,6 +239,7 @@ export function Scene() {
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
+  const keyLight = turnAboutCentre(KEY_LIGHT, useGearStore((s) => s.viewQuarter));
   // drei <Html> labels mount only after canvas init (see LabelsReady).
   const [labelsReady, setLabelsReady] = useState(false);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
@@ -258,7 +263,7 @@ export function Scene() {
         <color attach="background" args={[COLORS.bg]} />
         <ambientLight intensity={1.6} />
         <directionalLight
-          position={[4, 9, 6]}
+          position={keyLight}
           intensity={1.8}
           castShadow
           shadow-mapSize={[1024, 1024]}

@@ -177,6 +177,30 @@ describe('BuildToolbar', () => {
     expect(st().build!.dirty).toBe(true);
   });
 
+  // ↑ moves away from the camera and → to the screen right in every view quarter (the step turns with the view).
+  it.each([
+    [0, { up: [0, -0.5], right: [0.5, 0] }],
+    [1, { up: [-0.5, 0], right: [0, -0.5] }],
+    [2, { up: [0, 0.5], right: [-0.5, 0] }],
+    [3, { up: [0.5, 0], right: [0, 0.5] }],
+  ] as const)('ćwiartka %i: strzałki przesuwają względem obróconego widoku', async (q, { up, right }) => {
+    act(() => {
+      useGearStore.setState({ viewQuarter: q });
+      st().moveDraftFixture('F-A', 0, 0);
+      st().selectDraftFixture('F-A');
+    });
+    const user = userEvent.setup();
+    render(<BuildPanel />);
+    const start = { x: draft('F-A').x, z: draft('F-A').z };
+    await user.keyboard('{ArrowUp}');
+    expect(draft('F-A').x - start.x).toBeCloseTo(up[0]);
+    expect(draft('F-A').z - start.z).toBeCloseTo(up[1]);
+    const mid = { x: draft('F-A').x, z: draft('F-A').z };
+    await user.keyboard('{ArrowRight}');
+    expect(draft('F-A').x - mid.x).toBeCloseTo(right[0]);
+    expect(draft('F-A').z - mid.z).toBeCloseTo(right[1]);
+  });
+
   it('strzałki nie działają w polu tekstowym, z modyfikatorem ani przy otwartym oknie', async () => {
     act(() => st().selectDraftFixture('F-A'));
     const user = userEvent.setup();

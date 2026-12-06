@@ -63,3 +63,46 @@ export function wallSpot(draft: Fixture[], type: FixtureType): WallPlacement | n
   }
   return null;
 }
+
+type FaceRotation = Fixture['rotation'];
+
+/** Tolerance (m) for "the footprint edge reaches the wall" (an edge past the wall, as when dragged beyond it, counts too). */
+const TOUCH_EPS = 1e-6;
+
+/** Walls in tie-break order with the rotation that puts a fixture's back on them and whether their run is along x. */
+const FACE_WALLS: { rotation: FaceRotation; alongX: boolean }[] = [
+  { rotation: 0, alongX: true }, { rotation: 90, alongX: false }, { rotation: 270, alongX: false }, { rotation: 180, alongX: true },
+];
+
+/**
+ * A floor fixture dragged against a wall turns its back to it (0 → back wall, 90 → left, 180 → front, 270 → right), so
+ * its front faces the room. Input is already on the grid. Returns it unchanged when it touches no wall or already has
+ * its back to a wall it touches and is inside the room; in a corner the wall along its longer side wins (a tie: back, left, right, front).
+ * The result is in the room with edges on the 0.5 m grid.
+ */
+export function faceRoom(f: Pick<Fixture, 'type' | 'x' | 'z' | 'rotation'>): { x: number; z: number; rotation: FaceRotation } {
+  const r = footprint(f);
+  const hw = ROOM.width / 2;
+  const hd = ROOM.depth / 2;
+  const touches = (rotation: FaceRotation) =>
+    rotation === 0 ? r.minZ <= -hd + TOUCH_EPS
+    : rotation === 90 ? r.minX <= -hw + TOUCH_EPS
+    : rotation === 180 ? r.maxZ >= hd - TOUCH_EPS
+    : r.maxX >= hw - TOUCH_EPS;
+  const touched = FACE_WALLS.filter((w) => touches(w.rotation));
+  if (touched.length === 0) return { x: f.x, z: f.z, rotation: f.rotation };
+
+  // Already back to a touched wall: keep that wall (and the rotation); only pull it into the room if it was dragged past.
+  const longAlongX = r.maxX - r.minX >= r.maxZ - r.minZ;
+  const wall = touched.find((w) => w.rotation === f.rotation) ?? touched.find((w) => w.alongX === longAlongX) ?? touched[0];
+  const rotation = wall.rotation;
+  const { width, depth } = FIXTURE_TYPES[f.type];
+  const snapped = snapCenter(f.type, rotation, f.x, f.z);
+  // Along the wall: inside the room with the start edge on the grid (as `alongRange`).
+  const alongOf = (half: number, size: number, v: number) =>
+    clamp(v, { min: -half + size / 2, max: Math.floor((half - size) / GRID + 1e-9) * GRID + size / 2 }) + 0;
+  if (wall.alongX) {
+    return { x: alongOf(hw, width, snapped.x), z: (rotation === 0 ? -hd + depth / 2 : hd - depth / 2) + 0, rotation };
+  }
+  return { x: (rotation === 90 ? -hw + depth / 2 : hw - depth / 2) + 0, z: alongOf(hd, width, snapped.z), rotation };
+}

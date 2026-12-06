@@ -347,6 +347,23 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
     expect(draftIssues(st())).toEqual([]);
   });
 
+  it('regał upuszczony przy prawej ścianie ma rotation 270; ręczny obrót zostaje; wieszak jak dotąd', () => {
+    asAdminInBuild();
+    st().addDraftFixture('shelf');
+    const shelf = () => st().build!.draft.find((f) => f.id === 'F-B')!;
+    st().moveDraftFixture('F-B', 3.6, 0.2);
+    expect(shelf().rotation).toBe(270);
+    expect(shelf().x).toBeCloseTo(3.75);
+    st().rotateDraftFixture('F-B');
+    expect(shelf().rotation).toBe(0);
+    st().moveDraftFixture('F-B', 0, 0);
+    expect(shelf().rotation).toBe(0);
+    st().moveDraftFixture('F-B', 0, -2.7);
+    expect(shelf().rotation).toBe(0);
+    st().moveDraftFixture('F-B', 0, 2.7);
+    expect(shelf().rotation).toBe(180);
+  });
+
   it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na drugą ścianę', () => {
     asAdminInBuild();
     st().addDraftFixture('pegboard');

@@ -6,10 +6,12 @@ import { configureTextBuilder } from 'troika-three-text';
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff';
 import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff';
 import type { Fixture, FixtureType } from '../domain/types';
+import { useGearStore } from '../store/useGearStore';
 import { FixtureBody } from './FixtureBodies';
 import { Highlight } from './Highlight';
 import { LABEL_CHARACTERS } from './labelCharacters';
 import { COLORS, degToRad, fixtureBounds } from './layout';
+import { labelFlipped } from './viewQuarter';
 
 // Local fonts only: troika tries the user font first, then the "default" one, and would otherwise
 // fetch fallbacks from a CDN. Latin covers A-Z, latin-ext covers Polish letters such as "Ł".
@@ -46,6 +48,10 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
   const interactive = Object.values(handlers).some(Boolean);
   useCursor(interactive && hovered);
   const [w, h, d] = fixtureBounds(fixture.type);
+  // Seen from behind (the view turned so the fixture faces away), the label is turned half a turn and moved to the
+  // opposite edge: it reads left to right from the camera instead of mirrored.
+  const flip = useGearStore((s) => labelFlipped(fixture.rotation, s.viewQuarter));
+  const labelZ = LABEL_AT_BACK.has(fixture.type) ? -d / 2 + 0.03 : d / 2;
   const colors = useMemo(
     () => (tint
       ? { main: blend(COLORS.shelf, tint), back: blend(COLORS.shelfBack, tint), metal: blend(COLORS.gearSoft, tint) }
@@ -67,7 +73,8 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
         <Text
           font={monoLatin}
           characters={LABEL_CHARACTERS}
-          position={[-w / 2, h + 0.06 + (LABEL_LIFT[fixture.type] ?? 0), LABEL_AT_BACK.has(fixture.type) ? -d / 2 + 0.03 : d / 2]}
+          position={[flip ? w / 2 : -w / 2, h + 0.06 + (LABEL_LIFT[fixture.type] ?? 0), flip ? -labelZ : labelZ]}
+          rotation={[0, flip ? Math.PI : 0, 0]}
           anchorX="left"
           anchorY="bottom"
           fontSize={0.13}

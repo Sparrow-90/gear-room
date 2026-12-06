@@ -5,6 +5,8 @@ import { TOUCH, Vector3, type OrthographicCamera } from 'three';
 import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { DEFAULT_CAMERA, ROOM, slotPosition } from './layout';
+import type { Quarter } from '../domain/viewQuarter';
+import { quarterAzimuth, quarterTurnAngle } from './viewQuarter';
 
 /** Azimuth of the default camera position, seen from above (π/4 for [10, 10, 10]). */
 const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA.offset[0], DEFAULT_CAMERA.offset[2]);
@@ -15,6 +17,9 @@ const FOCUS_ZOOM = 160;
 /** Expanded bottom-sheet height in EXPLORE on mobile, as a share of the viewport (AppShell.css). */
 const MOBILE_SHEET_SHARE = 0.5;
 const TWEEN_SECONDS = 0.6;
+/** Free orbit around the chosen quarter's centre view, either way. */
+const WOBBLE = Math.PI / 4;
+const Y_AXIS = new Vector3(0, 1, 0);
 
 export interface CameraRigHandle {
   resetView(): void;
@@ -60,19 +65,37 @@ function moveTargetTo(c: Controls, camera: OrthographicCamera, next: Vector3) {
   camera.position.add(delta);
 }
 
+/** Keep the orbit target (and therefore panning) inside the room's floor rectangle. */
+function clampTargetToRoom(c: Controls, camera: OrthographicCamera) {
+  const t = c.target;
+  const x = clamp(t.x, -ROOM.width / 2, ROOM.width / 2);
+  const z = clamp(t.z, -ROOM.depth / 2, ROOM.depth / 2);
+  if (x !== t.x || z !== t.z) moveTargetTo(c, camera, new Vector3(x, t.y, z));
+}
+
 function applyZoom(camera: OrthographicCamera, zoom: number) {
   camera.zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
   camera.updateProjectionMatrix();
 }
 
+const azimuthLimits = (q: Quarter) => {
+  const base = quarterAzimuth(q, DEFAULT_AZIMUTH);
+  return { min: base - WOBBLE, max: base + WOBBLE };
+};
+
 /**
- * Orbit controls with a fixed tilt, ±45° azimuth around the default view, clamped zoom and pan,
- * plus the search focus move. The canvas renders on demand, so every camera change invalidates.
+ * Orbit controls with a fixed tilt, ±45° azimuth around the chosen view quarter (store `viewQuarter`, 90° steps),
+ * clamped zoom and pan, plus the search focus move. The canvas renders on demand, so every camera change invalidates.
  */
 export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
   const get = useThree((s) => s.get);
   const controls = useRef<Controls>(null);
   const tween = useRef<Tween | null>(null);
+  const limits = azimuthLimits(useGearStore((s) => s.viewQuarter));
+
+  const clampTarget = () => {
+    if (controls.current) clampTargetToRoom(controls.current, get().camera as OrthographicCamera);
+  };
 
   useImperativeHandle(ref, () => ({
     resetView() {
@@ -94,6 +117,34 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       get().invalidate();
     },
   }), [get]);
+
+  // The camera is created for the default view, so a rig that mounts (sign-in, workspace switch) starts at quarter 0:
+  // the walls follow the store and must agree with the camera.
+  useEffect(() => useGearStore.getState().setViewQuarter(0), []);
+
+  // A new quarter turns the room about its centre by the same number of 90° steps: target and camera turn together,
+  // so zoom, the framing on screen and the wobble within the quarter are kept. The limits are set first, or update()
+  // would clamp the turned camera back. The room is not square, so the turned target is clamped to the floor again.
+  useEffect(
+    () =>
+      useGearStore.subscribe((state, prev) => {
+        const c = controls.current;
+        if (state.viewQuarter === prev.viewQuarter || !c) return;
+        const angle = quarterTurnAngle(prev.viewQuarter, state.viewQuarter);
+        const camera = get().camera as OrthographicCamera;
+        const next = azimuthLimits(state.viewQuarter);
+        tween.current = null;
+        c.minAzimuthAngle = next.min;
+        c.maxAzimuthAngle = next.max;
+        const offset = camera.position.clone().sub(c.target).applyAxisAngle(Y_AXIS, angle);
+        c.target.applyAxisAngle(Y_AXIS, angle);
+        camera.position.copy(c.target).add(offset);
+        clampTargetToRoom(c, camera);
+        c.update();
+        get().invalidate();
+      }),
+    [get],
+  );
 
   // React to focus requests made while the scene is mounted; an older one leaves the default view.
   useEffect(
@@ -136,16 +187,6 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
     else state.invalidate();
   });
 
-  /** Keep the orbit target (and therefore panning) inside the room's floor rectangle. */
-  const clampTarget = () => {
-    const c = controls.current;
-    if (!c) return;
-    const t = c.target;
-    const x = clamp(t.x, -ROOM.width / 2, ROOM.width / 2);
-    const z = clamp(t.z, -ROOM.depth / 2, ROOM.depth / 2);
-    if (x !== t.x || z !== t.z) moveTargetTo(c, get().camera as OrthographicCamera, new Vector3(x, t.y, z));
-  };
-
   return (
     <OrbitControls
       ref={controls}
@@ -157,8 +198,8 @@ export function CameraRig({ ref }: { ref?: Ref<CameraRigHandle> }) {
       screenSpacePanning={false}
       minPolarAngle={TILT}
       maxPolarAngle={TILT}
-      minAzimuthAngle={DEFAULT_AZIMUTH - Math.PI / 4}
-      maxAzimuthAngle={DEFAULT_AZIMUTH + Math.PI / 4}
+      minAzimuthAngle={limits.min}
+      maxAzimuthAngle={limits.max}
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
       // Touch: one finger pans (no rotation), two fingers pinch-zoom and pan.

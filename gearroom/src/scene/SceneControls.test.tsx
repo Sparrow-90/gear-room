@@ -82,6 +82,51 @@ describe('SceneControls — poza trybem budowy', () => {
   });
 });
 
+describe('SceneControls — obrót widoku', () => {
+  const left = () => screen.getByRole('button', { name: 'Obróć widok w lewo' });
+  const right = () => screen.getByRole('button', { name: 'Obróć widok w prawo' });
+
+  it('⟳ i ⟲ zmieniają ćwiartkę; „Widok domyślny” wraca do 0', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    expect(st().viewQuarter).toBe(0);
+    await user.click(right());
+    expect(st().viewQuarter).toBe(1);
+    await user.click(right());
+    expect(st().viewQuarter).toBe(2);
+    await user.click(left());
+    expect(st().viewQuarter).toBe(1);
+    await user.click(left());
+    await user.click(left());
+    expect(st().viewQuarter).toBe(3);
+    await user.click(screen.getByRole('button', { name: 'Widok domyślny' }));
+    expect(st().viewQuarter).toBe(0);
+  });
+
+  it('członek zespołu też obraca widok', async () => {
+    const user = userEvent.setup();
+    act(() => st().setCurrentUser('u-member'));
+    render(<SceneControls rig={rig} />);
+    await user.click(right());
+    expect(st().viewQuarter).toBe(1);
+  });
+
+  it('przyciski są w trybie budowy i na telefonie', () => {
+    stubPhone(true);
+    act(() => st().enterBuild());
+    render(<SceneControls rig={rig} />);
+    expect(left()).toBeInTheDocument();
+    expect(right()).toBeInTheDocument();
+  });
+
+  it('obrót nie jest zapisywany w localStorage', async () => {
+    const user = userEvent.setup();
+    render(<SceneControls rig={rig} />);
+    await user.click(right());
+    expect(JSON.stringify(Object.values(localStorage))).not.toContain('viewQuarter');
+  });
+});
+
 describe('SceneControls — w trybie budowy', () => {
   beforeEach(() => act(() => st().enterBuild()));
 
