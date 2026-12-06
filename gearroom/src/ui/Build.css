@@ -31,7 +31,8 @@
  * scrolls the row sideways.
  */
 .build-library { position: absolute; left: 12px; right: 12px; bottom: 56px; z-index: 30; display: flex; pointer-events: none; }
-.build-library__row { display: flex; gap: 5px; max-width: 100%; overflow-x: auto; pointer-events: auto; scrollbar-width: thin; }
+/* padding-top: room for the hover lift, which the scrolling row would otherwise clip (as in the mockup). */
+.build-library__row { display: flex; gap: 5px; max-width: 100%; overflow-x: auto; padding-top: 8px; pointer-events: auto; scrollbar-width: thin; }
 .build-library__tile {
   flex: 0 0 auto;
   display: flex;
@@ -49,7 +50,7 @@
   background: var(--panel);
   border: var(--line);
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--d-press) var(--ease-out);
 }
 .build-library__img { display: block; width: 72px; height: 72px; pointer-events: none; user-select: none; }
 .build-library__caption { white-space: nowrap; }
@@ -57,10 +58,13 @@
 /* The row scrolls (clips overflow), so the focus ring is drawn inside the tile. */
 .build-library__tile:focus-visible { background: var(--bg); outline: 2px solid var(--ink); outline-offset: -4px; }
 @media (hover: hover) and (pointer: fine) {
-  .build-library__tile:hover { background: var(--bg); }
+  .build-library__tile:hover { background: var(--bg); transform: translateY(-3px); }
+  .build-library__tile:hover:active { transform: translateY(-3px) scale(0.97); }
   .build-library__tile:hover .build-library__caption { text-decoration: underline; }
 }
 @media (prefers-reduced-motion: reduce) {
   .build-library__tile { transition: none; }
-  .build-library__tile:active { transform: none; }
+  .build-library__tile:active,
+  .build-library__tile:hover,
+  .build-library__tile:hover:active { transform: none; }
 }

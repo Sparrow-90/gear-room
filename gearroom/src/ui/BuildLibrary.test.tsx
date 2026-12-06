@@ -108,3 +108,72 @@ describe('BuildLibrary — kafelki mebli', () => {
     for (const [, label] of ORDER) expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
   });
 });
+
+describe('BuildLibrary — wysypywanie kafelków', () => {
+  type AnimateCall = [Keyframe[], KeyframeAnimationOptions];
+  let animate: ReturnType<typeof vi.fn>;
+  const cancel = vi.fn();
+  beforeEach(() => {
+    animate = vi.fn(() => ({ cancel }));
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true, writable: true });
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    cancel.mockClear();
+  });
+  const calls = () => animate.mock.calls as unknown as AnimateCall[];
+
+  it('każdy kafelek wjeżdża z opóźnieniem z --stagger, 360 ms, z obrotem', () => {
+    render(<BuildLibrary />);
+    expect(animate).toHaveBeenCalledTimes(7);
+    expect(calls().map(([, o]) => o.delay)).toEqual([0, 70, 155, 215, 295, 360, 435]);
+    const rot = [-1.6, 1.3, -0.9, 1.8, -1.3, 1.0, -1.5];
+    calls().forEach(([frames, o], i) => {
+      expect(o).toMatchObject({ duration: 360, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
+      expect(frames[0]).toEqual({ opacity: 0, transform: `translateY(16px) rotate(${rot[i]}deg) scale(0.96)` });
+      expect(frames[1]).toEqual({ opacity: 1, transform: 'none' });
+    });
+    // Animated elements are the tiles themselves, in order.
+    expect(animate.mock.contexts.map((el) => (el as HTMLElement).getAttribute('aria-label'))).toEqual([
+      'Dodaj regał', 'Dodaj szafę', 'Dodaj stół', 'Dodaj walizkę', 'Dodaj wieszak', 'Dodaj tablicę', 'Dodaj box',
+    ]);
+  });
+
+  it('klik w kafelek nie odtwarza wejścia ponownie; nowe wejście w tryb budowy — tak', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<BuildLibrary />);
+    await user.click(screen.getByRole('button', { name: 'Dodaj regał' }));
+    expect(animate).toHaveBeenCalledTimes(7);
+    act(() => st().exitBuild());
+    rerender(<BuildLibrary />);
+    expect(cancel).toHaveBeenCalledTimes(7);
+    act(() => st().enterBuild());
+    rerender(<BuildLibrary />);
+    expect(animate).toHaveBeenCalledTimes(14);
+  });
+
+  it('ograniczony ruch → samo przenikanie, bez transformu i opóźnień, ≤ 200 ms', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<BuildLibrary />);
+    expect(animate).toHaveBeenCalledTimes(7);
+    for (const [frames, o] of calls()) {
+      for (const f of frames) expect(f).not.toHaveProperty('transform');
+      expect(frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+      expect(o.delay ?? 0).toBe(0);
+      expect(o.duration).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it('bez Element.animate (jsdom) kafelki działają normalnie', async () => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    const user = userEvent.setup();
+    render(<BuildLibrary />);
+    await user.click(screen.getByRole('button', { name: 'Dodaj szafę' }));
+    expect(st().build!.draft.at(-1)).toMatchObject({ type: 'cabinet' });
+  });
+});
