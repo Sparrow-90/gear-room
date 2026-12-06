@@ -230,6 +230,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 
 ## P6 — animacje (gałąź `feat/p6-motion`, 2026-12-06) — gotowe
 - **Tokeny ruchu w jednym miejscu:** CSS `gearroom/src/styles/motion.css` (`--ease-out`, `--ease-in-out`, `--ease-spring` jako `linear()` z odbiciem 0,15, czasy `--d-*`, `--stagger`) i TS `gearroom/src/ui/motion/tokens.ts` (1:1, test parytetu). Pomocnicze: `play()` (WAAPI z gałęzią reduced motion), `useReducedMotion()` / `prefersReducedMotion()`, `easing.ts` (cubic-bezier i sprężyna jako funkcje JS dla ruchu klatka po klatce). Wzorzec: makieta `docs/mockups/2026-12-06-p6-ruch.html`.
+- **Bez biblioteki Motion:** wszystko na CSS / Web Animations API i `useFrame` w scenie; nieużywana zależność `motion` usunięta (decyzja użytkownika).
 - **Co się rusza:**
   - kafelki trybu budowy wysypują się kaskadą (360 ms każdy, nieregularne opóźnienia 70·85·60·80·65·75), hover/naciśnięcie kafelków i przycisków (`scale(.97)`);
   - okna dialogowe (rozmycie → ostrość, skala .96 → 1, tło przyciemnia się; zamknięcie szybsze), dymki sceny (od punktu zakotwiczenia, kolejny natychmiast), panel boczny (odsłonięcie treści);

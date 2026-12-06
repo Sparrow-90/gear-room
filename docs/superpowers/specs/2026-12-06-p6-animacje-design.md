@@ -22,7 +22,7 @@
 6. Scena 3D: płynny obrót widoku ⟲ ⟳; nowy mebel „wskakuje”; przeciągany mebel dojeżdża do kratki.
 
 ## Technika
-- Biblioteka `motion` (Motion for React) tam, gdzie potrzebna jest logika (wejście/wyjście z drzewa, listy, wskaźnik zakładek, wartości w 3D); CSS dla prostych przejść. W scenie R3F animacje przez `useFrame`/wartości Motion z `invalidate()` (frameloop="demand").
+- Wdrożone bez biblioteki Motion: CSS + Web Animations API (pomocnik `play()`), FLIP dla list, w scenie R3F `useFrame` z krzywymi z tokenów i `invalidate()` (frameloop="demand"). Zainstalowana na początku zależność `motion` okazała się zbędna i została usunięta za zgodą użytkownika (2026-12-06).
 - Tokeny ruchu w jednym miejscu (CSS custom properties + moduł TS).
 
 ## Akcept i weryfikacja
