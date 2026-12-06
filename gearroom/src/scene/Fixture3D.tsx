@@ -50,7 +50,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
   const [w, h, d] = fixtureBounds(fixture.type);
   // Seen from behind (the view turned so the fixture faces away), the label is turned half a turn and moved to the
   // opposite edge: it reads left to right from the camera instead of mirrored.
-  const flip = useGearStore((s) => labelFlipped(fixture.rotation, s.viewQuarter));
+  const flip = useGearStore((s) => labelFlipped(fixture.rotation, s.shownQuarter));
   const labelZ = LABEL_AT_BACK.has(fixture.type) ? -d / 2 + 0.03 : d / 2;
   const colors = useMemo(
     () => (tint

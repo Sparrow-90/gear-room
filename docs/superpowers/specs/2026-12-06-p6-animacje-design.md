@@ -1,6 +1,6 @@
 # P6 — animacje (Motion): projekt
 
-**Status:** kierunek zaakceptowany przez użytkownika 2026-12-06; makieta ruchu `docs/mockups/2026-12-06-p6-ruch.html` zaakceptowana (wersja 2: wolniejsze kafelki) — jej tokeny i zachowania są wzorcem wdrożenia.
+**Status:** kierunek zaakceptowany przez użytkownika 2026-12-06; makieta ruchu `docs/mockups/2026-12-06-p6-ruch.html` zaakceptowana (wersja 2: wolniejsze kafelki) — jej tokeny i zachowania są wzorcem wdrożenia. Zaimplementowany 2026-12-06 (gotowe, gałąź `feat/p6-motion`).
 **Gałąź:** `feat/p6-motion`. **Notatka 5:** subtelne animacje z biblioteki Motion.
 **Życzenie użytkownika:** efekt „pro”, wyraźne easingi; kafelki trybu budowy pojawiają się asynchronicznie, „wysypując się”; nakładki pojawiają się w ciekawy sposób; wszystkie zaproponowane obszary są ważne.
 

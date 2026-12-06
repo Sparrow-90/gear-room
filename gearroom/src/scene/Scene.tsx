@@ -1,6 +1,7 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useContext, useEffect, useRef, useState } from 'react';
+import type { Group } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Category, Fixture, Mount, Slot } from '../domain/types';
@@ -21,7 +22,6 @@ import { GearTooltip } from './GearTooltip';
 import { useHoverTip, useTipPresence } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { BuildLibrary } from '../ui/BuildLibrary';
-import { turnAboutCentre } from './viewQuarter';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -164,20 +164,20 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   );
 }
 
-/** frameloop="demand": repaint whenever store data, selection, the build draft or the view quarter changes. */
+/** frameloop="demand": repaint whenever store data, selection, the build draft or the shown view quarter changes. */
 function InvalidateOnStore() {
   const invalidate = useThree((s) => s.invalidate);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const build = useGearStore((s) => s.build);
-  const viewQuarter = useGearStore((s) => s.viewQuarter);
-  useEffect(() => invalidate(), [invalidate, data, selection, build, viewQuarter]);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
+  useEffect(() => invalidate(), [invalidate, data, selection, build, shownQuarter]);
   return null;
 }
 
 /** Stable reference: drei's ContactShadows re-allocates its two render targets whenever `scale` changes identity. */
 const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
-/** Key light for the default view; it turns with the view quarter, so fixtures are lit and shadowed alike in each. */
+/** Key light for the default view; its group turns with the view (CameraRig), so fixtures are lit and shadowed alike in each quarter. */
 const KEY_LIGHT: [number, number, number] = [4, 9, 6];
 
 /**
@@ -243,7 +243,8 @@ export function Scene() {
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
-  const keyLight = turnAboutCentre(KEY_LIGHT, useGearStore((s) => s.viewQuarter));
+  // The key light turns with the view (CameraRig), so fixtures are lit and shadowed alike in each quarter.
+  const lightRig = useRef<Group>(null);
   // drei <Html> labels mount only after canvas init (see LabelsReady).
   const [labelsReady, setLabelsReady] = useState(false);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
@@ -266,19 +267,21 @@ export function Scene() {
       >
         <color attach="background" args={[COLORS.bg]} />
         <ambientLight intensity={1.6} />
-        <directionalLight
-          position={keyLight}
-          intensity={1.8}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-bias={-0.0005}
-          shadow-camera-left={-half}
-          shadow-camera-right={half}
-          shadow-camera-top={half}
-          shadow-camera-bottom={-half}
-          shadow-camera-near={0.5}
-          shadow-camera-far={30}
-        />
+        <group ref={lightRig}>
+          <directionalLight
+            position={KEY_LIGHT}
+            intensity={1.8}
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-bias={-0.0005}
+            shadow-camera-left={-half}
+            shadow-camera-right={half}
+            shadow-camera-top={half}
+            shadow-camera-bottom={-half}
+            shadow-camera-near={0.5}
+            shadow-camera-far={30}
+          />
+        </group>
         <group visible={!building}>
           <StaticContactShadows />
         </group>
@@ -286,7 +289,12 @@ export function Scene() {
         <LabelsReady.Provider value={labelsReady}>
           <World />
         </LabelsReady.Provider>
-        <CameraRig ref={rig} />
+        <CameraRig
+          ref={rig}
+          onTurn={(angle) => {
+            if (lightRig.current) lightRig.current.rotation.y = angle;
+          }}
+        />
       </Canvas>
       <BuildLibrary />
       <SceneControls rig={rig} />

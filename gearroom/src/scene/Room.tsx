@@ -28,7 +28,7 @@ function wallBox(wall: Wall, other: Wall): { x: number; z: number; sx: number; s
  */
 export function Room() {
   const { width, depth, wallHeight } = ROOM;
-  const walls = visibleWalls(useGearStore((s) => s.viewQuarter));
+  const walls = visibleWalls(useGearStore((s) => s.shownQuarter));
 
   return (
     <group>
