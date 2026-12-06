@@ -31,9 +31,7 @@
 .asset-card__note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .asset-card__note-meta { font-size: 11px; color: var(--muted); }
 .asset-card__note-empty { margin: 0; color: var(--muted); }
-.asset-card__note .btn--small { padding: 4px 8px; font-size: 11px; text-transform: none; letter-spacing: 0; transition: transform 120ms ease-out; }
-.asset-card__note .btn--small:active:not(:disabled) { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) {
-  .asset-card__note .btn--small { transition: none; }
-  .asset-card__note .btn--small:active:not(:disabled) { transform: none; }
-}
+.asset-card__note .btn--small { padding: 4px 8px; font-size: 11px; text-transform: none; letter-spacing: 0; }
+/* Accent flash under a live entry (ListMotion plays the `::before`). */
+.asset-card__log li { position: relative; isolation: isolate; }
+.asset-card__log li::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); opacity: 0; pointer-events: none; }

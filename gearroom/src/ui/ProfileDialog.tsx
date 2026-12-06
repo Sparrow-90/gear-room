@@ -4,7 +4,7 @@ import { errorMessage, useGearStore, type StoreError } from '../store/useGearSto
 import { Avatar } from './Avatar';
 import { AVATAR_KEYS, AVATAR_LABELS, isAvatarKey } from './avatars/presets';
 import { ConfirmDialog } from './ConfirmDialog';
-import { useModalDialog } from './useModalDialog';
+import { useModalDialog, type DialogExit } from './useModalDialog';
 import './shared.css';
 import './ProfileDialog.css';
 
@@ -76,8 +76,8 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
   const dirty = nameDirty || positionDirty || avatarDirty;
   const changes = [nameDirty && 'imię', positionDirty && 'stanowisko', avatarDirty && 'avatar'].filter(Boolean).join(', ');
 
-  const requestClose = () => (dirty ? setConfirming(true) : onClose());
-  const { dialogProps, focusFirst } = useModalDialog(requestClose);
+  const requestClose = (close: DialogExit) => (dirty ? setConfirming(true) : close(onClose));
+  const { dialogProps, focusFirst, exit } = useModalDialog(requestClose);
 
   const edited = () => { setError(null); setErrorOnPosition(false); };
 
@@ -109,7 +109,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
     if (!alive.current) return;
     if (failure) { setError(failure); setErrorOnPosition(onPosition); }
     // Saved: nothing left to edit, so the dialog closes itself.
-    else onClose();
+    else exit(onClose);
   };
 
   return (
@@ -190,7 +190,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
           </div>
           <footer className="profile-dialog__foot">
             <small className="profile-dialog__dirty">{dirty ? `Niezapisane zmiany: ${changes}` : ''}</small>
-            <button type="button" className="btn" onClick={requestClose}>Anuluj</button>
+            <button type="button" className="btn" onClick={() => requestClose(exit)}>Anuluj</button>
             <button type="submit" className="btn btn--primary" disabled={!dirty || busy || positionTooLong}>Zapisz</button>
           </footer>
         </form>
@@ -201,7 +201,7 @@ export function ProfileDialog({ onClose }: { onClose(): void }) {
         message="Odrzucić zmiany?"
         confirmLabel="Odrzuć zmiany"
         cancelLabel="Wróć do edycji"
-        onConfirm={onClose}
+        onConfirm={() => { setConfirming(false); exit(onClose); }}
         onCancel={() => setConfirming(false)}
       />
     </>

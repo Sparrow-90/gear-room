@@ -1,6 +1,7 @@
 import { ContactShadows, Html, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useContext, useEffect, useRef, useState } from 'react';
+import type { Group } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Category, Fixture, Mount, Slot } from '../domain/types';
@@ -18,10 +19,9 @@ import { actorName } from '../ui/actorName';
 import { LabelsReady } from './labelsReady';
 import { createHoverDelay, gearTooltip } from './tooltipModel';
 import { GearTooltip } from './GearTooltip';
-import { useHoverTip } from './useHoverTip';
+import { useHoverTip, useTipPresence } from './useHoverTip';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { BuildLibrary } from '../ui/BuildLibrary';
-import { turnAboutCentre } from './viewQuarter';
 import './Scene.css';
 
 const pick = (select: (s: Selection) => void, sel: Selection) => (e: ThreeEvent<MouseEvent>) => {
@@ -37,14 +37,14 @@ const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
  * The hover tooltip, mounted only while it is shown: only then does it read the store (a gear model itself does not
  * re-render on every data change).
  */
-function GearTip({ assetId, height, instant }: { assetId: string; height: number; instant: boolean }) {
+function GearTip({ assetId, height, instant, leaving }: { assetId: string; height: number; instant: boolean; leaving: boolean }) {
   const data = useGearStore((s) => s.data);
   const content = gearTooltip(data, assetId);
   if (!content) return null;
   return (
     // Below the scene controls (z-index 30), so the tooltip never covers them.
     <Html position={[0, height, 0]} pointerEvents="none" zIndexRange={[25, 0]}>
-      <GearTooltip content={content} instant={instant} />
+      <GearTooltip content={content} instant={instant} leaving={leaving} />
     </Html>
   );
 }
@@ -72,6 +72,9 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const invalidate = useThree((s) => s.invalidate);
   const canTip = pointer && labelsReady;
   const { tip, hoverIn, hoverOut } = useHoverTip(canTip, hoverDelay);
+  const shownTip = useTipPresence(tip, hoverDelay);
+  const tipShown = shownTip !== null;
+  const tipLeaving = shownTip?.leaving ?? false;
   useCursor(hovered);
   const Model = MODELS_BY_NAME[mount][category] ?? MODELS_BY_NAME.shelf[category] ?? MODELS.accessory;
   const size = boundsFor(category, mount);
@@ -80,7 +83,7 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const markerBelow = hanging && !topRow;
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
-  useEffect(() => invalidate(), [invalidate, tip]);
+  useEffect(() => invalidate(), [invalidate, tipShown, tipLeaving]);
 
   return (
     <group>
@@ -92,7 +95,7 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
         <Model />
       </group>
       {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
-      {tip && canTip && <GearTip assetId={assetId} height={top} instant={tip.instant} />}
+      {shownTip && canTip && <GearTip assetId={assetId} height={top} instant={shownTip.instant} leaving={tipLeaving} />}
       {attention && (
         <group position={[0, markerBelow ? -size[1] - 0.16 : top + 0.16, 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
@@ -161,20 +164,20 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   );
 }
 
-/** frameloop="demand": repaint whenever store data, selection, the build draft or the view quarter changes. */
+/** frameloop="demand": repaint whenever store data, selection, the build draft or the shown view quarter changes. */
 function InvalidateOnStore() {
   const invalidate = useThree((s) => s.invalidate);
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const build = useGearStore((s) => s.build);
-  const viewQuarter = useGearStore((s) => s.viewQuarter);
-  useEffect(() => invalidate(), [invalidate, data, selection, build, viewQuarter]);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
+  useEffect(() => invalidate(), [invalidate, data, selection, build, shownQuarter]);
   return null;
 }
 
 /** Stable reference: drei's ContactShadows re-allocates its two render targets whenever `scale` changes identity. */
 const SHADOW_SCALE: [number, number] = [ROOM.width, ROOM.depth];
-/** Key light for the default view; it turns with the view quarter, so fixtures are lit and shadowed alike in each. */
+/** Key light for the default view; its group turns with the view (CameraRig), so fixtures are lit and shadowed alike in each quarter. */
 const KEY_LIGHT: [number, number, number] = [4, 9, 6];
 
 /**
@@ -240,7 +243,8 @@ export function Scene() {
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
   const rig = useRef<CameraRigHandle>(null);
-  const keyLight = turnAboutCentre(KEY_LIGHT, useGearStore((s) => s.viewQuarter));
+  // The key light turns with the view (CameraRig), so fixtures are lit and shadowed alike in each quarter.
+  const lightRig = useRef<Group>(null);
   // drei <Html> labels mount only after canvas init (see LabelsReady).
   const [labelsReady, setLabelsReady] = useState(false);
   const half = Math.max(ROOM.width, ROOM.depth) / 2 + 1;
@@ -263,19 +267,21 @@ export function Scene() {
       >
         <color attach="background" args={[COLORS.bg]} />
         <ambientLight intensity={1.6} />
-        <directionalLight
-          position={keyLight}
-          intensity={1.8}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-bias={-0.0005}
-          shadow-camera-left={-half}
-          shadow-camera-right={half}
-          shadow-camera-top={half}
-          shadow-camera-bottom={-half}
-          shadow-camera-near={0.5}
-          shadow-camera-far={30}
-        />
+        <group ref={lightRig}>
+          <directionalLight
+            position={KEY_LIGHT}
+            intensity={1.8}
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-bias={-0.0005}
+            shadow-camera-left={-half}
+            shadow-camera-right={half}
+            shadow-camera-top={half}
+            shadow-camera-bottom={-half}
+            shadow-camera-near={0.5}
+            shadow-camera-far={30}
+          />
+        </group>
         <group visible={!building}>
           <StaticContactShadows />
         </group>
@@ -283,7 +289,12 @@ export function Scene() {
         <LabelsReady.Provider value={labelsReady}>
           <World />
         </LabelsReady.Provider>
-        <CameraRig ref={rig} />
+        <CameraRig
+          ref={rig}
+          onTurn={(angle) => {
+            if (lightRig.current) lightRig.current.rotation.y = angle;
+          }}
+        />
       </Canvas>
       <BuildLibrary />
       <SceneControls rig={rig} />

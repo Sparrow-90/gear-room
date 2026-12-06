@@ -228,8 +228,20 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Miniatury: `public/fixtures/<type>.png` (144 px, przezroczyste), generowane `npm run thumbs` (dev server na :5173) ze strony `?thumb=<type>` (tylko dev, jak `?gallery`): bryła mebla w kolorach i kącie sceny, dopasowana do kadru; wieszak i tablica na kawałku ściany.
 - Spec/plan: `docs/superpowers/specs/2026-12-06-biblioteka-kafelki-design.md`, `docs/superpowers/plans/2026-12-06-biblioteka-kafelki.md`. E2E (data, realtime, hanger, pegboard, standbox) klikają kafelki.
 
+## P6 — animacje (gałąź `feat/p6-motion`, 2026-12-06) — gotowe
+- **Tokeny ruchu w jednym miejscu:** CSS `gearroom/src/styles/motion.css` (`--ease-out`, `--ease-in-out`, `--ease-spring` jako `linear()` z odbiciem 0,15, czasy `--d-*`, `--stagger`) i TS `gearroom/src/ui/motion/tokens.ts` (1:1, test parytetu). Pomocnicze: `play()` (WAAPI z gałęzią reduced motion), `useReducedMotion()` / `prefersReducedMotion()`, `easing.ts` (cubic-bezier i sprężyna jako funkcje JS dla ruchu klatka po klatce). Wzorzec: makieta `docs/mockups/2026-12-06-p6-ruch.html`.
+- **Bez biblioteki Motion:** wszystko na CSS / Web Animations API i `useFrame` w scenie; nieużywana zależność `motion` usunięta (decyzja użytkownika).
+- **Co się rusza:**
+  - kafelki trybu budowy wysypują się kaskadą (360 ms każdy, nieregularne opóźnienia 70·85·60·80·65·75), hover/naciśnięcie kafelków i przycisków (`scale(.97)`);
+  - okna dialogowe (rozmycie → ostrość, skala .96 → 1, tło przyciemnia się; zamknięcie szybsze), dymki sceny (od punktu zakotwiczenia, kolejny natychmiast), panel boczny (odsłonięcie treści);
+  - karta sprzętu wsuwa się; zmiana statusu i przycisku Pobierz/Zwróć przez krótkie rozmycie; nowe wpisy w Aktywności, liście i „Ostatnich zdarzeniach” wjeżdżają (wpisy na żywo z błyskiem), lista rozsuwa się (FLIP); wskaźnik zakładek przesuwa się; widoki przenikają;
+  - scena 3D: obrót widoku ⟲/⟳ płynnie (`--d-rotate` 450 ms, `--ease-in-out`), przerywalny (kolejny klik przedłuża obrót od bieżącego kąta), ściany i etykiety przełączają się, gdy kamera mija połowę drogi między widokami ćwiartek (`shownQuarter` w store, liczone z rzeczywistego azymutu, także po swobodnym obrocie w ćwiartce), światło obraca się razem z kamerą; nowy mebel opada z góry na sprężynie (`--d-drop`) z rosnącym miękkim cieniem; przeciągany mebel wychyla się za kursorem najwyżej o pół kratki od pozycji dociągniętej (ścienny tylko wzdłuż ściany) i po puszczeniu dojeżdża do kratki (`--d-snap`, sprężyna). Wartości w `ref`/`useFrame` bez re-renderu Reacta; `frameloop="demand"` rysuje klatki tylko do końca animacji.
+- **Bez animacji:** akcje z klawiatury (strzałki i R w trybie budowy, Enter/Spacja na zakładkach, na ⟲/⟳ i na kafelkach biblioteki (mebel bez opadania), Escape, wybór z klawiatury), potwierdzenie „Niezapisane zmiany”.
+- **Ograniczenie ruchu (`prefers-reduced-motion: reduce`):** tylko krótkie przenikania (≤ 200 ms) bez przesunięć, skali i rozmycia; obrót widoku to szybkie przygaszenie sceny i natychmiastowy obrót; mebel nie opada i nie dojeżdża (przeciąganie skacze co kratkę jak wcześniej).
+- Spec/plan: `docs/superpowers/specs/2026-12-06-p6-animacje-design.md`, `docs/superpowers/plans/2026-12-06-p6-animacje.md`. E2E (auth, data, team, profile, realtime, notes, hanger, pegboard, standbox) przechodzą na pełnym ruchu.
+
 ## Następny krok
-- **P6:** animacje (Motion), kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P5 zamknięte).
+- Kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P6 zamknięte).
 - **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
 - Prototyp w Figma Make jest odłożony na później.
 

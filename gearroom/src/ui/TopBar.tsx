@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
 import { Avatar } from './Avatar';
 import { LIVE_LABEL } from './liveLabels';
+import { wasKeyboardAction } from './motion/inputModality';
+import { play } from './motion/play';
+import { DURATION, EASE_IN_OUT, cubicBezier } from './motion/tokens';
+import { clearViewMotion, isViewMotion, markViewMotion } from './motion/viewMotion';
 import { ProfileDialog } from './ProfileDialog';
 import { SearchBox } from './SearchBox';
 
@@ -50,12 +54,24 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   /** Runs `action`, first asking to discard the draft when it is dirty. */
   const guarded = (needed: boolean, action: () => void) => (needed && dirty ? confirmDiscard(action) : action());
   // Build mode lives in EXPLORE only: leaving it ends build mode (after a confirm when there are changes).
-  const changeView = (v: View) => {
-    if (!building || v === 'explore') return setView(v);
-    guarded(true, () => {
-      store().exitBuild();
+  // `animate`: a pointer click on a tab (moves the indicator and fades the content); only while the switch happens
+  // within that click, not after a „Niezapisane zmiany” confirm.
+  const changeView = (v: View, animate = false) => {
+    let inClick = true;
+    const go = () => {
+      // An instant switch also drops any stale mark (e.g. a click on the tab already shown).
+      if (animate && inClick && v !== view) markViewMotion(v);
+      else clearViewMotion();
       setView(v);
-    });
+    };
+    if (!building || v === 'explore') go();
+    else {
+      guarded(true, () => {
+        store().exitBuild();
+        go();
+      });
+    }
+    inClick = false;
   };
   const changeUser = (id: string) => {
     const toMember = users.find((u) => u.id === id)?.role !== 'admin';
@@ -65,6 +81,64 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  // Tab indicator (mockup §5): an accent bar under the tabs that slides (translateX + scaleX, ease-in-out, --d-tab) on
+  // a pointer click, from wherever it is drawn now, so quick clicks never jump. Everything else places it at once.
+  // Until it has been measured (jsdom, first frame) the current tab keeps its own accent background.
+  const navRef = useRef<HTMLElement>(null);
+  const indRef = useRef<HTMLSpanElement>(null);
+  const shownTabs = TABS.filter((t) => (showExplore || t.view !== 'explore') && (online || t.view !== 'team'));
+  const tabsKey = shownTabs.map((t) => t.view).join();
+  const placedView = useRef(view);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!nav || !ind) return;
+    const target = indicatorFor(nav);
+    const animate = placedView.current !== view && isViewMotion(view);
+    placedView.current = view;
+    const from = ind.getBoundingClientRect();
+    ind.getAnimations?.().forEach((a) => a.cancel());
+    if (!target) {
+      delete nav.dataset.indicator;
+      return;
+    }
+    nav.dataset.indicator = 'on';
+    ind.style.transform = target;
+    if (animate && from.width > 0) {
+      const navBox = nav.getBoundingClientRect();
+      play(ind, [{ transform: indicatorTransform(from.left - navBox.left - nav.clientLeft, from.width) }, { transform: target }], {
+        duration: DURATION.tab,
+        easing: cubicBezier(EASE_IN_OUT),
+      });
+    }
+  }, [view, tabsKey]);
+  // A resize or a late font changes the tab widths: re-place (not while sliding).
+  useEffect(() => {
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!nav || !ind || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (ind.getAnimations?.().length) return;
+      const target = indicatorFor(nav);
+      if (target) ind.style.transform = target;
+    });
+    ro.observe(nav);
+    nav.querySelectorAll('.topbar__tab').forEach((t) => ro.observe(t));
+    return () => ro.disconnect();
+  }, [tabsKey]);
+  // ←/→ move between the tabs and switch at once (keyboard: no motion). Not in build mode: there the arrows move
+  // the selected fixture.
+  const onTabsKey = (e: KeyboardEvent<HTMLElement>) => {
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || building || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tabs = [...(navRef.current?.querySelectorAll<HTMLButtonElement>('.topbar__tab:not(:disabled)') ?? [])];
+    const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const next = tabs[(at + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    next.focus();
+    changeView(next.dataset.view as View);
+  };
 
   // Focus after the cell has become visible; a display:none input cannot take focus.
   useEffect(() => {
@@ -87,15 +161,18 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
           <path d="M11.5 11.5 16.5 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
         </svg>
       </button>
-      <nav className="topbar__tabs" aria-label="Widoki">
-        {TABS.filter((t) => (showExplore || t.view !== 'explore') && (online || t.view !== 'team')).map((t) => (
+      <nav className="topbar__tabs" aria-label="Widoki" ref={navRef} onKeyDown={onTabsKey}>
+        <span className="topbar__indicator" ref={indRef} aria-hidden="true" />
+        {shownTabs.map((t) => (
           <button
             key={t.view}
             type="button"
             className="topbar__cell topbar__tab"
+            data-view={t.view}
             aria-current={view === t.view ? 'page' : undefined}
             disabled={saving && t.view !== 'explore'}
-            onClick={() => changeView(t.view)}
+            // Enter/Space on the focused tab is keyboard, so instant (detail 0 in browsers; the key press as a fallback).
+            onClick={(e) => changeView(t.view, e.detail > 0 && !wasKeyboardAction())}
           >
             {t.label}
           </button>
@@ -142,4 +219,17 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
       {profileOpen && online && <ProfileDialog onClose={() => setProfileOpen(false)} />}
     </header>
   );
+}
+
+/** The indicator is 100 px wide at scale 1 (CSS); it is moved and stretched to cover a tab. */
+const indicatorTransform = (x: number, width: number) => `translateX(${round(x)}px) scaleX(${round(width / 100)})`;
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** Transform that puts the indicator over the current tab, or null when there is none (or no layout yet). */
+function indicatorFor(nav: HTMLElement): string | null {
+  const tab = nav.querySelector<HTMLElement>('.topbar__tab[aria-current="page"]');
+  if (!tab) return null;
+  const box = tab.getBoundingClientRect();
+  if (box.width <= 0) return null;
+  return indicatorTransform(box.left - nav.getBoundingClientRect().left - nav.clientLeft, box.width);
 }

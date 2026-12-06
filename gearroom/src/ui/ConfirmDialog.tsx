@@ -23,6 +23,7 @@ function OpenConfirm({ title, message, confirmLabel, cancelLabel = 'Anuluj', onC
   const titleId = useId();
   const messageId = useId();
   // The safe choice takes focus, so Enter never discards anything by accident.
+  // No exit animation: the owner acts (and unmounts the prompt) at once; a closing parent plays its own exit.
   const { dialogProps, focusFirst } = useModalDialog(onCancel);
 
   return (

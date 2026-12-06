@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { categoryLabel } from '../domain/categories';
 import { groupByCategory } from '../domain/groupByCategory';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
 import { AssetFormDialog } from './AssetFormDialog';
+import { ListMotion } from './motion/ListMotion';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
 
@@ -19,6 +20,8 @@ export function ListView() {
   const [success, setSuccess] = useState<string | null>(null);
   const assets = showArchived ? data.assets : data.assets.filter((a) => a.status !== 'ARCHIVED');
   const groups = groupByCategory(assets);
+  // New assets come in; all assets count (not just the shown ones), so „Pokaż wycofane” moves nothing.
+  const tableRef = useRef<HTMLTableElement>(null);
 
   return (
     <div className="list-view">
@@ -41,7 +44,8 @@ export function ListView() {
         </label>
         {success && <p className="list-view__msg" role="status">{success}</p>}
       </div>
-      <table className="list-table">
+      <ListMotion rootRef={tableRef} items={data.assets}>
+      <table className="list-table" ref={tableRef}>
         <thead>
           <tr>
             <th>KOD</th>
@@ -67,6 +71,7 @@ export function ListView() {
               return (
                 <tr
                   key={a.id}
+                  data-motion-id={a.id}
                   tabIndex={0}
                   aria-current={selection?.kind === 'asset' && selection.id === a.id ? 'true' : undefined}
                   onClick={pick}
@@ -86,6 +91,7 @@ export function ListView() {
           </tbody>
         ))}
       </table>
+      </ListMotion>
       <AssetFormDialog
         mode={adding ? 'create' : null}
         onClose={() => {

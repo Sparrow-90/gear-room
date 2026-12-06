@@ -10,9 +10,7 @@
 .profile-dialog__hint { display: block; margin-top: 4px; color: var(--muted); }
 .profile-dialog__foot { display: flex; align-items: stretch; gap: 8px; }
 .profile-dialog__dirty { flex: 1; align-self: center; min-width: 0; color: var(--muted); font-weight: 700; }
-.profile-dialog__foot .btn { min-height: 40px; transition: transform 120ms ease-out; }
-.profile-dialog__foot .btn:active:not(:disabled) { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { .profile-dialog__foot .btn { transition: none; } .profile-dialog__foot .btn:active:not(:disabled) { transform: none; } }
+.profile-dialog__foot .btn { min-height: 40px; }
 .profile-dialog__input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
 .profile-dialog__input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .profile-dialog__input[aria-invalid='true'] { border-color: var(--danger-ink); outline: 2px solid var(--danger-ink); outline-offset: -2px; }

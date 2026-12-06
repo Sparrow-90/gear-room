@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { occupiedSlotIds } from '../domain/occupancy';
 import { useGearStore, type Selection } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
+import { wasKeyboardAction } from './motion/inputModality';
+import { play } from './motion/play';
+import { revealContent } from './motion/reveal';
+import { DURATION } from './motion/tokens';
 import { StatusBadge } from './StatusBadge';
 import { InvitationCard } from './team/InvitationCard';
 import { InviteFormCard } from './team/InviteFormCard';
@@ -23,6 +27,30 @@ export function SidePanelContent() {
   // „Dodano sprzęt.” belongs to the selection the create made; any later selection drops it.
   const [created, setCreated] = useState<{ selection: Selection; message: string } | null>(null);
 
+  // A new selection reveals its content (not the first render, not a data change of the same selection, not a
+  // keyboard selection such as Enter on a list row). An asset card slides in from the right instead (mockup §3), 40 ms
+  // late when it replaces something. A newer selection cancels a running reveal, so nothing stays half-shown.
+  const revealRef = useRef<HTMLDivElement>(null);
+  const revealKey = selection ? `${selection.kind}:${'id' in selection ? selection.id : ''}` : '';
+  const shownKey = useRef(revealKey);
+  useLayoutEffect(() => {
+    const prevKey = shownKey.current;
+    if (prevKey === revealKey) return;
+    shownKey.current = revealKey;
+    const root = revealRef.current;
+    if (!root || wasKeyboardAction()) return;
+    if (revealKey.startsWith('asset:')) {
+      const card = root.querySelector('.asset-card');
+      const anim = card && play(card, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], {
+        duration: DURATION.panel,
+        delay: prevKey ? 40 : 0,
+      });
+      return () => anim?.cancel();
+    }
+    const anims = revealContent(root);
+    return () => anims.forEach((a) => a.cancel());
+  }, [revealKey]);
+
   let body;
   if (!selection) {
     body = (
@@ -39,7 +67,8 @@ export function SidePanelContent() {
   } else if (selection.kind === 'team-link') {
     body = <JoinLinkCard />;
   } else if (selection.kind === 'asset') {
-    body = <AssetCard assetId={selection.id} notice={created?.selection === selection ? created.message : undefined} />;
+    // Keyed by asset: a different asset is a new card (its status Swap doesn't blur the previous asset's status over it).
+    body = <AssetCard key={selection.id} assetId={selection.id} notice={created?.selection === selection ? created.message : undefined} />;
   } else if (selection.kind === 'fixture') {
     const fixture = data.fixtures.find((f) => f.id === selection.id);
     const slots = data.slots.filter((s) => s.fixtureId === selection.id);
@@ -97,7 +126,7 @@ export function SidePanelContent() {
 
   return (
     <>
-      {body}
+      <div ref={revealRef} className="side-panel__reveal">{body}</div>
       <AssetFormDialog
         mode={addToSlot ? 'create' : null}
         presetSlotId={addToSlot ?? undefined}

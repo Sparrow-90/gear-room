@@ -83,6 +83,11 @@ export interface GearStore {
   focus: { assetId: string; nonce: number } | null;
   /** 3D view quarter (90° steps, see scene/viewQuarter); view state only, never persisted. */
   viewQuarter: Quarter;
+  /**
+   * The quarter the camera is nearest to right now: equals `viewQuarter` except during an animated turn, where it
+   * switches half way (walls and fixture labels follow it). Set by the scene's CameraRig.
+   */
+  shownQuarter: Quarter;
   lastError: StoreError | null;
   build: BuildState | null;
   /** `demo`: local seed + localStorage; `online`: data from Supabase, actions via RPC, nothing persisted. */
@@ -128,6 +133,7 @@ export interface GearStore {
   select(sel: Selection): void;
   setView(v: View): void;
   setViewQuarter(q: Quarter): void;
+  setShownQuarter(q: Quarter): void;
   setCurrentUser(id: string): void;
   focusAsset(assetId: string): void;
   clearError(): void;
@@ -508,6 +514,7 @@ export const useGearStore = create<GearStore>()(
         selection: null,
         focus: null,
         viewQuarter: 0,
+        shownQuarter: 0,
         lastError: null,
         build: null,
         mode: 'demo',
@@ -679,6 +686,10 @@ export const useGearStore = create<GearStore>()(
         // ZESPÓŁ starts without a selection and its selection never outlives the tab (`Pokaż` selects an asset first,
         // which survives the switch to EXPLORE).
         setViewQuarter: (viewQuarter) => set({ viewQuarter }),
+        // Called on every frame of a turn: only a real change may notify listeners (and the persist write).
+        setShownQuarter: (shownQuarter) => {
+          if (get().shownQuarter !== shownQuarter) set({ shownQuarter });
+        },
         setView: (view) =>
           set((s) => {
             if (view === s.view) return {};

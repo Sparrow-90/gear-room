@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, type RefObject } from 'react';
+import { useContext, useEffect, useRef, type MouseEvent, type RefObject } from 'react';
 import { draftChangeCount } from '../domain/draftChanges';
 import type { Fixture } from '../domain/types';
 import { uuid } from '../lib/uuid';
@@ -6,6 +6,7 @@ import { useGearStore } from '../store/useGearStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { ConfirmDiscardContext } from '../ui/discardConfirm';
 import { useDraftIssues } from '../ui/useDraftIssues';
+import { noteKeyboardAction } from '../ui/motion/inputModality';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import type { CameraRigHandle } from './CameraRig';
 import { nextQuarter } from './viewQuarter';
@@ -53,7 +54,11 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   const changes = build ? draftChangeCount(build.draft, fixtures) : 0;
   // A dirty draft is discarded only after the same confirm as leaving EXPLORE.
   // The rig follows the store's quarter (CameraRig); a rig that mounts later starts over at quarter 0.
-  const turn = (dir: 1 | -1) => store().setViewQuarter(nextQuarter(store().viewQuarter, dir));
+  // Enter/Space on ⟲/⟳ (click detail 0) is a keyboard action: the rig turns at once.
+  const turn = (dir: 1 | -1, e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail === 0) noteKeyboardAction();
+    store().setViewQuarter(nextQuarter(store().viewQuarter, dir));
+  };
   const resetView = () => {
     store().setViewQuarter(0);
     rig.current?.resetView();
@@ -65,10 +70,10 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
       <button type="button" className="scene-controls__btn" onClick={resetView}>
         Widok domyślny
       </button>
-      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w lewo" title="Obróć widok w lewo" onClick={() => turn(-1)}>
+      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w lewo" title="Obróć widok w lewo" onClick={(e) => turn(-1, e)}>
         ⟲
       </button>
-      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w prawo" title="Obróć widok w prawo" onClick={() => turn(1)}>
+      <button type="button" className="scene-controls__btn" aria-label="Obróć widok w prawo" title="Obróć widok w prawo" onClick={(e) => turn(1, e)}>
         ⟳
       </button>
       <button type="button" className="scene-controls__btn" aria-label="Przybliż" onClick={() => rig.current?.zoomBy(ZOOM_STEP)}>

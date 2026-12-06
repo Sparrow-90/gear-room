@@ -35,7 +35,9 @@
   box-shadow: 3px 3px 0 var(--ink);
   pointer-events: none;
   user-select: none;
-  animation: gear-tip-in 125ms ease-out;
+  /* Grows out of the anchor: `--tip-from` points back at it (per placement below). */
+  --tip-from: translateY(4px);
+  animation: gear-tip-in var(--d-tip) var(--ease-out);
 }
 .gear-tip::after {
   content: '';
@@ -52,16 +54,19 @@
 
 .gear-tip[data-placement='top'] { left: 0; bottom: 8px; translate: -50% 0; transform-origin: 50% 100%; }
 .gear-tip[data-placement='top']::after { left: calc(50% - 6px); bottom: -7px; border-right: var(--line); border-bottom: var(--line); }
-.gear-tip[data-placement='bottom'] { left: 0; top: 8px; translate: -50% 0; transform-origin: 50% 0; }
+.gear-tip[data-placement='bottom'] { left: 0; top: 8px; translate: -50% 0; transform-origin: 50% 0; --tip-from: translateY(-4px); }
 .gear-tip[data-placement='bottom']::after { left: calc(50% - 6px); top: -7px; border-left: var(--line); border-top: var(--line); }
-.gear-tip[data-placement='right'] { left: 8px; top: 0; translate: 0 -50%; transform-origin: 0 50%; }
+.gear-tip[data-placement='right'] { left: 8px; top: 0; translate: 0 -50%; transform-origin: 0 50%; --tip-from: translateX(-4px); }
 .gear-tip[data-placement='right']::after { top: calc(50% - 6px); left: -7px; border-left: var(--line); border-bottom: var(--line); }
-.gear-tip[data-placement='left'] { right: 8px; top: 0; translate: 0 -50%; transform-origin: 100% 50%; }
+.gear-tip[data-placement='left'] { right: 8px; top: 0; translate: 0 -50%; transform-origin: 100% 50%; --tip-from: translateX(4px); }
 .gear-tip[data-placement='left']::after { top: calc(50% - 6px); right: -7px; border-right: var(--line); border-top: var(--line); }
 
 /* Moving on to the neighbouring gear: the next tooltip is just there. */
 .gear-tip[data-instant='true'] { animation: none; }
-@keyframes gear-tip-in { from { opacity: 0; scale: 0.97; } }
+/* Pointer left: a shorter fade (useTipPresence keeps it mounted for --d-tip-exit). */
+.gear-tip[data-leaving='true'] { animation: gear-tip-out var(--d-tip-exit) var(--ease-out) forwards; }
+@keyframes gear-tip-in { from { opacity: 0; transform: scale(0.96) var(--tip-from); } }
+@keyframes gear-tip-out { to { opacity: 0; transform: scale(0.98); } }
 @keyframes gear-tip-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .gear-tip { animation-name: gear-tip-fade; }
@@ -80,7 +85,7 @@
   padding: 8px 12px;
   min-width: 36px;
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--d-press) var(--ease-out);
 }
 .scene-controls__btn:first-child { border-left: 0; }
 .scene-controls__btn:active:not(:disabled) { transform: scale(0.97); }
