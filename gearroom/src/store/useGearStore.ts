@@ -825,6 +825,11 @@ export const useGearStore = create<GearStore>()(
               if (res.error === 'INVALID_LAYOUT' && res.issues) set({ layoutIssues: res.issues as LayoutIssue[] });
               return failed();
             }
+            // The save's own reload can be overtaken by a Realtime reload of the same save (on a slow link the 300 ms
+            // debounce ends first), which drops its result: leaving build mode now would show the old layout for a
+            // moment and then jump. Load once more (this reload is now the latest), so the saved world appears at once.
+            if (mine() && get().data.layoutVersion <= build.baseVersion) await get().reloadWorkspace();
+            if (gen !== generation) return false;
             // Saved on the server; a build left and re-entered meanwhile is a new draft and stays open.
             if (mine()) set({ build: null, lastError: null, layoutChangedRemotely: false });
             return true;

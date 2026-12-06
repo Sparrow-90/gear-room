@@ -26,11 +26,11 @@
 .build-panel__issues li { border: var(--line); border-left: 6px solid var(--danger); padding: 6px 8px; margin-bottom: 6px; font-weight: 700; }
 
 /*
- * Build-mode fixture library: picture tiles along the bottom of the scene, above the camera controls (.scene-controls,
- * bottom 12 px, ~34 px tall). Only the row takes pointer events, so the floor beside it stays draggable; a narrow scene
+ * Build-mode fixture library: picture tiles along the bottom of the scene, aligned right above the camera controls
+ * (.scene-controls, bottom 12 px, ~34 px tall), so tools and the Save button form one corner. Only the row takes pointer events, so the floor beside it stays draggable; a narrow scene
  * scrolls the row sideways.
  */
-.build-library { position: absolute; left: 12px; right: 12px; bottom: 56px; z-index: 30; display: flex; pointer-events: none; }
+.build-library { position: absolute; left: 12px; right: 12px; bottom: 56px; z-index: 30; display: flex; justify-content: flex-end; pointer-events: none; }
 /* padding-top: room for the hover lift, which the scrolling row would otherwise clip (as in the mockup). */
 .build-library__row { display: flex; gap: 5px; max-width: 100%; overflow-x: auto; padding-top: 8px; pointer-events: auto; scrollbar-width: thin; }
 .build-library__tile {

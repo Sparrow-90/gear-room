@@ -207,10 +207,44 @@ describe('useGearStore — tryb online', () => {
     useGearStore.getState().renameDraftFixture('F-A', 'Regał główny');
     const { draft, baseVersion } = useGearStore.getState().build!;
     rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
-    load.mockResolvedValueOnce({ ok: true, state: serverState() });
+    load.mockResolvedValueOnce({ ok: true, state: serverState((s) => ({ ...s, layoutVersion: baseVersion + 1 })) });
     expect(await useGearStore.getState().saveBuild('op-s')).toBe(true);
+    expect(load).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith('save_layout', { p_fixtures: draft, p_expected_version: baseVersion, p_operation_id: 'op-s' });
     expect(useGearStore.getState().build).toBeNull();
+  });
+
+  it('saveBuild: gdy przeładowanie po zapisie zostało wyprzedzone (Realtime), build nie kończy się na starym układzie', async () => {
+    await goOnline();
+    useGearStore.getState().enterBuild();
+    useGearStore.getState().renameDraftFixture('F-A', 'Regał główny');
+    const { baseVersion } = useGearStore.getState().build!;
+    const saved = serverState((s) => ({
+      ...s,
+      layoutVersion: baseVersion + 1,
+      fixtures: s.fixtures.map((f) => (f.id === 'F-A' ? { ...f, label: 'Regał główny' } : f)),
+    }));
+    // The save's own reload (seq 1) is overtaken by a Realtime reload (seq 2) that is still loading when seq 1 ends.
+    const own = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    const live = deferred<Awaited<ReturnType<typeof loadWorkspace>>>();
+    rpc.mockResolvedValueOnce({ ok: true, data: { ok: true } });
+    load.mockReturnValueOnce(own.promise).mockReturnValueOnce(live.promise).mockResolvedValue({ ok: true, state: saved });
+    // Whenever build mode ends, the saved world must already show the saved layout (no frame with the old one).
+    const stale: string[] = [];
+    const unsub = useGearStore.subscribe((s, prev) => {
+      if (prev.build && !s.build && s.data.layoutVersion <= baseVersion) stale.push('build ended on the old layout');
+    });
+    const p = useGearStore.getState().saveBuild('op-s');
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    void useGearStore.getState().reloadWorkspace();
+    own.resolve({ ok: true, state: saved });
+    expect(await p).toBe(true);
+    live.resolve({ ok: true, state: saved });
+    await vi.waitFor(() => expect(useGearStore.getState().data.layoutVersion).toBe(baseVersion + 1));
+    unsub();
+    expect(stale).toEqual([]);
+    expect(useGearStore.getState().build).toBeNull();
+    expect(useGearStore.getState().data.fixtures.find((f) => f.id === 'F-A')?.label).toBe('Regał główny');
   });
 
   it('saveBuild w trakcie zapisu: drugie wywołanie zwraca false bez RPC; porażka zdejmuje saving', async () => {
