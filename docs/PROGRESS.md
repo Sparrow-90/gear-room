@@ -265,7 +265,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [~] B. Zmiany na żywo w dwóch oknach (2026-12-07: pobranie i zwrot działają; do powtórzenia dwiema osobami w jednym studiu razem z A): dodanie sprzętu pojawia się bez odświeżania; pobranie i zwrot widoczne od razu w obu oknach i w zakładce Zespół.
 - [x] C. Izolacja (2026-12-07: dwa konta, dwie organizacje — użytkownik nie widzi danych drugiego studia; baza: 2 konta potwierdzone, 2 organizacje, 0 kont w wielu organizacjach): trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
 - [x] D. Reset hasła (2026-12-07, potwierdzone przez użytkownika; baza nie zostawia śladu w `recovery_sent_at`/audit log, więc niesprawdzalne z SQL): mail dochodzi, link działa jednorazowo, wraca do aplikacji.
-- [ ] E. Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
+- [x] E. (2026-12-07, PR #22: produkcja ma CSP frame-ancestors, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, HSTS; strona logowania ładuje się bez błędów w konsoli; podgląd gałęzi → 302 Vercel Authentication, bez adresu bazy) Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
 
 **Pozostało do zrobienia:**
 - Ustawienia Auth w chmurze sprawdzone `supabase config diff` (tylko odczyt): minimalna długość hasła 8, potwierdzanie e-maila włączone, Site URL i Redirect poprawne, SMTP Gmail port 465, odstęp między mailami 60 s.
@@ -274,12 +274,15 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 
 **Uwaga:** nigdy nie uruchamiać `supabase config push` na podłączony projekt — `config.jsonc` ma adresy localhost i nadpisałby ustawienia logowania w chmurze.
 
-- [ ] Użytkownik: w Vercelu Deployment Protection = Standard; w Supabase Database → Settings „Enforce SSL” włączone; MFA na kontach Supabase, Vercel i GitHub.
-- [ ] Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
+- [x] Vercel Deployment Protection działa (podgląd gałęzi wymaga logowania, sprawdzone 2026-12-07).
+- [x] Enforce SSL w Supabase włączone (2026-12-07, `ssl-enforcement get --experimental` → database: true; API i CLI działają).
+- [ ] Użytkownik: MFA na kontach Supabase, Vercel i GitHub.
+- [x] (2026-12-07, migracja 20261207000020 w chmurze; advisor `auth_rls_initplan` zniknął; 867 pgTAP) Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
 - [ ] Pełne Content-Security-Policy (script/style/connect-src) — dopiero po teście, że nie psuje sceny 3D i Realtime.
 - [ ] Ochrona przed spamowymi rejestracjami (ktoś wpisuje cudze adresy i Gmail wysyła masowo potwierdzenia → ryzyko blokady konta Gmail): rozważyć CAPTCHA (Cloudflare Turnstile) w Supabase Auth.
+- [ ] Advisor `auth_leaked_password_protection`: ochrona przed hasłami z wycieków (HaveIBeenPwned) — w Supabase dostępna w planie Pro; na Free pozostaje min. 8 znaków.
 - [ ] Polskie szablony maili w Supabase (opcjonalnie).
-- [ ] README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
+- [x] (2026-12-07, `README.md` w katalogu głównym) README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
 - [ ] Na koniec: unieważnić token Supabase CLI (Account → Access Tokens) i `supabase logout`.
 
 ## Następny krok
