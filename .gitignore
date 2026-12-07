@@ -5,3 +5,6 @@ dist/
 
 # Claude Code live progress for the status line
 .claude/progress.txt
+
+# Private moodboard (local only, never published)
+Image_Inspiration/

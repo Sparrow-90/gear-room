@@ -1,65 +1,93 @@
 # Gear Room
 
-Magazyn sprzętu filmowego w 3D: kto co pobrał, gdzie co leży, zmiany na żywo dla całego zespołu.
+**Wspólny magazyn sprzętu filmowego pokazany jako pokój 3D.** Widzisz, gdzie leży kamera, kto wziął mikrofon i od kiedy, a zmiany pojawiają się u całego zespołu na żywo.
 
-- **Produkcja:** https://gear-room-bice.vercel.app
-- **Kod aplikacji:** `gearroom/` (React + Vite + three.js, Supabase)
-- **Postęp i decyzje:** `docs/PROGRESS.md`, plany i specyfikacje w `docs/superpowers/`
+### ▶ [Otwórz aplikację: gear-room-bice.vercel.app](https://gear-room-bice.vercel.app)
 
-## Praca lokalna
+![Gear Room w działaniu: pokój 3D, tryb budowy, dodanie i pobranie sprzętu, lista i zespół](docs/screenshots/gearroom-demo.gif)
 
-Wymaga Node.js i OrbStack (Docker) dla lokalnego Supabase.
+> Projekt końcowy kursu i element portfolio. Aplikacja działa w przeglądarce na komputerze; na telefonie można przeglądać i pobierać sprzęt, ale układ pokoju zmienia się tylko na komputerze.
 
-```bash
-cd gearroom
-npm install
-npm run db:start      # lokalny Supabase; porty tylko na 127.0.0.1 (nie używaj gołego `supabase start`)
-npm run dev           # http://localhost:5173
+---
+
+## Dla kogo i po co
+
+Małe studio, szkoła filmowa albo ekipa produkcyjna trzyma sprzęt w jednym pomieszczeniu. Zwykle nikt nie wie, kto ma statyw, a arkusz w Excelu jest zawsze nieaktualny. Gear Room zastępuje arkusz **mapą magazynu**: każdy sprzęt ma swoje miejsce na regale, wieszaku albo tablicy, a pobranie i zwrot to dwa kliknięcia.
+
+## Co potrafi
+
+| | |
+|---|---|
+| ![Pokój 3D z meblami i sprzętem](docs/screenshots/pokoj-3d.png) **Pokój 3D** — regały, tablice, wieszaki i stoły ze sprzętem na swoich miejscach. Obracasz widok, przybliżasz, klikasz w sprzęt. | ![Karta sprzętu z notatką przy pobraniu](docs/screenshots/karta-sprzetu.png) **Karta sprzętu** — status, kto trzyma i od kiedy, notatka („oddam w piątek”), historia, zgłoszenie usterki. |
+| ![Lista sprzętu pogrupowana po kategoriach](docs/screenshots/lista.png) **Lista i wyszukiwarka** — cały sprzęt w tabeli, pogrupowany po kategoriach; szukasz po nazwie, kodzie albo numerze seryjnym. | ![Tryb budowy z kafelkami mebli](docs/screenshots/tryb-budowy.png) **Tryb budowy** (admin) — układasz pomieszczenie z kafelków: regał, szafa, stół, walizka, wieszak, tablica, box na statywy. |
+| ![Zakładka Zespół z avatarami i pobranym sprzętem](docs/screenshots/zespol.png) **Zespół** — kto należy do studia, kto ma jaki sprzęt; zaproszenia e-mailem albo linkiem. | ![Dziennik aktywności](docs/screenshots/aktywnosc.png) **Aktywność** — dziennik pobrań, zwrotów, zgłoszeń i zmian układu. |
+
+## Jak przetestować (ok. 10 minut)
+
+1. **Załóż konto.** Otwórz [aplikację](https://gear-room-bice.vercel.app) → **Nie masz konta? Zarejestruj się** → imię, e-mail, hasło (min. 8 znaków) → **Załóż konto**.
+2. **Potwierdź e-mail.** Przyjdzie wiadomość od „Gear Room” z linkiem. **Jeśli jej nie ma, zajrzyj do Spamu**; ponowną wiadomość można wysłać po minucie. Gdy przy rejestracji pojawi się komunikat o limicie maili (dużo osób rejestruje się naraz), spróbuj ponownie za kilka minut.
+3. **Utwórz organizację** (np. „Studio Testowe”) → **Utwórz**. Jesteś jej adminem i dostajesz pusty pokój.
+4. **Urządź pokój.** **Tryb budowy** → kliknij kafelki mebli w prawym dolnym rogu → przeciągnij je po podłodze (strzałki przesuwają, **R** obraca; wieszak i tablica przyklejają się do ściany) → **Zapisz układ**.
+5. **Dodaj sprzęt.** Kliknij wolne miejsce na meblu → **Dodaj sprzęt tutaj** (albo **Lista → + Dodaj sprzęt**). Statyw oświetleniowy zawiśnie na wieszaku, słuchawki i kable na tablicy.
+6. **Pobierz i zwróć.** Kliknij sprzęt → **Pobierz** → dopisz notatkę → potwierdź. Potem **Zwróć** i wybierz stan sprzętu.
+7. **Zaproś drugą osobę** *(najciekawsze)*. **Zespół →** w karcie *Link do dołączenia* kliknij **Utwórz link** i skopiuj go → otwórz link w innej przeglądarce albo w oknie prywatnym i załóż tam drugie konto.
+   **Ważne:** link z maila potwierdzającego dla drugiego konta **skopiuj i wklej w to samo okno**, w którym je zakładasz. Kliknięty wprost otworzy się w domyślnej przeglądarce i przełączy tam zalogowane konto.
+   Ustaw dwa okna obok siebie: pobranie w jednym **pojawia się w drugim bez odświeżania**.
+
+### Na co zwrócić uwagę
+
+- [ ] Czy od razu wiesz, gdzie kliknąć, żeby pobrać sprzęt?
+- [ ] Czy łatwo znaleźć konkretny sprzęt (scena vs lista vs wyszukiwarka)?
+- [ ] Czy tryb budowy jest zrozumiały bez instrukcji?
+- [ ] Czy zmiany na żywo działają między dwoma kontami?
+- [ ] Czy coś się zacięło, mignęło albo pokazało dziwny komunikat?
+
+**Uwagi i błędy** zgłaszaj w [Issues](../../issues) — najlepiej ze zrzutem ekranu i opisem, co klikałeś/aś.
+
+> Każda organizacja widzi wyłącznie swoje dane. Testerzy nie widzą się nawzajem, dopóki ktoś nie zaprosi drugiej osoby do swojej organizacji.
+
+## Jak to działa
+
+```mermaid
+flowchart LR
+  P["Przeglądarka<br/>React + three.js"] -- "strona i kod" --> V["Vercel<br/>hosting"]
+  P -- "logowanie, dane (HTTPS)" --> S[("Supabase<br/>Postgres + Auth")]
+  S -- "zmiany na żywo (WebSocket)" --> P
+  S -- "maile: potwierdzenie, reset hasła" --> G["Gmail SMTP"]
 ```
 
-- Konta testowe i hasło: komentarz na górze `gearroom/supabase/seed.sql` (tylko lokalnie).
-- Testy: `npm test` (jednostkowe), `npm run db:test` (bezpieczeństwo bazy, pgTAP — na świeżym seedzie, po `npm run db:reset`), `npm run e2e:*` (scenariusze w przeglądarce).
-- Bez zmiennych `VITE_SUPABASE_*` aplikacja działa w **trybie demo** (dane tylko w przeglądarce).
+- **Scena 3D** jest rysowana w przeglądarce (three.js). Wszystkie meble i sprzęt to modele **proceduralne** — zbudowane w kodzie z prostych brył, bez plików 3D do pobierania.
+- **Dane** leżą w bazie Postgres (Supabase). Każda akcja — pobranie, zwrot, zapis układu — to jedna funkcja w bazie, która sprawdza uprawnienia i zasady (np. statyw foto stoi tylko w boxie, wieszak tylko przy ścianie).
+- **Zmiany na żywo:** po każdej zmianie baza wysyła sygnał do osób z tej samej organizacji, a ich aplikacja dociąga nowe dane.
 
-## Chmura — jak to jest zbudowane
+**Bezpieczeństwo w czterech punktach**
 
-| Element | Usługa | Uwagi |
-|---|---|---|
-| Aplikacja | Vercel Hobby, projekt `gear-room`, root `gearroom` | Buduje się sama z gałęzi `main`. Podglądy innych gałęzi są chronione logowaniem do Vercela i działają w trybie demo. |
-| Baza, logowanie, zmiany na żywo | Supabase Free, projekt `gear-room` (UE) | Schemat wyłącznie z migracji w `gearroom/supabase/migrations/`. |
-| Maile (potwierdzenie konta, reset hasła) | osobne konto Gmail jako SMTP w Supabase | Hasło do aplikacji Google wpisane tylko w panelu Supabase. |
+1. **Każda organizacja widzi tylko swoje dane** — pilnuje tego sama baza (Row Level Security), nie tylko interfejs.
+2. **Bez logowania nie da się niczego odczytać** ani wywołać; zapis wyłącznie przez funkcje sprawdzające rolę (admin / członek).
+3. **Konta potwierdzane e-mailem**, hasła przechowywane wyłącznie jako skrót, połączenia szyfrowane (HTTPS, wymuszone SSL bazy).
+4. **Zabezpieczenia sprawdzają automatyczne testy** — ponad 860 testów samej bazy (m.in. czy jedna organizacja nie zajrzy do drugiej) i ponad 1100 testów aplikacji.
 
-**Zmienne w Vercelu (tylko środowisko Production):** `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Obie są publiczne. Nigdy nie dodawaj tam klucza `secret`/`service_role` ani hasła do bazy i nie włączaj integracji Supabase w Vercelu (wstrzykuje klucze secret).
+## Technologie
 
-## Utrzymanie
+| Warstwa | Narzędzia |
+|---|---|
+| Interfejs | React 19, TypeScript, Vite, Zustand |
+| 3D | three.js, React Three Fiber, drei |
+| Backend | Supabase: Postgres, Auth, Realtime, funkcje RPC, RLS |
+| Hosting | Vercel (aplikacja), Supabase Free (baza, UE), Gmail SMTP (maile) |
+| Testy | Vitest + Testing Library, pgTAP (baza), Playwright (scenariusze w przeglądarce) |
 
-### Zmiana w bazie (nowa migracja)
-1. Napisz migrację w `gearroom/supabase/migrations/`, sprawdź lokalnie: `npm run db:reset && npm run db:test`.
-2. Podgląd tego, co trafi do chmury: `npx supabase db push --remote --dry-run`.
-3. Wgranie: `npx supabase db push --remote` (bez `--include-seed` — dane testowe nigdy nie trafiają do chmury).
-4. Kontrola: `npx supabase db advisors --remote`.
+## Jak powstawał
 
-> ⚠️ **Nigdy nie uruchamiaj `supabase config push`** na podłączony projekt: `config.jsonc` ma adresy `localhost` i nadpisałby ustawienia logowania w chmurze. Ustawienia Auth zmieniaj w panelu Supabase.
+1. **PRD i makiety** — najpierw opis produktu, potem makiety i akceptacja wyglądu przed kodem.
+2. **Prototyp (PoC)** bez backendu — czy scena 3D w ogóle pomaga znaleźć sprzęt.
+3. **Baza i konta** — organizacje, role, zaproszenia, profile z pikselowymi avatarami.
+4. **Zmiany na żywo** między osobami.
+5. **Iteracje po testach** — nowy sprzęt i meble (wieszak, tablica perforowana, box na statywy), mebel sam staje frontem do pokoju, obrót widoku, animacje.
+6. **Chmura** — wdrożenie, audyt bezpieczeństwa, testy na żywo.
 
-### Supabase Free usypia projekt
-Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje działać. Wybudzanie: supabase.com → projekt `gear-room` → przycisk przywrócenia projektu (**Restore**; dane zostają). Regularne korzystanie z aplikacji zapobiega usypianiu.
+Szczegóły kolejnych etapów: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
-### Limity darmowych planów (sprawdzaj aktualne w panelach)
-- **Supabase Free:** m.in. 500 MB bazy, ograniczony transfer, brak kopii zapasowych do samodzielnego przywracania, usypianie po bezczynności.
-- **Vercel Hobby:** tylko użytek niekomercyjny. Przy użyciu komercyjnym: plan Pro albo Cloudflare Pages (to statyczny build Vite, przeniesienie trwa minuty).
-- **Gmail:** kilkaset maili dziennie; Supabase ogranicza dodatkowo liczbę maili na godzinę (Authentication → Rate Limits).
+## Dla deweloperów
 
-### Gdy maile nie dochodzą
-1. Sprawdź folder Spam u odbiorcy.
-2. Supabase → Authentication → Logs: błędy SMTP.
-3. Jeśli Google zablokował wysyłkę albo unieważnił hasło do aplikacji: wygeneruj nowe (myaccount.google.com/apppasswords na koncie powiadomień) i wpisz je w Supabase → Authentication → Emails → SMTP Settings.
-
-### Przejście na profesjonalną wysyłkę i własną domenę
-Domena + Resend (lub inny dostawca SMTP): w Supabase zmieniasz tylko ustawienia SMTP, a w Vercelu dodajesz domenę. Potem w Supabase → Authentication → URL Configuration zmień Site URL i Redirect URL na nową domenę (gwiazdki tylko po własnej domenie, np. `https://twoja-domena.pl/**`, nigdy `*.vercel.app`).
-
-## Bezpieczeństwo — zasady
-- Do repozytorium trafiają tylko wartości publiczne. `.env*` (poza `.env.example`) jest w `.gitignore`.
-- Hasła (baza, Gmail) i klucze secret żyją tylko w panelach usług i w menedżerze haseł.
-- Każda tabela ma RLS; zapis wyłącznie przez funkcje RPC sprawdzające organizację i rolę; niezalogowani nie mają żadnych uprawnień.
-- Połączenia z bazą wymagają SSL (Enforce SSL). Na kontach Supabase, Vercel, GitHub i Gmail powiadomień ma być włączone MFA.
-- Token Supabase CLI (`npx supabase login`) daje dostęp do konta — po pracy unieważnij go w Account → Access Tokens i wykonaj `npx supabase logout`.
+Uruchomienie lokalne, testy, wgrywanie zmian do bazy i utrzymanie chmury: [`docs/UTRZYMANIE.md`](docs/UTRZYMANIE.md).
