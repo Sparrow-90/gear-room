@@ -283,7 +283,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [ ] Advisor `auth_leaked_password_protection`: ochrona przed hasłami z wycieków (HaveIBeenPwned) — w Supabase dostępna w planie Pro; na Free pozostaje min. 8 znaków.
 - [ ] Polskie szablony maili w Supabase (opcjonalnie).
 - [x] (2026-12-07, `README.md` w katalogu głównym) README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
-- [ ] Na koniec: unieważnić token Supabase CLI (Account → Access Tokens) i `supabase logout`.
+- [x] (2026-12-07) `supabase logout` — token usunięty z komputera; unieważnienie po stronie Supabase (Account → Access Tokens) robi użytkownik. Kolejna praca na chmurze: `npx supabase login` w Terminal.app.
 
 ## Następny krok
 - Dokończyć chmurę (lista wyżej). Potem opcjonalnie kolor mebli (notatka 7).
