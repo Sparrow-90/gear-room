@@ -274,7 +274,8 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 
 **Uwaga:** nigdy nie uruchamiać `supabase config push` na podłączony projekt — `config.jsonc` ma adresy localhost i nadpisałby ustawienia logowania w chmurze.
 
-- [ ] Użytkownik: w Vercelu Deployment Protection = Standard; w Supabase Database → Settings „Enforce SSL” włączone; MFA na kontach Supabase, Vercel i GitHub.
+- [x] Vercel Deployment Protection działa (podgląd gałęzi wymaga logowania, sprawdzone 2026-12-07).
+- [ ] Użytkownik: w Supabase Database → Settings „Enforce SSL” włączone; MFA na kontach Supabase, Vercel i GitHub.
 - [ ] Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
 - [ ] Pełne Content-Security-Policy (script/style/connect-src) — dopiero po teście, że nie psuje sceny 3D i Realtime.
 - [ ] Ochrona przed spamowymi rejestracjami (ktoś wpisuje cudze adresy i Gmail wysyła masowo potwierdzenia → ryzyko blokady konta Gmail): rozważyć CAPTCHA (Cloudflare Turnstile) w Supabase Auth.
