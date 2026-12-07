@@ -87,7 +87,3 @@ flowchart LR
 6. **Chmura** — wdrożenie, audyt bezpieczeństwa, testy na żywo.
 
 Szczegóły kolejnych etapów: [`docs/PROGRESS.md`](docs/PROGRESS.md).
-
-## Dla deweloperów
-
-Uruchomienie lokalne, testy, wgrywanie zmian do bazy i utrzymanie chmury: [`docs/UTRZYMANIE.md`](docs/UTRZYMANIE.md).
