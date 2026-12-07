@@ -25,12 +25,14 @@ Małe studio, szkoła filmowa albo ekipa produkcyjna trzyma sprzęt w jednym pom
 ## Jak przetestować (ok. 10 minut)
 
 1. **Załóż konto.** Otwórz [aplikację](https://gear-room-bice.vercel.app) → **Nie masz konta? Zarejestruj się** → imię, e-mail, hasło (min. 8 znaków) → **Załóż konto**.
-2. **Potwierdź e-mail.** Przyjdzie wiadomość od „Gear Room” z linkiem. **Jeśli jej nie ma, zajrzyj do Spamu**; ponowną wiadomość można wysłać po minucie.
+2. **Potwierdź e-mail.** Przyjdzie wiadomość od „Gear Room” z linkiem. **Jeśli jej nie ma, zajrzyj do Spamu**; ponowną wiadomość można wysłać po minucie. Gdy przy rejestracji pojawi się komunikat o limicie maili (dużo osób rejestruje się naraz), spróbuj ponownie za kilka minut.
 3. **Utwórz organizację** (np. „Studio Testowe”) → **Utwórz**. Jesteś jej adminem i dostajesz pusty pokój.
 4. **Urządź pokój.** **Tryb budowy** → kliknij kafelki mebli w prawym dolnym rogu → przeciągnij je po podłodze (strzałki przesuwają, **R** obraca; wieszak i tablica przyklejają się do ściany) → **Zapisz układ**.
 5. **Dodaj sprzęt.** Kliknij wolne miejsce na meblu → **Dodaj sprzęt tutaj** (albo **Lista → + Dodaj sprzęt**). Statyw oświetleniowy zawiśnie na wieszaku, słuchawki i kable na tablicy.
 6. **Pobierz i zwróć.** Kliknij sprzęt → **Pobierz** → dopisz notatkę → potwierdź. Potem **Zwróć** i wybierz stan sprzętu.
-7. **Zaproś drugą osobę** *(najciekawsze)*. **Zespół → Link do dołączenia** → otwórz link w innej przeglądarce albo oknie prywatnym i załóż drugie konto. Ustaw dwa okna obok siebie: pobranie w jednym **pojawia się w drugim bez odświeżania**.
+7. **Zaproś drugą osobę** *(najciekawsze)*. **Zespół →** w karcie *Link do dołączenia* kliknij **Utwórz link** i skopiuj go → otwórz link w innej przeglądarce albo w oknie prywatnym i załóż tam drugie konto.
+   **Ważne:** link z maila potwierdzającego dla drugiego konta **skopiuj i wklej w to samo okno**, w którym je zakładasz. Kliknięty wprost otworzy się w domyślnej przeglądarce i przełączy tam zalogowane konto.
+   Ustaw dwa okna obok siebie: pobranie w jednym **pojawia się w drugim bez odświeżania**.
 
 ### Na co zwrócić uwagę
 

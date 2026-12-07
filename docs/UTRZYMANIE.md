@@ -4,7 +4,7 @@ Instrukcja dla deweloperów. Opis projektu i instrukcja testu: [README](../READM
 
 - **Kod aplikacji:** `gearroom/` (React + Vite + three.js, Supabase)
 - **Postęp i decyzje:** [`docs/PROGRESS.md`](PROGRESS.md), plany i specyfikacje w [`docs/superpowers/`](superpowers/)
-- **Zrzuty do README:** `npm run shots:readme` (lokalny seed, serwer `npm run dev`)
+- **Zrzuty do README:** `npm run shots:readme` robi zrzuty z lokalnej bazy (konto Mateusza z seeda, serwer `npm run dev`). Obecne zrzuty powstały na ręcznie przygotowanych danych testowych Studia A (meble z trybu budowy, ok. 20 sprzętów, wypożyczenia, avatary) — na samym seedzie wyjdą uboższe.
 
 ## Praca lokalna
 
