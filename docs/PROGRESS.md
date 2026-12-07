@@ -277,9 +277,10 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [x] Vercel Deployment Protection działa (podgląd gałęzi wymaga logowania, sprawdzone 2026-12-07).
 - [x] Enforce SSL w Supabase włączone (2026-12-07, `ssl-enforcement get --experimental` → database: true; API i CLI działają).
 - [ ] Użytkownik: MFA na kontach Supabase, Vercel i GitHub.
-- [ ] Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
+- [x] (2026-12-07, migracja 20261207000020 w chmurze; advisor `auth_rls_initplan` zniknął; 867 pgTAP) Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
 - [ ] Pełne Content-Security-Policy (script/style/connect-src) — dopiero po teście, że nie psuje sceny 3D i Realtime.
 - [ ] Ochrona przed spamowymi rejestracjami (ktoś wpisuje cudze adresy i Gmail wysyła masowo potwierdzenia → ryzyko blokady konta Gmail): rozważyć CAPTCHA (Cloudflare Turnstile) w Supabase Auth.
+- [ ] Advisor `auth_leaked_password_protection`: ochrona przed hasłami z wycieków (HaveIBeenPwned) — w Supabase dostępna w planie Pro; na Free pozostaje min. 8 znaków.
 - [ ] Polskie szablony maili w Supabase (opcjonalnie).
 - [ ] README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
 - [ ] Na koniec: unieważnić token Supabase CLI (Account → Access Tokens) i `supabase logout`.
