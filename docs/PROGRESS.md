@@ -261,7 +261,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - Dodane `gearroom/vercel.json` z nagłówkami: blokada osadzania w ramkach (clickjacking), `nosniff`, `Referrer-Policy`, `Permissions-Policy`. Wejdą na produkcję po scaleniu do `main`.
 
 **Do przetestowania (zaplanowane na 2026-12-07):**
-- [ ] A. Zaproszenie i dołączenie: link z zakładki Zespół → drugie konto (Gmail powiadomień) w drugiej przeglądarce → trafia do organizacji admina.
+- [ ] A. (odłożone przez użytkownika 2026-12-07, wróci do tego innym razem; razem z nim B dwiema osobami) Zaproszenie i dołączenie: link z zakładki Zespół → drugie konto (Gmail powiadomień) w drugiej przeglądarce → trafia do organizacji admina.
 - [~] B. Zmiany na żywo w dwóch oknach (2026-12-07: pobranie i zwrot działają; do powtórzenia dwiema osobami w jednym studiu razem z A): dodanie sprzętu pojawia się bez odświeżania; pobranie i zwrot widoczne od razu w obu oknach i w zakładce Zespół.
 - [x] C. Izolacja (2026-12-07: dwa konta, dwie organizacje — użytkownik nie widzi danych drugiego studia; baza: 2 konta potwierdzone, 2 organizacje, 0 kont w wielu organizacjach): trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
 - [x] D. Reset hasła (2026-12-07, potwierdzone przez użytkownika; baza nie zostawia śladu w `recovery_sent_at`/audit log, więc niesprawdzalne z SQL): mail dochodzi, link działa jednorazowo, wraca do aplikacji.
