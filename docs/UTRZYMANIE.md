@@ -1,10 +1,10 @@
-# Gear Room
+# Gear Room — praca lokalna i utrzymanie chmury
 
-Magazyn sprzętu filmowego w 3D: kto co pobrał, gdzie co leży, zmiany na żywo dla całego zespołu.
+Instrukcja dla deweloperów. Opis projektu i instrukcja testu: [README](../README.md).
 
-- **Produkcja:** https://gear-room-bice.vercel.app
 - **Kod aplikacji:** `gearroom/` (React + Vite + three.js, Supabase)
-- **Postęp i decyzje:** `docs/PROGRESS.md`, plany i specyfikacje w `docs/superpowers/`
+- **Postęp i decyzje:** [`docs/PROGRESS.md`](PROGRESS.md), plany i specyfikacje w [`docs/superpowers/`](superpowers/)
+- **Zrzuty do README:** `npm run shots:readme` (lokalny seed, serwer `npm run dev`)
 
 ## Praca lokalna
 
