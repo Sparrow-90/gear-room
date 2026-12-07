@@ -265,7 +265,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [~] B. Zmiany na żywo w dwóch oknach (2026-12-07: pobranie i zwrot działają; do powtórzenia dwiema osobami w jednym studiu razem z A): dodanie sprzętu pojawia się bez odświeżania; pobranie i zwrot widoczne od razu w obu oknach i w zakładce Zespół.
 - [x] C. Izolacja (2026-12-07: dwa konta, dwie organizacje — użytkownik nie widzi danych drugiego studia; baza: 2 konta potwierdzone, 2 organizacje, 0 kont w wielu organizacjach): trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
 - [x] D. Reset hasła (2026-12-07, potwierdzone przez użytkownika; baza nie zostawia śladu w `recovery_sent_at`/audit log, więc niesprawdzalne z SQL): mail dochodzi, link działa jednorazowo, wraca do aplikacji.
-- [ ] E. Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
+- [x] E. (2026-12-07, PR #22: produkcja ma CSP frame-ancestors, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, HSTS; strona logowania ładuje się bez błędów w konsoli; podgląd gałęzi → 302 Vercel Authentication, bez adresu bazy) Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
 
 **Pozostało do zrobienia:**
 - Ustawienia Auth w chmurze sprawdzone `supabase config diff` (tylko odczyt): minimalna długość hasła 8, potwierdzanie e-maila włączone, Site URL i Redirect poprawne, SMTP Gmail port 465, odstęp między mailami 60 s.
