@@ -240,9 +240,50 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - **Ograniczenie ruchu (`prefers-reduced-motion: reduce`):** tylko krótkie przenikania (≤ 200 ms) bez przesunięć, skali i rozmycia; obrót widoku to szybkie przygaszenie sceny i natychmiastowy obrót; mebel nie opada i nie dojeżdża (przeciąganie skacze co kratkę jak wcześniej).
 - Spec/plan: `docs/superpowers/specs/2026-12-06-p6-animacje-design.md`, `docs/superpowers/plans/2026-12-06-p6-animacje.md`. E2E (auth, data, team, profile, realtime, notes, hanger, pegboard, standbox) przechodzą na pełnym ruchu.
 
+## Chmura — wariant darmowy (gałąź `feat/cloud-deploy`, 2026-12-06) — w toku
+Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
+
+**Zrobione 2026-12-06:**
+- Supabase Free, projekt `gear-room` (ref `aglyekaeiyvovdzzkhre`, region eu-west-1 Irlandia, UE). Repo podłączone przez `supabase link` bez hasła do bazy (CLI 3.x: komendy na chmurę wymagają `--remote`, zmiany dodatkowo `--yes` po zgodzie użytkownika, zapytania `db query --remote --read-only`).
+- 18 migracji wgranych (`db push --remote`), bez `seed.sql`.
+- Vercel Hobby: https://gear-room-bice.vercel.app (root `gearroom`, gałąź `main`). Zmienne `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY` tylko w **Production**; podglądy gałęzi działają w trybie demo i nie dotykają prawdziwej bazy. Integracja Supabase w Vercelu celowo niedodana (wstrzyknęłaby klucze secret).
+- Auth: Site URL `https://gear-room-bice.vercel.app`, Redirect `https://gear-room-bice.vercel.app/**` (gwiazdki tylko po własnej domenie), potwierdzanie e-maila włączone, tylko e-mail+hasło.
+- SMTP: osobne konto Gmail z hasłem do aplikacji (wpisane przez użytkownika w panelu). Pierwsza rejestracja admina, organizacja i pomieszczenie działają.
+
+**Audyt bezpieczeństwa 2026-12-06 (wynik: brak luk dla osób niezalogowanych; izolacja między zalogowanymi z różnych organizacji potwierdzona lokalnie pgTAP, w chmurze do potwierdzenia testem C):**
+- Uprawnienia efektywne (`has_function_privilege`/`has_table_privilege`, z uwzględnieniem PUBLIC): `anon` nie ma EXECUTE na żadnej funkcji ani dostępu do żadnej tabeli w `public`; `authenticated` nie ma INSERT/UPDATE/DELETE na żadnej tabeli.
+- Niezalogowany (`anon`) z kluczem publishable: każda z 14 tabel → `permission denied`; RPC → `permission denied`; schemat API niedostępny; GraphQL wyłączony; brak bucketów Storage.
+- Baza: RLS na 14/14 tabelach; zalogowani nie mają bezpośrednich INSERT/UPDATE/DELETE na tabelach (wszystko przez RPC sprawdzające członkostwo i rolę); brak widoków w `public`; wszystkie funkcje SECURITY DEFINER mają ustawiony `search_path`; Realtime publikuje tylko `realtime_signals` (z RLS); brak polityk na `realtime.messages`, więc prywatne kanały broadcast są zamknięte.
+- Advisors: 24× „SECURITY DEFINER dostępne dla zalogowanych” — celowe (API przez RPC, pokryte 682 asercjami pgTAP); 1× wydajność `profiles_select` (`auth.uid()` → `(select auth.uid())`), nie bezpieczeństwo.
+- Opublikowany kod: tylko URL i klucz publishable; brak kluczy secret/service_role; brak map źródeł (`.map` → 404); strony deweloperskie (`?gallery`, `?thumb`) tylko w trybie DEV; token `?join=` usuwany z paska adresu po odczycie.
+- Historia gita (wszystkie gałęzie): brak kluczy secret, JWT, haseł do bazy i haseł SMTP; jedyne adresy to e-mail autora commitów i przykładowy adres w planie.
+- Pliki lokalne z sekretami (`.env.local`, `supabase/.temp/`) są ignorowane; `.gitignore` ignoruje każdy `.env*` poza `.env.example`.
+- Dodane `gearroom/vercel.json` z nagłówkami: blokada osadzania w ramkach (clickjacking), `nosniff`, `Referrer-Policy`, `Permissions-Policy`. Wejdą na produkcję po scaleniu do `main`.
+
+**Do przetestowania (zaplanowane na 2026-12-07):**
+- [ ] A. (odłożone przez użytkownika 2026-12-07, wróci do tego innym razem; razem z nim B dwiema osobami) Zaproszenie i dołączenie: link z zakładki Zespół → drugie konto (Gmail powiadomień) w drugiej przeglądarce → trafia do organizacji admina.
+- [~] B. Zmiany na żywo w dwóch oknach (2026-12-07: pobranie i zwrot działają; do powtórzenia dwiema osobami w jednym studiu razem z A): dodanie sprzętu pojawia się bez odświeżania; pobranie i zwrot widoczne od razu w obu oknach i w zakładce Zespół.
+- [x] C. Izolacja (2026-12-07: dwa konta, dwie organizacje — użytkownik nie widzi danych drugiego studia; baza: 2 konta potwierdzone, 2 organizacje, 0 kont w wielu organizacjach): trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
+- [x] D. Reset hasła (2026-12-07, potwierdzone przez użytkownika; baza nie zostawia śladu w `recovery_sent_at`/audit log, więc niesprawdzalne z SQL): mail dochodzi, link działa jednorazowo, wraca do aplikacji.
+- [ ] E. Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
+
+**Pozostało do zrobienia:**
+- Ustawienia Auth w chmurze sprawdzone `supabase config diff` (tylko odczyt): minimalna długość hasła 8, potwierdzanie e-maila włączone, Site URL i Redirect poprawne, SMTP Gmail port 465, odstęp między mailami 60 s.
+
+**Zanim zaprosisz kogokolwiek spoza zespołu:** testy A–D muszą przejść.
+
+**Uwaga:** nigdy nie uruchamiać `supabase config push` na podłączony projekt — `config.jsonc` ma adresy localhost i nadpisałby ustawienia logowania w chmurze.
+
+- [ ] Użytkownik: w Vercelu Deployment Protection = Standard; w Supabase Database → Settings „Enforce SSL” włączone; MFA na kontach Supabase, Vercel i GitHub.
+- [ ] Migracja wydajnościowa `profiles_select` (`(select auth.uid())`), lokalnie z pgTAP, potem `db push --remote`.
+- [ ] Pełne Content-Security-Policy (script/style/connect-src) — dopiero po teście, że nie psuje sceny 3D i Realtime.
+- [ ] Ochrona przed spamowymi rejestracjami (ktoś wpisuje cudze adresy i Gmail wysyła masowo potwierdzenia → ryzyko blokady konta Gmail): rozważyć CAPTCHA (Cloudflare Turnstile) w Supabase Auth.
+- [ ] Polskie szablony maili w Supabase (opcjonalnie).
+- [ ] README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
+- [ ] Na koniec: unieważnić token Supabase CLI (Account → Access Tokens) i `supabase logout`.
+
 ## Następny krok
-- Kolejny punkt roadmapy: `docs/superpowers/plans/2026-12-03-roadmap-po-notatkach.md` (P6 zamknięte).
-- **Przenosiny do chmury:** projekt Supabase + Resend + własna domena, w tym prawdziwa wysyłka zaproszeń (etap 4, zmiany na żywo, jest gotowy; kody QR odłożone).
+- Dokończyć chmurę (lista wyżej). Potem opcjonalnie kolor mebli (notatka 7).
 - Prototyp w Figma Make jest odłożony na później.
 
 ## Dalsze etapy (wg PRD)
