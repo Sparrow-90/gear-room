@@ -263,7 +263,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 **Do przetestowania (zaplanowane na 2026-12-07):**
 - [ ] A. Zaproszenie i dołączenie: link z zakładki Zespół → drugie konto (Gmail powiadomień) w drugiej przeglądarce → trafia do organizacji admina.
 - [ ] B. Zmiany na żywo w dwóch oknach: dodanie sprzętu pojawia się bez odświeżania; pobranie i zwrot widoczne od razu w obu oknach i w zakładce Zespół.
-- [ ] C. Izolacja: trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
+- [x] C. Izolacja (2026-12-07: dwa konta, dwie organizacje — użytkownik nie widzi danych drugiego studia; baza: 2 konta potwierdzone, 2 organizacje, 0 kont w wielu organizacjach): trzecie konto (`…+obcy@gmail.com`) zakłada własną organizację i nie widzi niczego z organizacji admina.
 - [ ] D. Reset hasła: mail dochodzi, link działa jednorazowo, wraca do aplikacji.
 - [ ] E. Po scaleniu `vercel.json`: nagłówki obecne na produkcji (`curl -I`), aplikacja działa bez zmian. Podgląd gałęzi: adres podglądu wymaga logowania do Vercela (401/przekierowanie), a jego kod nie zawiera adresu bazy w chmurze.
 
