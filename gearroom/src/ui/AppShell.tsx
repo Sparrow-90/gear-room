@@ -74,10 +74,10 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
       const out = play(sceneEl, [{ opacity: 1 }, { opacity: 0 }], { duration: DURATION['fade-exit'], fill: 'forwards' });
       if (out) {
         setSceneLeaving(true);
-        out.finished.then(() => {
-          out.cancel();
-          setSceneLeaving(false);
-        }, () => {});
+        // Not cancelled here: a cancel drops the forwards fill (opacity back to 1) before React hides the scene, and
+        // the browser painted the room for one frame. Faded and then hidden, it stays so; the next view switch
+        // cancels the scene's animations at its start (above).
+        out.finished.then(() => setSceneLeaving(false), () => {});
       }
     }
     return () => fade?.cancel();

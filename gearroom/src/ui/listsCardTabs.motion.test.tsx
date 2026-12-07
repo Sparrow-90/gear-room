@@ -250,6 +250,29 @@ describe('Zakładki — przenikanie treści', () => {
     expect(sceneWrap).toHaveAttribute('inert');
   });
 
+  it('po zgaśnięciu scena nie wraca na klatkę do pełnej widoczności (bez mignięcia pokoju)', async () => {
+    // The scene fade-out finishes: it must stay faded (fill: forwards) until it is hidden, not be cancelled first —
+    // a cancel restores opacity 1 and the browser painted the room for one frame before React hid it.
+    let finish!: () => void;
+    const finished = new Promise<void>((r) => { finish = r; });
+    const cancels: string[] = [];
+    const sceneWrapOf = () => screen.getByTestId('scene').parentElement as HTMLElement;
+    spy.restore();
+    Element.prototype.animate = vi.fn(function animate(this: Element) {
+      const el = this;
+      return {
+        cancel: () => cancels.push(el === sceneWrapOf() ? `scene, hidden=${el.getAttribute('style')?.includes('visibility: hidden')}` : 'other'),
+        finished: el === sceneWrapOf() ? finished : new Promise(() => {}),
+      } as unknown as Animation;
+    }) as unknown as typeof Element.prototype.animate;
+    const user = userEvent.setup();
+    render(<AppShell scene={<div data-testid="scene" />} />);
+    await user.click(screen.getByRole('button', { name: 'LISTA' }));
+    await act(async () => { finish(); await finished; });
+    expect(cancels.filter((c) => c.startsWith('scene'))).toEqual([]);
+    expect(sceneWrapOf()).toHaveStyle({ visibility: 'hidden' });
+  });
+
   it('z klawiatury: bez przenikania', async () => {
     const user = userEvent.setup();
     render(<AppShell scene={<div data-testid="scene" />} />);
