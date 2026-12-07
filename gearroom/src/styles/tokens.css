@@ -8,6 +8,12 @@
   --danger-ink: #a12d22; /* danger as text: 5.7:1 on --panel, 4.9:1 on --bg */
   --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
   --ok: #2e7d32; /* live status dot (graphic): 4.05:1 on --panel, 3.47:1 on --bg */
+  /* Asset status tags (filled, no border). Text: --ink on available 12.2:1, checked-out 11.7:1; white on attention 5.4:1; --status-archived-ink on archived 6.0:1. */
+  --status-available: #a9d9b0;
+  --status-checked-out: #b3cbee;
+  --status-attention: #c0392b;
+  --status-archived: #c4c6c1;
+  --status-archived-ink: #3f423c;
   /* Avatar fills (initials in --ink): contrast vs --ink 8.75 / 9.06 / 8.69 / 8.30 / 7.74 / 7.65 : 1 */
   --avatar-1: #d9a384;
   --avatar-2: #c2b178;
