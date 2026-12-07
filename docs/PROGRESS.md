@@ -282,7 +282,7 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [ ] Ochrona przed spamowymi rejestracjami (ktoś wpisuje cudze adresy i Gmail wysyła masowo potwierdzenia → ryzyko blokady konta Gmail): rozważyć CAPTCHA (Cloudflare Turnstile) w Supabase Auth.
 - [ ] Advisor `auth_leaked_password_protection`: ochrona przed hasłami z wycieków (HaveIBeenPwned) — w Supabase dostępna w planie Pro; na Free pozostaje min. 8 znaków.
 - [ ] Polskie szablony maili w Supabase (opcjonalnie).
-- [ ] README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
+- [x] (2026-12-07, `README.md` w katalogu głównym) README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
 - [ ] Na koniec: unieważnić token Supabase CLI (Account → Access Tokens) i `supabase logout`.
 
 ## Następny krok

@@ -1,0 +1,65 @@
+# Gear Room
+
+Magazyn sprzętu filmowego w 3D: kto co pobrał, gdzie co leży, zmiany na żywo dla całego zespołu.
+
+- **Produkcja:** https://gear-room-bice.vercel.app
+- **Kod aplikacji:** `gearroom/` (React + Vite + three.js, Supabase)
+- **Postęp i decyzje:** `docs/PROGRESS.md`, plany i specyfikacje w `docs/superpowers/`
+
+## Praca lokalna
+
+Wymaga Node.js i OrbStack (Docker) dla lokalnego Supabase.
+
+```bash
+cd gearroom
+npm install
+npm run db:start      # lokalny Supabase; porty tylko na 127.0.0.1 (nie używaj gołego `supabase start`)
+npm run dev           # http://localhost:5173
+```
+
+- Konta testowe i hasło: komentarz na górze `gearroom/supabase/seed.sql` (tylko lokalnie).
+- Testy: `npm test` (jednostkowe), `npm run db:test` (bezpieczeństwo bazy, pgTAP — na świeżym seedzie, po `npm run db:reset`), `npm run e2e:*` (scenariusze w przeglądarce).
+- Bez zmiennych `VITE_SUPABASE_*` aplikacja działa w **trybie demo** (dane tylko w przeglądarce).
+
+## Chmura — jak to jest zbudowane
+
+| Element | Usługa | Uwagi |
+|---|---|---|
+| Aplikacja | Vercel Hobby, projekt `gear-room`, root `gearroom` | Buduje się sama z gałęzi `main`. Podglądy innych gałęzi są chronione logowaniem do Vercela i działają w trybie demo. |
+| Baza, logowanie, zmiany na żywo | Supabase Free, projekt `gear-room` (UE) | Schemat wyłącznie z migracji w `gearroom/supabase/migrations/`. |
+| Maile (potwierdzenie konta, reset hasła) | osobne konto Gmail jako SMTP w Supabase | Hasło do aplikacji Google wpisane tylko w panelu Supabase. |
+
+**Zmienne w Vercelu (tylko środowisko Production):** `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Obie są publiczne. Nigdy nie dodawaj tam klucza `secret`/`service_role` ani hasła do bazy i nie włączaj integracji Supabase w Vercelu (wstrzykuje klucze secret).
+
+## Utrzymanie
+
+### Zmiana w bazie (nowa migracja)
+1. Napisz migrację w `gearroom/supabase/migrations/`, sprawdź lokalnie: `npm run db:reset && npm run db:test`.
+2. Podgląd tego, co trafi do chmury: `npx supabase db push --remote --dry-run`.
+3. Wgranie: `npx supabase db push --remote` (bez `--include-seed` — dane testowe nigdy nie trafiają do chmury).
+4. Kontrola: `npx supabase db advisors --remote`.
+
+> ⚠️ **Nigdy nie uruchamiaj `supabase config push`** na podłączony projekt: `config.jsonc` ma adresy `localhost` i nadpisałby ustawienia logowania w chmurze. Ustawienia Auth zmieniaj w panelu Supabase.
+
+### Supabase Free usypia projekt
+Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje działać. Wybudzanie: supabase.com → projekt `gear-room` → przycisk przywrócenia projektu (**Restore**; dane zostają). Regularne korzystanie z aplikacji zapobiega usypianiu.
+
+### Limity darmowych planów (sprawdzaj aktualne w panelach)
+- **Supabase Free:** m.in. 500 MB bazy, ograniczony transfer, brak kopii zapasowych do samodzielnego przywracania, usypianie po bezczynności.
+- **Vercel Hobby:** tylko użytek niekomercyjny. Przy użyciu komercyjnym: plan Pro albo Cloudflare Pages (to statyczny build Vite, przeniesienie trwa minuty).
+- **Gmail:** kilkaset maili dziennie; Supabase ogranicza dodatkowo liczbę maili na godzinę (Authentication → Rate Limits).
+
+### Gdy maile nie dochodzą
+1. Sprawdź folder Spam u odbiorcy.
+2. Supabase → Authentication → Logs: błędy SMTP.
+3. Jeśli Google zablokował wysyłkę albo unieważnił hasło do aplikacji: wygeneruj nowe (myaccount.google.com/apppasswords na koncie powiadomień) i wpisz je w Supabase → Authentication → Emails → SMTP Settings.
+
+### Przejście na profesjonalną wysyłkę i własną domenę
+Domena + Resend (lub inny dostawca SMTP): w Supabase zmieniasz tylko ustawienia SMTP, a w Vercelu dodajesz domenę. Potem w Supabase → Authentication → URL Configuration zmień Site URL i Redirect URL na nową domenę (gwiazdki tylko po własnej domenie, np. `https://twoja-domena.pl/**`, nigdy `*.vercel.app`).
+
+## Bezpieczeństwo — zasady
+- Do repozytorium trafiają tylko wartości publiczne. `.env*` (poza `.env.example`) jest w `.gitignore`.
+- Hasła (baza, Gmail) i klucze secret żyją tylko w panelach usług i w menedżerze haseł.
+- Każda tabela ma RLS; zapis wyłącznie przez funkcje RPC sprawdzające organizację i rolę; niezalogowani nie mają żadnych uprawnień.
+- Połączenia z bazą wymagają SSL (Enforce SSL). Na kontach Supabase, Vercel, GitHub i Gmail powiadomień ma być włączone MFA.
+- Token Supabase CLI (`npx supabase login`) daje dostęp do konta — po pracy unieważnij go w Account → Access Tokens i wykonaj `npx supabase logout`.
