@@ -78,7 +78,7 @@
 @media (max-width: 760px) {
   .app-shell { height: 100dvh; }
   .topbar__cell { padding: 10px 12px; }
-  /* Row 1: logo, search icon, avatar with status dot, WYLOGUJ. Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
+  /* Row 1: logo, search icon, avatar with status dot (the account menu opens under it). Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
   .topbar__logo { order: 1; flex: 1 1 auto; min-width: 0; font-size: 20px; }
   .topbar__search-toggle { order: 2; display: flex; justify-content: center; width: 48px; border-right: 0; }
   .topbar[data-search-open='true'] .topbar__search-toggle { background: var(--ink); color: var(--panel); }
@@ -90,7 +90,7 @@
   .topbar__tab:last-child { border-right: 0; }
   .topbar__user { order: 7; flex: 1 1 100%; min-width: 0; border-top: var(--line); border-right: 0; padding-top: 6px; padding-bottom: 6px; }
   .topbar__user select { width: 100%; min-width: 0; }
-  .topbar__user-group { order: 3; flex: none; margin-left: 0; }
+  .topbar__user-group { order: 3; flex: none; }
   .topbar__user-group .topbar__live-dot { left: 38px; }
   .topbar__account-name { display: none; }
   .topbar__reset { order: 4; margin-left: 0; }

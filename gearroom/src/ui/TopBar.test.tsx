@@ -64,6 +64,16 @@ describe('TopBar — tryb z kontem', () => {
     expect(screen.queryByRole('button', { name: /reset demo/i })).not.toBeInTheDocument();
   });
 
+  it('zalogowany, ale nie online: awaryjny przycisk Wyloguj na pasku, avatar bez menu', async () => {
+    expect(useGearStore.getState().mode).not.toBe('online');
+    const user = userEvent.setup();
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Profil' })).toBeDisabled();
+    expect(screen.queryByRole('menuitem', { name: 'Wyloguj' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(useAuthStore.getState().phase).toBe('signedOut');
+  });
+
   it('pokazuje avatar z inicjałami obok imienia', () => {
     const { container } = render(<TopBar />);
     const avatar = container.querySelector('.topbar__account .avatar');

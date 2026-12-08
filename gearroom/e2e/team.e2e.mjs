@@ -89,7 +89,8 @@ async function login(page, email) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
-  await account(page).waitFor({ timeout: 15000 })
+  // Accounts without an organisation land on onboarding, which has its own „Wyloguj” link and no avatar menu.
+  await account(page).or(page.getByRole('button', { name: 'Wyloguj', exact: true })).first().waitFor({ timeout: 15000 })
 }
 async function loginApp(page, email) {
   await login(page, email)

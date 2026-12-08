@@ -159,8 +159,15 @@ export function DeleteAccountDialog({ onClose }: { onClose(): void }) {
 
 /** Earliest `joinedAt` wins; ties (and members without a date, last) go to the smallest id. */
 function pickSuccessor<T extends { id: string; joinedAt?: string }>(members: T[]): T | null {
-  const sorted = [...members].sort((a, b) =>
-    (a.joinedAt ?? '￿').localeCompare(b.joinedAt ?? '￿') || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const ts = (m: { joinedAt?: string }) => {
+    const t = m.joinedAt ? Date.parse(m.joinedAt) : NaN;
+    return Number.isNaN(t) ? Infinity : t;
+  };
+  const sorted = [...members].sort((a, b) => {
+    const ta = ts(a), tb = ts(b);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
   return sorted[0] ?? null;
 }
 

@@ -114,6 +114,22 @@ describe('DeleteAccountDialog', () => {
       expect(dangerBtn(/Usuń konto na zawsze/)).toBeDisabled();
     });
 
+    it('compares join dates as instants, not as strings', () => {
+      // Postgres may print other offsets / fraction lengths; string order would pick Zed here (10:30 < 11:00),
+      // but Albert (11:00+01:00 = 10:00Z) joined first. Fractions: …:00+00:00 is earlier than …:00.5+00:00.
+      const albert = { ...ALB, joinedAt: '2026-12-02T11:00:00+01:00' };
+      const zed = { ...ZED, joinedAt: '2026-12-02T10:30:00+00:00' };
+      open(MAT.id, [MAT, zed, albert]);
+      expect(screen.getByText(/Jesteś jedynym adminem\./)).toHaveTextContent(/dostanie Albert/);
+    });
+
+    it('treats …:00+00:00 as earlier than …:00.5+00:00 (tie on id would say otherwise)', () => {
+      const zed = { ...ZED, id: 'u-aaa', name: 'Aaron', joinedAt: '2026-12-02T10:00:00.5+00:00' };
+      const albert = { ...ALB, id: 'u-zzz', joinedAt: '2026-12-02T10:00:00+00:00' };
+      open(MAT.id, [MAT, zed, albert]);
+      expect(screen.getByText(/Jesteś jedynym adminem\./)).toHaveTextContent(/dostanie Albert/);
+    });
+
     it('degrades the notice when join dates are missing', () => {
       open(MAT.id, [MAT, PIO]);
       expect(screen.getByText(/Jesteś jedynym adminem\./)).toHaveTextContent('Jesteś jedynym adminem. Rolę admina dostanie osoba najdłużej w studiu.');
