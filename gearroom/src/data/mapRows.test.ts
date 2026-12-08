@@ -56,6 +56,14 @@ describe('mapWorkspace', () => {
     ])
   })
 
+  it('maps memberships.created_at to joinedAt and omits it when absent', () => {
+    const rows = seedRows()
+    rows.members[0].created_at = '2026-12-02T10:00:00+00:00'
+    const users = mapWorkspace(rows).users
+    expect(users[0].joinedAt).toBe('2026-12-02T10:00:00+00:00')
+    expect(users[1]).not.toHaveProperty('joinedAt')
+  })
+
   it('maps the member email when the profile has one', () => {
     const rows = seedRows()
     rows.members[1].profiles = { display_name: 'Piotrek', email: 'piotrek@x.pl' }

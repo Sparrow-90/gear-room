@@ -36,6 +36,17 @@ dialog.action-dialog {
 .action-dialog__notice { margin: 0; border: var(--line); border-left: 6px solid var(--accent); padding: 6px 8px; font-weight: 700; }
 .action-dialog__notice:empty { display: none; }
 .action-dialog__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }
+/* Account deletion (DeleteAccountDialog) */
+.action-dialog__text { margin: 0; }
+.action-dialog__warn { margin: 0; color: var(--danger-ink); font-weight: 700; }
+.action-dialog__input { font: inherit; color: var(--ink); background: var(--bg); border: var(--line); padding: 6px; }
+.action-dialog__input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.action-dialog__error { border-color: var(--danger-ink); color: var(--danger-ink); }
+.action-dialog__list { list-style: none; margin: 0; padding: 0; border: var(--line); }
+.action-dialog__list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: var(--line); }
+.action-dialog__list li:last-child { border-bottom: 0; }
+.btn--danger { background: var(--danger); color: #fff; border-color: var(--danger-ink); }
+.btn--danger:disabled { background: transparent; color: var(--danger-ink); border-style: dashed; opacity: 0.7; }
 .action-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .action-dialog__actions .btn--primary { flex: 1; }
 
