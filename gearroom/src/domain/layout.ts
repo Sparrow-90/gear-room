@@ -20,7 +20,7 @@ export function issueFixtureIds(issue: LayoutIssue): string[] {
 /**
  * Problems of a draft layout against the saved state. Touching edges (fixture–fixture or fixture–wall) is allowed;
  * only an overlap with positive area or a footprint beyond the room counts. Names are compared trimmed,
- * duplicates case-insensitively. A hanger must hang on the back or left wall (`onWall`).
+ * duplicates case-insensitively. A wall fixture must hang on one of the four walls (`onWall`).
  * Issue order (mirrored by `save_layout`): per fixture in draft order OUT_OF_ROOM → NOT_ON_WALL → EMPTY_NAME; then
  * OVERLAP per pair (i < j); then DUPLICATE_NAME; then REMOVED_WITH_ASSETS per removed fixture.
  */

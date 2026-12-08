@@ -211,7 +211,7 @@ describe('tablica na ścianie', () => {
     expect(snapToWall('pegboard', 3.95, 2.6)).toEqual({ x: expect.closeTo(3.9), z: expect.closeTo(2.1), rotation: 270 });
   });
 
-  it('nextWall przenosi tablicę na drugą ścianę przy narożniku', () => {
+  it('nextWall przenosi tablicę na kolejną ścianę przy narożniku', () => {
     const p = nextWall(peg({ x: 2.1, z: -2.9, rotation: 0 }));
     expect(p.rotation).toBe(90);
     expect(p.x).toBeCloseTo(-3.9);

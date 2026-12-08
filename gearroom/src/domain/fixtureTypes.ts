@@ -3,7 +3,7 @@ import type { Fixture, FixtureType, Mount, Slot } from './types';
 /**
  * Catalogue entry of a fixture type. Units: metres; `levelHeights[i]` is the top of level i+1's board (for a hanger:
  * the top of the bar the gear hangs from; for a pegboard: the peg row's hang point). `mount` is the kind of every slot
- * of the type. `wallMounted` fixtures hang on the back or left wall (back edge on the wall).
+ * of the type. `wallMounted` fixtures hang on any of the four walls (back edge on the wall).
  */
 export interface FixtureTypeSpec {
   type: FixtureType;

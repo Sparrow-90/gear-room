@@ -5,7 +5,7 @@
 // Side effects: adds a hanger and "Statyw E2E". `npx supabase db reset` restores the seed.
 // Scenario 1 uses the module library (the hanger lands on the first free wall spot) instead of a canvas drag: the
 // wall snapping itself is covered by unit tests; here we check the hanger is placed on a wall (no NOT_ON_WALL issue),
-// can be moved to the other wall, and the layout saves and persists.
+// can be moved on to the next walls, and the layout saves and persists.
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -86,7 +86,7 @@ try {
   process.exit(1)
 }
 
-await scenario('1 admin adds a hanger in build mode: it stands on a wall, can move to the other wall, layout saves', async () => {
+await scenario('1 admin adds a hanger in build mode: it stands on a wall, can move to the next wall, layout saves', async () => {
   await enterBuild(mateusz)
   await library(mateusz).getByRole('button', { name: 'Dodaj wieszak', exact: true }).click()
   // A freshly added module is selected right away, so its panel is already open.

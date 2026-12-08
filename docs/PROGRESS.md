@@ -212,7 +212,7 @@ Lokalna baza Supabase: organizacje (workspace), członkostwa, zaproszenia i link
 - Mebel podłogowy (nie ścienny) przeciągnięty do ściany sam obraca się tyłem do niej, frontem do pokoju: tylna → 0°, lewa → 90°, przednia → 180°, prawa → 270° (`faceRoom` w `src/domain/wall.ts`, wołane z `moveDraftFixture`). Tył leży równo na ścianie, krawędzie na siatce 0,5 m, wynik w pokoju (też przy przeciągnięciu poza ścianę).
 - Narożnik: mebel już tyłem do jednej z dotykanych ścian zostaje; inaczej ściana wzdłuż dłuższego boku (remis: tylna, lewa, prawa, przednia). Mebel nie przy ścianie, wieszak/tablica, dodawanie z biblioteki i „Obróć o 90°” bez zmian (ręczny obrót zostaje do następnego przeciągnięcia).
 - Obrót widoku 3D co 90°: przyciski ⟲/⟳ obok „Widok domyślny”. `viewQuarter` (0–3) w store, nie zapisywany. Rysowane są dwie najdalsze od kamery ściany danej ćwiartki, etykiety odwracają się, gdy front mebla jest tyłem do kamery, światło główne obraca się razem z widokiem, a strzałki w trybie budowy idą za widokiem. `CameraRig` przy montażu zeruje ćwiartkę (kamera startuje w widoku domyślnym).
-- **Ograniczenie:** meble ścienne (wieszak, tablica) zostają na tylnej i lewej ścianie, więc w dwóch ćwiartkach wiszą na niewidocznej (odciętej) bliskiej ścianie, a nowo dodany trafia tam też.
+- **Ograniczenie:** meble ścienne (wieszak, tablica) zostają na tylnej i lewej ścianie, więc w dwóch ćwiartkach wiszą na niewidocznej (odciętej) bliskiej ścianie, a nowo dodany trafia tam też. **Rozwiązane 2026-12-08** — patrz „Meble ścienne na czterech ścianach” niżej.
 - Kolor mebla (notatka 7) odłożony na później.
 
 ## P5 — avatary i stanowisko (gałąź `feat/p5-avatars-position`, 2026-12-06) — gotowe
@@ -284,6 +284,14 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - [ ] Polskie szablony maili w Supabase (opcjonalnie).
 - [x] (2026-12-07, `README.md` w katalogu głównym) README: utrzymanie (wybudzanie projektu Free po ~7 dniach bezczynności, limity, przejście na płatne plany, zmiana SMTP na Resend).
 - [x] (2026-12-07) `supabase logout` — token usunięty z komputera; unieważnienie po stronie Supabase (Account → Access Tokens) robi użytkownik. Kolejna praca na chmurze: `npx supabase login` w Terminal.app.
+
+## Meble ścienne na czterech ścianach (gałąź `feat/walls-all`, 2026-12-08)
+- Wieszak i tablica wiszą na dowolnej z czterech ścian: obroty 0/90/180/270 = tylna/lewa/przednia/prawa; zniknęło ograniczenie z P4.
+- Przeciągany mebel ścienny przyciąga się do najbliższej ściany; nowy z biblioteki kafelków trafia na ścianę widoczną w bieżącej ćwiartce widoku (kolejność szukania: `wallSearchOrder`).
+- Przycisk i klawisz R: „Przenieś na kolejną ścianę” (cyklicznie po czterech); komunikat NOT_ON_WALL: „… musi wisieć na ścianie.”
+- Reguła siatki per oś: wzdłuż ściany min LUB max krawędzi mebla leży na siatce 0,5 m (tolerancja 1e-6). Domenowe `onGrid` i SQL `save_layout` zmieniać razem; migracja `20261208000021_walls_all.sql`.
+- Meble na ścianach odciętych (bliskich kamerze) są półprzezroczyste, ok. 35% (`NearWallFade`, `fadeMaterials.ts`); ściany dalekie pozostają nieprzezroczyste. Obrys zaznaczonego mebla na bliskiej ścianie też jest przyciemniony.
+- Testy: pgTAP `15_walls_all.test.sql`, jednostkowe (wall, viewQuarter, store), e2e `hanger`/`pegboard`/`standbox`/`data` przeszły lokalnie; sprawdzenie wzrokowe czterech ćwiartek z meblem na każdej ścianie.
 
 ## Następny krok
 - Dokończyć chmurę (lista wyżej). Potem opcjonalnie kolor mebli (notatka 7).

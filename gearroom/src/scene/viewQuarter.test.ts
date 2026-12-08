@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wallSearchOrder } from '../domain/viewQuarter';
 import { isNearWall, labelFlipped, nextQuarter, quarterTurnAngle, turnAboutCentre, visibleWalls, type Quarter } from './viewQuarter';
 
 const opposite = { back: 'front', front: 'back', left: 'right', right: 'left' } as const;
@@ -99,6 +100,15 @@ describe('isNearWall', () => {
     const wallOf: Record<number, string> = { 0: 'back', 90: 'left', 180: 'front', 270: 'right' };
     for (const q of [0, 1, 2, 3] as Quarter[]) {
       for (const r of [0, 90, 180, 270]) expect(isNearWall(r, q)).toBe(!visibleWalls(q).includes(wallOf[r] as never));
+    }
+  });
+});
+
+describe('wallSearchOrder parity with visibleWalls', () => {
+  it('the first two walls of the domain search order are exactly the visible pair, in each quarter', () => {
+    const byRotation = { 0: 'back', 90: 'left', 180: 'front', 270: 'right' } as const;
+    for (const q of [0, 1, 2, 3] as const) {
+      expect(wallSearchOrder(q).slice(0, 2).map((r) => byRotation[r])).toEqual(visibleWalls(q));
     }
   });
 });

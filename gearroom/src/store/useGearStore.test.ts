@@ -364,7 +364,7 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
     expect(shelf().rotation).toBe(180);
   });
 
-  it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na drugą ścianę', () => {
+  it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na kolejną ścianę', () => {
     asAdminInBuild();
     st().addDraftFixture('pegboard');
     st().moveDraftFixture('F-B', -3.6, 1.1);
