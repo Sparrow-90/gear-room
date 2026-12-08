@@ -190,7 +190,7 @@ begin
   end if;
   v_needs := p_condition = 'NEEDS_ATTENTION' or v_existing;
   v_payload := jsonb_build_object('condition', p_condition, 'slotId', v_slot);
-  if v_loan.borrower_id <> v_uid then v_payload := v_payload || jsonb_build_object('onBehalfOf', v_loan.borrower_id); end if;
+  if v_loan.borrower_id is distinct from v_uid then v_payload := v_payload || jsonb_build_object('onBehalfOf', v_loan.borrower_id); end if;
   if p_condition = 'NEEDS_ATTENTION' and v_existing and v_note is not null then
     v_payload := v_payload || jsonb_build_object('note', v_note);
   end if;

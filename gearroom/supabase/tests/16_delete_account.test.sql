@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(111);
+select plan(112);
 
 -- Account deletion (GDPR): public.delete_account(p_confirm). Cases: A member, B sole admin, C sole person (studio goes),
 -- D open loans, wrong confirmation, person without a studio, anon, other studios untouched.
@@ -331,6 +331,8 @@ select is((public.return_asset('aaaaaaaa-0000-0000-0000-000000000003', 'OK', nul
   'NULL borrower: an admin can return the asset');
 select tests.logout();
 select isnt((select returned_at from public.loans where id = 'cccccccc-0000-0000-0000-0000000000a9'), null, 'NULL borrower: loan returned');
+select is((select (payload -> 'onBehalfOf') = 'null'::jsonb from public.activity_events where operation_id = '00000000-0000-0000-0000-000000000904'), true,
+  'NULL borrower: the admin return event records onBehalfOf null');
 rollback to savepoint s;
 
 select * from finish();

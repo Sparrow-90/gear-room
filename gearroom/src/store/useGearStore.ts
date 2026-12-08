@@ -46,7 +46,7 @@ const isAdminTeamSelection = (sel: Selection): boolean =>
   sel?.kind === 'invitation' || sel?.kind === 'team-invite' || sel?.kind === 'team-link';
 
 /** Errors the store reports: rule errors (also returned by the RPCs) plus the online-only ones. */
-export type StoreError = RuleError | 'NETWORK' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
+export type StoreError = RuleError | 'NETWORK' | 'SERVER_ERROR' | 'NOT_MEMBER' | 'LAST_ADMIN' | 'HAS_LOANS' | 'ALREADY_INVITED' | 'ALREADY_MEMBER' | 'INVITE_INVALID' | 'MEMBER_GONE';
 export type DataMode = 'demo' | 'online';
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
 /** Realtime connection (online): `off` in demo, `connecting` until the channel joins, `offline` after it dropped. */
@@ -270,6 +270,8 @@ export const errorMessage: Record<StoreError, string> = {
   // The target of a team action is no longer a member (removed meanwhile). Not NOT_MEMBER: that one means *you*.
   MEMBER_GONE: 'Ta osoba nie należy już do zespołu.',
   NETWORK: 'Brak połączenia z serwerem. Spróbuj ponownie.',
+  // The server answered with a fault (missing function, deadlock, permission...): retrying is safe, operation ids are idempotent.
+  SERVER_ERROR: 'Coś poszło nie tak. Spróbuj ponownie.',
 };
 
 /**
