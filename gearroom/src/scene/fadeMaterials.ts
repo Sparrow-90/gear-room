@@ -69,7 +69,21 @@ const restoreMaterials = (mesh: Mesh): boolean => {
  */
 export function applyFade(root: Object3D, on: boolean, opacity: number): boolean {
   let changed = false;
-  root.traverse((o) => {
+  const visit = (o: Object3D) => {
+    if (o.userData?.noFade) {
+      // Not faded (e.g. the selection outline): put back what an earlier pass dimmed, for the whole subtree.
+      o.traverse((c) => {
+        const fadedBefore = fadedText.get(c);
+        if (fadedBefore !== undefined) {
+          (c as Object3D & TroikaLike).fillOpacity = fadedBefore;
+          fadedText.delete(c);
+          changed = true;
+        } else if ((c as Mesh).isMesh) {
+          changed = restoreMaterials(c as Mesh) || changed;
+        }
+      });
+      return;
+    }
     if (isText(o)) {
       const before = fadedText.get(o);
       if (on && before === undefined) {
@@ -84,6 +98,8 @@ export function applyFade(root: Object3D, on: boolean, opacity: number): boolean
     } else if ((o as Mesh).isMesh) {
       changed = (on ? fadeMaterials(o as Mesh, opacity) : restoreMaterials(o as Mesh)) || changed;
     }
-  });
+    o.children.forEach(visit);
+  };
+  visit(root);
   return changed;
 }

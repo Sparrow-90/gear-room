@@ -1,4 +1,4 @@
-import { FIXTURE_TYPES, footprint, GRID, snapCenter } from './fixtureTypes';
+import { FIXTURE_TYPES, footprint, GRID, roundPos, snapCenter } from './fixtureTypes';
 import { ROOM } from './room';
 import type { Fixture, FixtureType } from './types';
 
@@ -34,11 +34,10 @@ function placeOnWall(type: FixtureType, wall: Wall, x: number, z: number): WallP
   const { depth } = FIXTURE_TYPES[type];
   const snapped = snapCenter(type, wall, x, z);
   const range = alongRange(type, wall);
-  // `+ 0` turns a -0 into 0.
   if (wall % 180 === 0) {
-    return { x: clamp(snapped.x, range) + 0, z: (wall === 0 ? -ROOM.depth / 2 + depth / 2 : ROOM.depth / 2 - depth / 2) + 0, rotation: wall };
+    return { x: roundPos(clamp(snapped.x, range)), z: roundPos(wall === 0 ? -ROOM.depth / 2 + depth / 2 : ROOM.depth / 2 - depth / 2), rotation: wall };
   }
-  return { x: (wall === 90 ? -ROOM.width / 2 + depth / 2 : ROOM.width / 2 - depth / 2) + 0, z: clamp(snapped.z, range) + 0, rotation: wall };
+  return { x: roundPos(wall === 90 ? -ROOM.width / 2 + depth / 2 : ROOM.width / 2 - depth / 2), z: roundPos(clamp(snapped.z, range)), rotation: wall };
 }
 
 /** Wall-mounted fixture dragged to (x, z): onto the nearest of the four walls (a tie, e.g. in a corner: back, left, front, right). */
@@ -114,9 +113,9 @@ export function faceRoom(f: Pick<Fixture, 'type' | 'x' | 'z' | 'rotation'>): { x
   const snapped = snapCenter(f.type, rotation, f.x, f.z);
   // Along the wall: inside the room with the start edge on the grid (as `alongRange`).
   const alongOf = (half: number, size: number, v: number) =>
-    clamp(v, { min: -half + size / 2, max: Math.floor((half - size) / GRID + 1e-9) * GRID + size / 2 }) + 0;
+    roundPos(clamp(v, { min: -half + size / 2, max: Math.floor((half - size) / GRID + 1e-9) * GRID + size / 2 }));
   if (wall.alongX) {
-    return { x: alongOf(hw, width, snapped.x), z: (rotation === 0 ? -hd + depth / 2 : hd - depth / 2) + 0, rotation };
+    return { x: alongOf(hw, width, snapped.x), z: roundPos(rotation === 0 ? -hd + depth / 2 : hd - depth / 2), rotation };
   }
-  return { x: (rotation === 90 ? -hw + depth / 2 : hw - depth / 2) + 0, z: alongOf(hd, width, snapped.z), rotation };
+  return { x: roundPos(rotation === 90 ? -hw + depth / 2 : hw - depth / 2), z: alongOf(hd, width, snapped.z), rotation };
 }

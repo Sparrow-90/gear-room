@@ -302,3 +302,42 @@ describe('faceRoom', () => {
     noOutOfRoom(fix({ type: 'table', ...p }));
   });
 });
+
+describe('czyste liczby (bez szumu float)', () => {
+  const clean = (v: number) => Number.isInteger(Math.round(v * 1e9)) && v === Math.round(v * 1e9) / 1e9;
+  const types = ['hanger', 'pegboard', 'shelf'] as const;
+  const walls = [0, 90, 180, 270] as const;
+
+  it('snapToWall, nextWall, wallSpot, faceRoom i snapCenter dają czyste współrzędne', () => {
+    for (const type of types) {
+      for (let x = -5; x <= 5; x += 0.37) {
+        for (let z = -4; z <= 4; z += 0.37) {
+          for (const rotation of walls) {
+            const c = snapCenter(type, rotation, x, z);
+            expect([c.x, c.z].every(clean)).toBe(true);
+            const n = nextWall({ type, x, z, rotation });
+            expect([n.x, n.z].every(clean)).toBe(true);
+            const f = faceRoom({ type, x: c.x, z: c.z, rotation });
+            expect([f.x, f.z].every(clean)).toBe(true);
+          }
+          const p = snapToWall(type, x, z);
+          expect([p.x, p.z].every(clean)).toBe(true);
+        }
+      }
+      for (const wall of walls) {
+        const p = wallSpot([], type, [wall])!;
+        expect([p.x, p.z].every(clean)).toBe(true);
+      }
+    }
+  });
+
+  it('tablica obok regału wg wallSpot ma środek 0.1 (nie 0.09999999999999998)', () => {
+    const shelf: Fixture = { id: 'F-A', type: 'shelf', prefix: 'A', label: 'REGAŁ A', x: -1.5, z: -2.75, rotation: 0 };
+    const left = hanger({ id: 'F-L', prefix: 'L', x: -3.25, z: -2.85 });
+    const p = wallSpot([left, shelf], 'pegboard', [0])!;
+    expect(p.x).toBe(0.1);
+    const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'TABLICA P', ...p };
+    const s = createSeed();
+    expect(validateLayout([left, shelf, peg], s)).toEqual([]);
+  });
+});

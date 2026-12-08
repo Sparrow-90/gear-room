@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(17);
+select plan(18);
 
 -- Wall-mounted fixtures on all four walls: NOT_ON_WALL mirrors onWall in mounts.ts.
 -- Room 8 x 6 m: back z = -3 (rotation 0), left x = -4 (90), front z = +3 (180), right x = +4 (270).
@@ -96,6 +96,12 @@ savepoint s;
 select tests.login_as('mateusz@studio-a.test');
 select is(public.save_layout(jsonb_build_array(tests.fa('{"x": -3}'), tests.fp('{"x": 0.09999999999999998}')), 1, tests.op(1)),
   :'ok'::jsonb, 'pegboard on the back wall with float centre x 0.09999999999999998 → ok');
+rollback to savepoint s;
+
+savepoint s;
+select tests.login_as('mateusz@studio-a.test');
+select is(public.save_layout(jsonb_build_array(tests.fa('{"x": -1.5}'), tests.fp('{"x": 0.1}')), 1, tests.op(1)),
+  :'ok'::jsonb, 'shelf ending at -0.5 + pegboard at clean x 0.1 on the back wall → ok');
 rollback to savepoint s;
 
 -- ===== grid: neither edge on the grid on an axis → rejected =====

@@ -290,7 +290,9 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - Przeciągany mebel ścienny przyciąga się do najbliższej ściany; nowy z biblioteki kafelków trafia na ścianę widoczną w bieżącej ćwiartce widoku (kolejność szukania: `wallSearchOrder`).
 - Przycisk i klawisz R: „Przenieś na kolejną ścianę” (cyklicznie po czterech); komunikat NOT_ON_WALL: „… musi wisieć na ścianie.”
 - Reguła siatki per oś: wzdłuż ściany min LUB max krawędzi mebla leży na siatce 0,5 m (tolerancja 1e-6). Domenowe `onGrid` i SQL `save_layout` zmieniać razem; migracja `20261208000021_walls_all.sql`.
-- Meble na ścianach odciętych (bliskich kamerze) są półprzezroczyste, ok. 35% (`NearWallFade`, `fadeMaterials.ts`); ściany dalekie pozostają nieprzezroczyste. Obrys zaznaczonego mebla na bliskiej ścianie też jest przyciemniony.
+- Meble na ścianach odciętych (bliskich kamerze) są półprzezroczyste, ok. 35% (`NearWallFade`, `fadeMaterials.ts`); ściany dalekie pozostają nieprzezroczyste. Obrys zaznaczenia nie jest przyciemniany (`userData.noFade` na `Highlight`).
+- Współrzędne środka są zaokrąglane w domenie do 1e-9 (`roundPos`), więc aplikacja wysyła czyste liczby (0,1, nie 0,09999999999999998); SQL porównuje krawędzie dokładnie.
+- **Kolejność wdrożenia:** przed wdrożeniem frontendu wypchnąć migrację `20261208000021_walls_all.sql` do chmury (`npx supabase db push --remote`), inaczej zapis mebli ściennych na ścianie przedniej i prawej się nie uda; karty ze starą wersją aplikacji wymagają przeładowania.
 - Testy: pgTAP `15_walls_all.test.sql`, jednostkowe (wall, viewQuarter, store), e2e `hanger`/`pegboard`/`standbox`/`data` przeszły lokalnie; sprawdzenie wzrokowe czterech ćwiartek z meblem na każdej ścianie.
 
 ## Następny krok

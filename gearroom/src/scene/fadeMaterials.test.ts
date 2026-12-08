@@ -127,4 +127,29 @@ describe('applyFade', () => {
     applyFade(root, false, 0.35);
     expect(text.fillOpacity).toBe(1);
   });
+
+  it('obiekt z userData.noFade (i jego poddrzewo) zostaje nietknięty', () => {
+    const orig = new MeshStandardMaterial();
+    const inner = box(orig);
+    const keep = new Group().add(inner);
+    keep.userData.noFade = true;
+    const other = box(new MeshStandardMaterial());
+    const root = new Group().add(keep, other);
+    applyFade(root, true, 0.35);
+    expect(inner.material).toBe(orig);
+    expect(orig.opacity).toBe(1);
+    expect((other.material as MeshStandardMaterial).opacity).toBe(0.35);
+  });
+
+  it('noFade przywraca wcześniej przyciemnione', () => {
+    const orig = new MeshStandardMaterial();
+    const inner = box(orig);
+    const keep = new Group().add(inner);
+    const root = new Group().add(keep);
+    applyFade(root, true, 0.35);
+    expect(inner.material).not.toBe(orig);
+    keep.userData.noFade = true;
+    applyFade(root, true, 0.35);
+    expect(inner.material).toBe(orig);
+  });
 });
