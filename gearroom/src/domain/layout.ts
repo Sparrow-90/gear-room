@@ -1,4 +1,4 @@
-import { comparePrefix, FIXTURE_TYPES, footprint, nextPrefix, snapToGrid, slotsFor } from './fixtureTypes';
+import { comparePrefix, FIXTURE_TYPES, footprint, nextPrefix, onGrid, slotsFor } from './fixtureTypes';
 import { onWall } from './mounts';
 import { ROOM } from './room';
 import { event, fail, isAdmin, isDuplicate } from './ruleHelpers';
@@ -85,8 +85,7 @@ export function fixtureShapeValid(f: unknown): f is Fixture {
   if (typeof x.x !== 'number' || typeof x.z !== 'number' || !Number.isFinite(x.x) || !Number.isFinite(x.z)) return false;
   if (typeof x.label !== 'string' || typeof x.id !== 'string') return false;
   const fx = f as Fixture;
-  const snapped = snapToGrid(fx);
-  return snapped.x === fx.x && snapped.z === fx.z;
+  return onGrid(fx);
 }
 
 /**

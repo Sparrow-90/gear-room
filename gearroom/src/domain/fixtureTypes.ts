@@ -58,6 +58,20 @@ export function snapToGrid(f: Placement): { x: number; z: number } {
   return { x: snap(f.x - sx / 2) + sx / 2 + 0, z: snap(f.z - sz / 2) + sz / 2 + 0 };
 }
 
+/** Tolerance (m) for "this footprint edge lies on the grid" (centres like 2.85 + 0.15 are not exact floats). */
+const GRID_EPS = 1e-6;
+const onGridLine = (v: number) => Math.abs(v / GRID - Math.round(v / GRID)) * GRID < GRID_EPS;
+
+/**
+ * Whether a placement is valid on the grid: on EACH axis separately, the footprint's min OR max edge lies on the 0.5 m
+ * grid. Floor fixtures (sizes in multiples of 0.5) are unaffected; a wall fixture flush with the front or right wall
+ * (thin depth, far edge on the wall) qualifies by its max edge. Mirrored in save_layout (20261208000021_walls_all.sql).
+ */
+export function onGrid(f: Placement): boolean {
+  const r = footprint(f);
+  return (onGridLine(r.minX) || onGridLine(r.maxX)) && (onGridLine(r.minZ) || onGridLine(r.maxZ));
+}
+
 /** `snapToGrid` for a type and rotation: odd half-sizes (e.g. a 1.5 m side) put the centre at n·0.5 + 0.25. */
 export function snapCenter(type: FixtureType, rotation: Fixture['rotation'], x: number, z: number): { x: number; z: number } {
   return snapToGrid({ type, rotation, x, z });
