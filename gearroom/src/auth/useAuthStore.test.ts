@@ -363,11 +363,21 @@ describe('actions', () => {
       expect(s.accountDeleted).toBe(false)
     })
 
-    it('transport error gives the generic message', async () => {
+    it('a session arriving via the auth listener clears the flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      await useAuthStore.getState().deleteAccount('x')
+      expect(useAuthStore.getState().accountDeleted).toBe(true)
+      h.state.session = { user: { id: 'u2', email: 'c@d.pl', user_metadata: {} } }
+      h.state.authCb?.('SIGNED_IN', h.state.session)
+      await vi.waitFor(() => expect(useAuthStore.getState().phase).toBe('member'))
+      expect(useAuthStore.getState().accountDeleted).toBe(false)
+    })
+
+    it('transport error gives the network message', async () => {
       h.client.rpc.mockResolvedValue({ data: null, error: { code: '40P01', message: 'deadlock' } })
       expect(await useAuthStore.getState().deleteAccount('x')).toEqual({
         ok: false,
-        message: 'Coś poszło nie tak. Spróbuj ponownie.',
+        message: 'Brak połączenia z serwerem. Spróbuj ponownie.',
       })
       expect(useAuthStore.getState().phase).toBe('member')
     })
