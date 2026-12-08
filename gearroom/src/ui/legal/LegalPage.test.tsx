@@ -23,6 +23,12 @@ describe('legalPageFromPath', () => {
     for (const p of ['/regulamin', '/regulamin/', '/polityka-prywatnosci', '/polityka-prywatnosci/']) expect(sources).toContain(p)
   })
 
+  it('the Regulamin version matches its effective date', async () => {
+    const { LEGAL_VERSION, LEGAL_EFFECTIVE } = await import('./legalRoute')
+    expect(LEGAL_VERSION).toBe('2026-12-09')
+    expect(LEGAL_EFFECTIVE).toBe('Obowiązuje od 9 grudnia 2026 r.')
+  })
+
   it('paths are the public URLs', () => {
     expect(LEGAL_PATHS).toEqual({ terms: '/regulamin', privacy: '/polityka-prywatnosci' })
   })

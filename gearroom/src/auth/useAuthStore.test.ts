@@ -217,6 +217,14 @@ describe('actions', () => {
     })
   })
 
+  it('signUp records the accepted Regulamin version in metadata (acceptance time = account creation, server clock)', async () => {
+    h.client.auth.signUp.mockResolvedValue({ data: {}, error: null })
+    await useAuthStore.getState().signUp('a@b.pl', 'password1', 'Ala')
+    expect(h.client.auth.signUp.mock.calls[0][0]).toMatchObject({
+      options: { data: { name: 'Ala', terms_version: '2026-12-09' } },
+    })
+  })
+
   it('signUp puts the stored join token into emailRedirectTo', async () => {
     h.client.auth.signUp.mockResolvedValue({ data: {}, error: null })
     localStorage.setItem('gearroom-join-token', JSON.stringify({ token: 'a b', savedAt: Date.now() }))
