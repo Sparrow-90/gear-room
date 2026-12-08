@@ -1,8 +1,8 @@
-// E2E for account deletion (GDPR): blocked by a loan (state D), member (A), sole admin hand-over (B), sole person + studio (C).
+// E2E for account deletion (GDPR): blocked by a loan (state D), member (A), sole admin hand-over (B), sole person + studio (C), person without a studio (onboarding).
 // Run manually (not part of `npm test`): needs `npm run dev` on :5173 and local Supabase.
 //   npm run e2e:delete-account
 // Run it ONCE after `npx supabase db reset`: the scenarios use disjoint seed users (Piotrek in Studio A, Ania in Studio B,
-// Bartek alone in his studio) and permanently delete them, so a second run fails the precondition check.
+// Bartek alone in his studio, Zosia without a studio) and permanently delete them, so a second run fails the precondition check.
 // Env: PLAYWRIGHT_CORE, SHOTS_DIR (screenshots, default <tmp>/gearroom-e2e-delete-account), APP_URL.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,7 +28,7 @@ const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta
 const sb = () => createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
 
 // Precondition: fresh seed (the users still exist, nobody holds gear).
-for (const email of ['piotrek@studio-a.test', 'ania@studio-b.test', 'bartek@bartek.test']) {
+for (const email of ['piotrek@studio-a.test', 'ania@studio-b.test', 'bartek@bartek.test', 'zosia@nowa.test']) {
   const { error } = await sb().auth.signInWithPassword({ email, password: PASSWORD })
   if (error) { console.error(`Cannot sign in as ${email} (${error.message}). Run \`npx supabase db reset\` first.`); process.exit(2) }
 }
@@ -202,6 +202,33 @@ await scenario('c sole person deletes the account together with the studio (conf
   const again = await newPage('bartek-again', { expectHttp400: true })
   await again.goto(APP)
   await again.getByLabel('E-mail').fill('bartek@bartek.test')
+  await again.getByLabel('Hasło').fill(PASSWORD)
+  await again.getByRole('button', { name: 'Zaloguj się' }).click()
+  await again.getByRole('alert').filter({ hasText: 'Nieprawidłowy e-mail lub hasło.' }).waitFor({ timeout: 10000 })
+})
+
+await scenario('d person without a studio deletes the account from the onboarding screen', async () => {
+  const zosia = await newPage('zosia')
+  await zosia.goto(APP)
+  await zosia.getByLabel('E-mail').fill('zosia@nowa.test')
+  await zosia.getByLabel('Hasło').fill(PASSWORD)
+  await zosia.getByRole('button', { name: 'Zaloguj się' }).click()
+  await zosia.getByRole('heading', { name: 'UTWÓRZ ORGANIZACJĘ' }).waitFor({ timeout: 15000 })
+  await zosia.getByRole('button', { name: 'Usuń konto' }).click()
+  const d = dialog(zosia)
+  await d.getByRole('heading', { name: 'USUŃ KONTO', exact: true }).waitFor()
+  if (await d.getByText(/studio|Najpierw zwróć/i).count()) throw new Error('no-studio dialog mentions a studio or loans')
+  const del = d.getByRole('button', { name: 'Usuń konto na zawsze' })
+  if (!(await del.isDisabled())) throw new Error('delete enabled before typing USUŃ')
+  await d.getByRole('textbox').fill('USUŃ')
+  await shot(zosia, 'state-no-studio')
+  await del.click()
+  await zosia.getByRole('heading', { name: 'LOGOWANIE' }).waitFor({ timeout: 15000 })
+  await zosia.getByText(NOTICE).waitFor()
+
+  const again = await newPage('zosia-again', { expectHttp400: true })
+  await again.goto(APP)
+  await again.getByLabel('E-mail').fill('zosia@nowa.test')
   await again.getByLabel('Hasło').fill(PASSWORD)
   await again.getByRole('button', { name: 'Zaloguj się' }).click()
   await again.getByRole('alert').filter({ hasText: 'Nieprawidłowy e-mail lub hasło.' }).waitFor({ timeout: 10000 })

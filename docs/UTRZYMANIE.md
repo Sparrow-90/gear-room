@@ -70,6 +70,7 @@ Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje dział
 - Zostaje historia studia jako „Usunięty użytkownik” oraz teksty wpisane przez ludzi (notatki do pobrań, opisy usterek) — mogą zawierać dane osobowe, jeśli ktoś je tam wpisał.
 - **Nigdy nie usuwaj użytkowników bezpośrednio w panelu Supabase** (Authentication → Users). Pomija to sprawdzenie pobranego sprzętu, przekazanie roli admina, usunięcie studia i czyszczenie zaproszeń. Zawsze przez aplikację (lub RPC).
 - `auth.audit_log_entries` w Supabase zachowuje identyfikatory i adresy e-mail z logów logowania — warto o tym wspomnieć w polityce prywatności.
+- `auth.flow_state` (wiersze PKCE, bez klucza obcego do użytkowników) może przez krótki czas zachować identyfikator usuniętego użytkownika; wiersze są tymczasowe, ale warto o tym wspomnieć w polityce prywatności.
 - Wdrożenie nowej wersji: migracja do chmury przed aplikacją; funkcja wymaga prawa `DELETE` na `auth.users` (`select has_table_privilege('postgres','auth.users','DELETE');`).
 
 ### Przejście na profesjonalną wysyłkę i własną domenę
