@@ -93,7 +93,7 @@ await scenario('1 admin adds a stand box in build mode: it stands on the floor (
   await enterBuild(mateusz)
   await library(mateusz).getByRole('button', { name: 'Dodaj box', exact: true }).click()
   await mateusz.waitForTimeout(500)
-  if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown for the box')
+  if (await mateusz.getByText(/musi wisieć na ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown for the box')
   await shots(mateusz, 'build-standbox-selected')
   await cameraGroup(mateusz).getByRole('button', { name: /^Zapisz układ/ }).click()
   await toolbar(mateusz).waitFor({ state: 'detached', timeout: 15000 })

@@ -110,7 +110,7 @@ await scenario('1 admin adds a pegboard in build mode: it stands on a wall (no N
   await library(mateusz).getByRole('button', { name: 'Dodaj tablicę', exact: true }).click()
   await panel(mateusz).getByRole('button', { name: 'Przenieś na kolejną ścianę' }).waitFor({ timeout: 5000 })
   await mateusz.waitForTimeout(500)
-  if (await mateusz.getByText(/musi wisieć na tylnej albo lewej ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown')
+  if (await mateusz.getByText(/musi wisieć na ścianie\./).count()) throw new Error('NOT_ON_WALL issue shown')
   await shots(mateusz, 'build-pegboard-selected')
   await cameraGroup(mateusz).getByRole('button', { name: /^Zapisz układ/ }).click()
   await toolbar(mateusz).waitFor({ state: 'detached', timeout: 15000 })

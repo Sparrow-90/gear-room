@@ -200,7 +200,7 @@ export function layoutIssueMessage(issue: LayoutIssue, data: GearState, draft: F
     case 'OUT_OF_ROOM':
       return `${name(issue.fixtureId)} wychodzi poza pokój`;
     case 'NOT_ON_WALL':
-      return `${name(issue.fixtureId)} musi wisieć na tylnej albo lewej ścianie.`;
+      return `${name(issue.fixtureId)} musi wisieć na ścianie.`;
     case 'EMPTY_NAME':
       return `${name(issue.fixtureId)} nie ma nazwy`;
     case 'DUPLICATE_NAME':

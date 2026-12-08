@@ -65,7 +65,7 @@ describe('slotMount / slotAccepts', () => {
 
 describe('onWall — tablica', () => {
   const peg = (over: Partial<Fixture> = {}): Fixture => ({ id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0, ...over });
-  it('tyłem do tylnej albo lewej ściany tak; w pokoju nie', () => {
+  it('tyłem do ściany tak; w pokoju nie', () => {
     expect(onWall(peg())).toBe(true);
     expect(onWall(peg({ rotation: 90, x: -3.9, z: 0.6 }))).toBe(true);
     expect(onWall(peg({ z: 0.1 }))).toBe(false);

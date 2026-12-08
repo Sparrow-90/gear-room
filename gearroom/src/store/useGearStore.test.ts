@@ -690,8 +690,8 @@ describe('layoutIssueMessage', () => {
   });
   it('NOT_ON_WALL', () => {
     const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica A', x: 0.6, z: 0, rotation: 0 };
-    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [peg])).toBe('Tablica A musi wisieć na tylnej albo lewej ścianie.');
-    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [{ ...peg, label: ' ' }])).toBe('Tablica P musi wisieć na tylnej albo lewej ścianie.');
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [peg])).toBe('Tablica A musi wisieć na ścianie.');
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [{ ...peg, label: ' ' }])).toBe('Tablica P musi wisieć na ścianie.');
   });
   it('SLOT_MOUNT_MISMATCH ma polski komunikat', () => {
     expect(errorMessage.SLOT_MOUNT_MISMATCH).toBe('Ten sprzęt nie pasuje do tego miejsca.');
