@@ -26,5 +26,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/regulamin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/polityka-prywatnosci",
+      "destination": "/index.html"
+    }
   ]
 }
