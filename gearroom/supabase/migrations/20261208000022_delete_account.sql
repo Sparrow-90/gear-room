@@ -1,6 +1,8 @@
 -- Account deletion (GDPR art. 17): public.delete_account(p_confirm).
 -- History rows that point at a person become anonymous (NULL = "Usunięty użytkownik"); personal data goes.
 -- One transaction, all or nothing. Called by the signed-in person for their own account only.
+-- Returns {ok:true[, workspaceDeleted:true]} or {ok:false, error}: NOT_AUTHENTICATED, HAS_LOANS, CONFIRM_MISMATCH,
+-- CONFLICT (the person's studio changed while the function was locking it; nothing was changed, retry).
 
 -- 1. Person columns of history rows: optional, set to NULL when the profile goes (auth.users -> profiles cascade).
 alter table public.loans alter column borrower_id drop not null;
@@ -37,6 +39,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := auth.uid();
   v_ws uuid;
+  v_ws0 uuid;
   v_role text;
   v_name text;
   v_members int;
@@ -47,12 +50,22 @@ declare
 begin
   if v_uid is null then return jsonb_build_object('ok', false, 'error', 'NOT_AUTHENTICATED'); end if;
 
-  select workspace_id into v_ws from public.memberships where user_id = v_uid;
+  select workspace_id into v_ws0 from public.memberships where user_id = v_uid;
+  v_ws := v_ws0;
   if v_ws is not null then
     -- lock every membership of the studio in a consistent order (as set_member_role / remove_member), then re-read
     perform 1 from public.memberships where workspace_id = v_ws order by user_id for update;
     select workspace_id, role into v_ws, v_role from public.memberships where user_id = v_uid;
-    -- the person may have been removed meanwhile: then they are simply a person without a studio
+    -- removed (and possibly re-joined elsewhere) between the first read and the lock: do nothing, let the client retry
+    if v_ws is distinct from v_ws0 and v_ws0 is not null then
+      return jsonb_build_object('ok', false, 'error', 'CONFLICT');
+    end if;
+    -- Row locks on existing memberships do not stop a concurrent join (a new membership row) from committing, so
+    -- also lock the studio row (order: memberships -> workspace -> assets). A join's membership insert takes a
+    -- key-share lock on it through the FK, which conflicts with this, so the member count read below (after the lock)
+    -- cannot grow until we finish. If someone did join meanwhile we are no longer the sole person: the normal path
+    -- applies and the studio-name confirmation then fails as CONFIRM_MISMATCH instead of deleting the newcomer.
+    perform 1 from public.workspaces where id = v_ws for update;
   end if;
 
   -- open loans block the deletion: the gear must be returned first
@@ -75,7 +88,9 @@ begin
     return jsonb_build_object('ok', false, 'error', 'CONFIRM_MISMATCH');
   end if;
 
-  select email into v_email from public.profiles where id = v_uid;
+  -- the address of record is auth.users.email (profiles.email goes stale after an e-mail change), as in
+  -- pending_invitations / accept_invitation
+  select email into v_email from auth.users where id = v_uid;
   -- the e-mail is personal data: every invitation addressed to it goes (any studio, status, letter case)
   delete from public.invitations where lower(email) = lower(v_email);
   -- "on behalf of" ids inside event payloads

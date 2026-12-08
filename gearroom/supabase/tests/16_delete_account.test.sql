@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(102);
+select plan(105);
 
 -- Account deletion (GDPR): public.delete_account(p_confirm). Cases: A member, B sole admin, C sole person (studio goes),
 -- D open loans, wrong confirmation, person without a studio, anon, other studios untouched.
@@ -281,6 +281,21 @@ select tests.logout();
 select is((select count(*)::int from auth.users where id = :zosia), 0, 'no studio: account gone');
 select is((select count(*)::int from public.profiles where id = :zosia), 0, 'no studio: profile gone');
 select is((select count(*)::int from public.workspaces), 3, 'no studio: studios untouched');
+rollback to savepoint s;
+
+-- ===== e-mail changed: invitations match auth.users.email, not the stale profiles.email =====
+savepoint s;
+update auth.users set email = 'albert-new@studio-a.test' where id = :albert;
+insert into public.invitations (id, workspace_id, email, invited_by) values
+  ('ffffffff-0000-0000-0000-0000000000e1', :wsb, 'albert@studio-a.test', :ania),      -- old address, now someone else's
+  ('ffffffff-0000-0000-0000-0000000000e2', :wsc, 'albert-new@studio-a.test', :bartek); -- his real address
+select tests.login_as('albert-new@studio-a.test');
+select is(public.delete_account('USUŃ'), '{"ok": true}'::jsonb, 'email change: ok');
+select tests.logout();
+select is((select count(*)::int from public.invitations where id = 'ffffffff-0000-0000-0000-0000000000e1'), 1,
+  'email change: invitation to the old address (now another person) stays');
+select is((select count(*)::int from public.invitations where id = 'ffffffff-0000-0000-0000-0000000000e2'), 0,
+  'email change: invitation to his real address is deleted');
 rollback to savepoint s;
 
 -- ===== no session =====
