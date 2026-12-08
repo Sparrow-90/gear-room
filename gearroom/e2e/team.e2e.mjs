@@ -205,6 +205,7 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
   await ctxPage.getByLabel('Imię').fill('Nowa Osoba')
   await ctxPage.getByLabel('E-mail').fill(NEW_EMAIL)
   await ctxPage.getByLabel('Hasło').fill(PASSWORD)
+  await ctxPage.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
   await ctxPage.getByRole('button', { name: 'Załóż konto' }).click()
   await ctxPage.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   await ctxPage.goto(await mailLink(NEW_EMAIL, 'confirm'))

@@ -4,6 +4,8 @@
 
 ### ▶ [Otwórz aplikację: gear-room-bice.vercel.app](https://gear-room-bice.vercel.app)
 
+[Regulamin](https://gear-room-bice.vercel.app/regulamin) · [Polityka prywatności](https://gear-room-bice.vercel.app/polityka-prywatnosci)
+
 ![Gear Room w działaniu: pokój 3D, tryb budowy, dodanie i pobranie sprzętu, lista i zespół](docs/screenshots/gearroom-demo.gif)
 
 > Projekt końcowy kursu i element portfolio. Aplikacja działa w przeglądarce na komputerze; na telefonie można przeglądać i pobierać sprzęt, ale układ pokoju zmienia się tylko na komputerze.
@@ -24,7 +26,7 @@ Małe studio, szkoła filmowa albo ekipa produkcyjna trzyma sprzęt w jednym pom
 
 ## Jak przetestować (ok. 10 minut)
 
-1. **Załóż konto.** Otwórz [aplikację](https://gear-room-bice.vercel.app) → **Nie masz konta? Zarejestruj się** → imię, e-mail, hasło (min. 8 znaków) → **Załóż konto**.
+1. **Załóż konto.** Otwórz [aplikację](https://gear-room-bice.vercel.app) → **Nie masz konta? Zarejestruj się** → imię, e-mail, hasło (min. 8 znaków) → zaznacz **Akceptuję Regulamin** → **Załóż konto**.
 2. **Potwierdź e-mail.** Przyjdzie wiadomość od „Gear Room” z linkiem. **Jeśli jej nie ma, zajrzyj do Spamu**; ponowną wiadomość można wysłać po minucie. Gdy przy rejestracji pojawi się komunikat o limicie maili (dużo osób rejestruje się naraz), spróbuj ponownie za kilka minut.
 3. **Utwórz organizację** (np. „Studio Testowe”) → **Utwórz**. Jesteś jej adminem i dostajesz pusty pokój.
 4. **Urządź pokój.** **Tryb budowy** → kliknij kafelki mebli w prawym dolnym rogu → przeciągnij je po podłodze (strzałki przesuwają, **R** obraca; wieszak i tablica przyklejają się do ściany) → **Zapisz układ**.

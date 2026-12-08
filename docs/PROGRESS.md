@@ -313,3 +313,12 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 
 ## Dalsze etapy (wg PRD)
 2. Prototyp w Figma Make (odłożony). 3. Fundament danych: Supabase, auth, RLS, RPC. 4. MVP 3D + QR, Room Builder, Realtime.
+
+## Regulamin i Polityka prywatności (gałąź `feat/legal-pages`, 2026-12-08)
+- Strony w aplikacji: `/regulamin` i `/polityka-prywatnosci` (styl aplikacji, bez logowania, przekierowania w `vercel.json`); treść zaakceptowana przez użytkownika (szkic, nie porada prawna) w `src/ui/legal/legalTexts.tsx`.
+- Administrator danych: Mateusz Wróbel; kontakt: gearroom.powiadomienia@gmail.com; obowiązuje od 9 grudnia 2026; od 16 lat; 14 dni uprzedzenia o zakończeniu projektu.
+- Rejestracja: wymagane pole „Akceptuję Regulamin.”; pod nim informacja o administratorze z linkiem do Polityki (bez pola zgody — RODO art. 6 ust. 1 lit. b).
+- Linki: stopka logowania/rejestracji/resetu i ekranu zakładania studia, menu pod avatarem (Edytuj profil, Regulamin, Polityka prywatności, Wyloguj, ─, Usuń konto); otwierają się w nowej karcie (nie gubią formularza ani szkicu układu).
+- Istniejące konta nie są zmuszane do akceptacji.
+- Zmiana treści dokumentów: edytuj `legalTexts.tsx` i datę w `legalRoute.ts`; o istotnych zmianach poinformuj użytkowników e-mailem (Regulamin: 7 dni wcześniej).
+- Testy: `LegalPage.test.tsx`, `AuthScreen`/`OnboardingScreen`/`TopBar`; E2E `e2e:auth` scenariusz 6 (strony bez logowania), rejestracja zaznacza pole.

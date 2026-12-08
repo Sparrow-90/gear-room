@@ -156,6 +156,7 @@ await scenario('3 sign-up, confirmation, create organization', async () => {
   await page.getByLabel('Imię').fill('Ewa E2E')
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
   await page.getByRole('button', { name: 'Załóż konto' }).click()
   await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   await page.getByText(email).waitFor()
@@ -186,6 +187,7 @@ await scenario('4 invite link across tabs', async () => {
   await page.getByLabel('Imię').fill('Jan Dołączający')
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
   await page.getByRole('button', { name: 'Załóż konto' }).click()
   await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   const link = await mailLink(email, 'confirm')
@@ -219,6 +221,20 @@ await scenario('4 invite link across tabs', async () => {
 })
 
 // 5. Password reset for Ola
+await scenario('6 legal pages without signing in', async () => {
+  const ctx = await browser.newContext()
+  const page = await newPage(ctx, 'legal')
+  for (const [path, heading] of [['/regulamin', 'Regulamin Gear Room'], ['/polityka-prywatnosci', 'Polityka prywatności Gear Room']]) {
+    await page.goto(APP + path)
+    await page.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 10000 })
+    if (!(await page.getByText('gearroom.powiadomienia@gmail.com').first().isVisible())) throw new Error(`${path}: contact missing`)
+  }
+  await page.getByRole('link', { name: /Wróć do Gear Room/ }).click()
+  await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor({ timeout: 10000 })
+  await ctx.close()
+  console.log('OK    6 /regulamin and /polityka-prywatnosci open without signing in; back link returns to login')
+})
+
 await scenario('5 password reset (Ola)', async () => {
   const email = 'ola@studio-b.test'
   const ctx = await newCtx(); const page = await newPage(ctx, 's5')

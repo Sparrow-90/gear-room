@@ -296,20 +296,46 @@ describe('TopBar — menu pod avatarem', () => {
     expect(trigger()).toHaveAttribute('title', 'Ala\nKonto · Na żywo');
   });
 
-  it('opens on click: three items in order, the first focused, no Wyloguj in the bar', async () => {
+  it('opens on click: items in order, the first focused, no Wyloguj in the bar', async () => {
     const user = userEvent.setup();
     render(<TopBar />);
     expect(screen.queryByRole('button', { name: 'Wyloguj' })).toBeNull();
     await user.click(trigger());
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(items()).toEqual(['Edytuj profil', 'Wyloguj', 'Usuń konto']);
+    expect(items()).toEqual(['Edytuj profil', 'Regulamin', 'Polityka prywatności', 'Wyloguj', 'Usuń konto']);
+    expect(screen.getByRole('menuitem', { name: 'Regulamin' })).toHaveAttribute('href', '/regulamin');
+    expect(screen.getByRole('menuitem', { name: 'Polityka prywatności' })).toHaveAttribute('target', '_blank');
     const menu = screen.getByRole('menu');
     const sep = within(menu).getByRole('separator');
     expect(sep.previousElementSibling).toHaveTextContent('Wyloguj');
     expect(sep.nextElementSibling).toHaveTextContent('Usuń konto');
     expect(screen.getByRole('menuitem', { name: 'Edytuj profil' })).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('picking Regulamin closes the menu and returns focus to the avatar', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    const link = screen.getByRole('menuitem', { name: 'Regulamin' });
+    link.addEventListener('click', (e) => e.preventDefault()); // jsdom: no navigation
+    await user.click(link);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('Space activates a link item like Enter', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    const link = screen.getByRole('menuitem', { name: 'Polityka prywatności' });
+    let clicked = 0;
+    link.addEventListener('click', (e) => { e.preventDefault(); clicked++; });
+    link.focus();
+    await user.keyboard(' ');
+    expect(clicked).toBe(1);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('a second click on the avatar closes it', async () => {
@@ -332,7 +358,11 @@ describe('TopBar — menu pod avatarem', () => {
     const user = userEvent.setup();
     render(<TopBar />);
     await user.click(trigger());
-    const [edit, out, del] = ['Edytuj profil', 'Wyloguj', 'Usuń konto'].map((n) => screen.getByRole('menuitem', { name: n }));
+    const [edit, terms, privacy, out, del] = ['Edytuj profil', 'Regulamin', 'Polityka prywatności', 'Wyloguj', 'Usuń konto'].map((n) => screen.getByRole('menuitem', { name: n }));
+    await user.keyboard('{ArrowDown}');
+    expect(terms).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(privacy).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(out).toHaveFocus();
     await user.keyboard('{ArrowDown}');
@@ -359,8 +389,8 @@ describe('TopBar — menu pod avatarem', () => {
     render(<TopBar />);
     await user.click(trigger());
     expect(screen.getByRole('menuitem', { name: 'Wyloguj' })).toBeDisabled();
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('menuitem', { name: 'Usuń konto' })).toHaveFocus();
+    await user.keyboard('{End}{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Polityka prywatności' })).toHaveFocus();
   });
 
   it('Escape closes it and returns the focus to the avatar button', async () => {

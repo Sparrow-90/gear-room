@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TURNSTILE_SITE_KEY } from '../../auth/captcha'
 import { useAuthStore, type ActionResult } from '../../auth/useAuthStore'
 import { Turnstile } from './Turnstile'
+import { LegalLinks, legalLink } from '../legal/LegalLinks'
+import { LEGAL_CONTROLLER } from '../legal/legalRoute'
 import '../shared.css'
 import './AuthScreen.css'
 
@@ -40,6 +42,8 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Sign-up only: the Regulamin must be accepted (the privacy notice is information, not consent).
+  const [acceptTerms, setAcceptTerms] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ text: string } | null>(null)
   const [sentTo, setSentTo] = useState<{ email: string; kind: 'register' | 'reset' } | null>(null)
@@ -159,6 +163,17 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
               />
             </label>
           )}
+          {mode === 'register' && (
+            <div className="auth-terms">
+              <label className="auth-terms__check">
+                <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+                <span>Akceptuję <a {...legalLink('terms')}>Regulamin</a>.</span>
+              </label>
+              <p className="auth-terms__info">
+                Administratorem Twoich danych jest {LEGAL_CONTROLLER}. Przetwarzamy je, żeby prowadzić Twoje konto. Szczegóły i Twoje prawa: <a {...legalLink('privacy')}>Polityka prywatności</a>.
+              </p>
+            </div>
+          )}
           {captchaOn && (
             <Turnstile
               siteKey={captchaSiteKey}
@@ -168,7 +183,17 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
             />
           )}
           {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error.text}</p>}
-          <button type="submit" className="btn btn--primary" disabled={busy || (captchaOn && !captchaToken)}>{SUBMIT[mode]}</button>
+          {mode === 'register' && !acceptTerms && (
+            <p id="auth-terms-hint" className="visually-hidden">Zaznacz akceptację Regulaminu, aby założyć konto.</p>
+          )}
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={busy || (captchaOn && !captchaToken) || (mode === 'register' && !acceptTerms)}
+            aria-describedby={mode === 'register' && !acceptTerms ? 'auth-terms-hint' : undefined}
+          >
+            {SUBMIT[mode]}
+          </button>
           <div className="auth-card__links">
             {mode === 'login' && (
               <>
@@ -182,6 +207,7 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
           </div>
         </div>
       </form>
+      <LegalLinks />
     </div>
   )
 }

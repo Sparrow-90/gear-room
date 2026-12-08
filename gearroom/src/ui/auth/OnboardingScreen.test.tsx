@@ -182,3 +182,11 @@ describe('OnboardingScreen', () => {
     expect(deleteAccount).toHaveBeenCalledWith('USUŃ')
   })
 })
+
+describe('OnboardingScreen — linki prawne', () => {
+  it('stopka ma Regulamin i Politykę prywatności (nowa karta)', () => {
+    render(<OnboardingScreen />)
+    expect(screen.getByRole('link', { name: 'Regulamin' })).toHaveAttribute('href', '/regulamin')
+    expect(screen.getByRole('link', { name: 'Polityka prywatności' })).toHaveAttribute('target', '_blank')
+  })
+})

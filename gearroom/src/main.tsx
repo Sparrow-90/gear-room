@@ -9,6 +9,8 @@ import './styles/globals.css'
 import App from './App.tsx'
 import { captureJoinToken } from './auth/joinToken'
 import { RootErrorBoundary } from './ui/RootErrorBoundary'
+import { LegalPage } from './ui/legal/LegalPage'
+import { legalPageFromPath } from './ui/legal/legalRoute'
 
 // An invitation link (?join=<token>) is stashed before anything else, so it survives sign-up and sign-in.
 captureJoinToken(new URL(location.href))
@@ -18,12 +20,14 @@ const showGallery = import.meta.env.DEV && new URLSearchParams(location.search).
 const Gallery = showGallery ? lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery }))) : null
 // Dev-only fixture thumbnail (?thumb=<type>) for `npm run thumbs`; not linked from the UI.
 const showThumb = import.meta.env.DEV && new URLSearchParams(location.search).has('thumb')
+// Regulamin / Polityka prywatności (/regulamin, /polityka-prywatnosci): readable without signing in, outside the app's auth gate.
+const legalPage = legalPageFromPath(location.pathname)
 const Thumb = showThumb ? lazy(() => import('./gallery/Thumb').then((m) => ({ default: m.Thumb }))) : null
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RootErrorBoundary>
-      {Thumb ? <Suspense fallback={null}><Thumb /></Suspense> : Gallery ? <Suspense fallback={null}><Gallery /></Suspense> : <App />}
+      {legalPage ? <LegalPage page={legalPage} /> : Thumb ? <Suspense fallback={null}><Thumb /></Suspense> : Gallery ? <Suspense fallback={null}><Gallery /></Suspense> : <App />}
     </RootErrorBoundary>
   </StrictMode>,
 )
