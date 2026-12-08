@@ -68,7 +68,7 @@ describe('TopBar — tryb z kontem', () => {
     expect(useGearStore.getState().mode).not.toBe('online');
     const user = userEvent.setup();
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Konto' })).toBeDisabled();
     expect(screen.queryByRole('menuitem', { name: 'Wyloguj' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
     expect(useAuthStore.getState().phase).toBe('signedOut');
@@ -195,7 +195,7 @@ describe('TopBar — stan połączenia', () => {
     const dot = screen.getByRole('img', { name: 'Na żywo' });
     expect(dot).toHaveAttribute('data-live', 'live');
     expect(screen.queryByText('Na żywo')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Profil' }).querySelector('.avatar')).toHaveClass('avatar--32');
+    expect(screen.getByRole('button', { name: 'Konto' }).querySelector('.avatar')).toHaveClass('avatar--32');
     // The dot is a sibling of the profile button inside the user group.
     expect(dot.parentElement).toBe(container.querySelector('.topbar__user-group'));
   });
@@ -208,14 +208,14 @@ describe('TopBar — stan połączenia', () => {
   });
 
   // The dot ignores the pointer (it overlaps the avatar), so the hint sits on the element actually hovered.
-  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Profil button carries the hint "Profil · %s"', (live, label) => {
+  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Konto button carries the hint "Konto · %s"', (live, label) => {
     goOnline(live as keyof typeof LIVE_LABEL);
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Ala\nProfil · ${label}`);
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', `Ala\nKonto · ${label}`);
     expect(screen.getByRole('img', { name: label })).not.toHaveAttribute('title');
   });
 
-  it('demo: the Profil hint has no status', () => {
+  it('demo: the Konto hint has no status', () => {
     useAuthStore.setState({
       phase: 'member',
       profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
@@ -223,7 +223,7 @@ describe('TopBar — stan połączenia', () => {
       membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
     });
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala\nProfil');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala\nKonto');
   });
 
   it('dymek nad avatarem: imię i stanowisko z danych zespołu', () => {
@@ -232,14 +232,14 @@ describe('TopBar — stan połączenia', () => {
       data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin', position: 'Kierowniczka planu' }] },
     })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nProfil · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nKonto · Na żywo');
   });
 
   it('dymek bez stanowiska: samo imię', () => {
     goOnline('live');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin' }] } })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot\nProfil · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot\nKonto · Na żywo');
   });
 
   it('marks the offline dot with a distinct shape', () => {
@@ -251,7 +251,7 @@ describe('TopBar — stan połączenia', () => {
   it('keeps the dot outside the profile button, so it stays exposed when that button is disabled', () => {
     goOnline('live');
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
+    expect(screen.getByRole('button', { name: 'Konto' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
   });
 
   it('updates the dot when the store status changes', () => {
@@ -280,7 +280,7 @@ describe('TopBar — menu pod avatarem', () => {
     });
     useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
   };
-  const trigger = () => screen.getByRole('button', { name: 'Profil' });
+  const trigger = () => screen.getByRole('button', { name: 'Konto' });
   const items = () => screen.getAllByRole('menuitem').map((i) => i.textContent);
   beforeEach(() => {
     stubMatchMedia(false);
@@ -293,7 +293,7 @@ describe('TopBar — menu pod avatarem', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger()).toHaveAttribute('title', 'Ala\nProfil · Na żywo');
+    expect(trigger()).toHaveAttribute('title', 'Ala\nKonto · Na żywo');
   });
 
   it('opens on click: three items in order, the first focused, no Wyloguj in the bar', async () => {
@@ -304,6 +304,10 @@ describe('TopBar — menu pod avatarem', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(items()).toEqual(['Edytuj profil', 'Wyloguj', 'Usuń konto']);
+    const menu = screen.getByRole('menu');
+    const sep = within(menu).getByRole('separator');
+    expect(sep.previousElementSibling).toHaveTextContent('Wyloguj');
+    expect(sep.nextElementSibling).toHaveTextContent('Usuń konto');
     expect(screen.getByRole('menuitem', { name: 'Edytuj profil' })).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -460,7 +464,7 @@ describe('TopBar — menu pod avatarem', () => {
     useAuthStore.getState().reset();
     useGearStore.setState(useGearStore.getInitialState());
     render(<TopBar />);
-    expect(screen.queryByRole('button', { name: 'Profil' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Konto' })).toBeNull();
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.getByRole('button', { name: /reset demo/i })).toBeInTheDocument();
   });

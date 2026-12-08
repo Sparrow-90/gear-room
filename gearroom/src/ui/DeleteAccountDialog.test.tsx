@@ -82,6 +82,14 @@ describe('DeleteAccountDialog', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    it('a server CONFIRM_MISMATCH after the button was enabled means the studio changed', async () => {
+      deleteAccount.mockResolvedValue({ ok: false, code: 'CONFIRM_MISMATCH', message: 'Wpisany tekst się nie zgadza.' });
+      const { user } = open(PIO.id, users());
+      await user.type(confirmInput(), 'USUŃ');
+      await user.click(dangerBtn(/Usuń konto na zawsze/));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Skład studia się zmienił — odśwież stronę i spróbuj ponownie.');
+    });
+
     it('Anuluj closes', async () => {
       const { user, onClose } = open(PIO.id, users());
       await user.click(screen.getByRole('button', { name: 'Anuluj' }));
@@ -103,6 +111,24 @@ describe('DeleteAccountDialog', () => {
       await user.click(dangerBtn(/Usuń konto na zawsze/));
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
       expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('no studio (onboarding)', () => {
+    it('shows plain account deletion: no studio, loans or successor, confirm USUŃ', async () => {
+      // gear data of a leftover session (Piotrek holds gear, sole other member) must not leak into the dialog
+      online(PIO.id, [MAT, PIO]);
+      useAuthStore.setState({ membership: null } as never);
+      const user = userEvent.setup();
+      render(<DeleteAccountDialog onClose={vi.fn()} />);
+      expect(screen.getByRole('dialog', { name: 'USUŃ KONTO' })).toBeInTheDocument();
+      expect(screen.getByText(/Usuniemy Twoje imię, e-mail, avatar i stanowisko\./)).toBeInTheDocument();
+      expect(screen.queryByText(/jedyną osobą|jedynym adminem|Najpierw zwróć/)).toBeNull();
+      const btn = dangerBtn(/Usuń konto na zawsze/);
+      expect(btn).toBeDisabled();
+      await user.type(confirmInput(), 'USUŃ');
+      await user.click(btn);
+      expect(deleteAccount).toHaveBeenCalledWith('USUŃ');
     });
   });
 

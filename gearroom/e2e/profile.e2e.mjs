@@ -85,7 +85,7 @@ async function scenario(name, fn) {
 }
 
 
-const account = (page) => page.getByRole('button', { name: 'Profil', exact: true })
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
 // The avatar button opens a menu; "Edytuj profil" opens the dialog.
 const openProfile = async (page) => {
   await account(page).click()

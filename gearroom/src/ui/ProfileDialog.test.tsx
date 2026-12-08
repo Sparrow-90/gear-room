@@ -55,7 +55,7 @@ async function openProfile(position?: string) {
   online(MAT.id, [{ ...MAT, position }, ...TEAM], []);
   const user = userEvent.setup();
   render(<TopBar />);
-  await user.click(screen.getByRole('button', { name: 'Profil' }));
+  await user.click(screen.getByRole('button', { name: 'Konto' }));
   await user.click(screen.getByRole('menuitem', { name: 'Edytuj profil' }));
   return user;
 }
@@ -131,7 +131,7 @@ describe('ProfileDialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(rpc).toHaveBeenCalledWith('update_profile', { p_display_name: 'Nowe' });
     expect(rpc).toHaveBeenCalledWith('set_avatar', { p_key: 'dir90' });
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveTextContent('Nowe');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveTextContent('Nowe');
   });
 
   it('Enter w polu imienia zapisuje', async () => {
@@ -165,7 +165,7 @@ describe('ProfileDialog', () => {
     await user.click(saveBtn());
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(setCalls()).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Profil' }));
+    await user.click(screen.getByRole('button', { name: 'Konto' }));
     await user.click(screen.getByRole('menuitem', { name: 'Edytuj profil' }));
     await user.click(tile('Kapelusz i okulary'));
     await user.click(saveBtn());
@@ -269,12 +269,12 @@ describe('ProfileDialog', () => {
     await openProfile();
     fireEvent(dialog(), new Event('cancel', { cancelable: true }));
     expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveFocus();
   });
 
   it('w demo nie ma przycisku Profil', () => {
     render(<TopBar />);
-    expect(screen.queryByRole('button', { name: 'Profil' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Konto' })).not.toBeInTheDocument();
   });
 });
 
@@ -317,7 +317,7 @@ describe('ProfileDialog — Stanowisko', () => {
     await user.click(saveBtn());
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'PROFIL' })).not.toBeInTheDocument());
     expect(posCalls()).toEqual([['set_position', { p_position: 'Kierownik produkcji' }]]);
-    await user.click(screen.getByRole('button', { name: 'Profil' }));
+    await user.click(screen.getByRole('button', { name: 'Konto' }));
     await user.click(screen.getByRole('menuitem', { name: 'Edytuj profil' }));
     expect(field()).toHaveValue('Kierownik produkcji');
     expect(saveBtn()).toBeDisabled();

@@ -60,6 +60,7 @@ export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut,
     <div id={id} ref={ref} className="account-menu" role="menu" aria-label="Konto" onKeyDown={onKeyDown}>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" onClick={onEditProfile}>Edytuj profil</button>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" disabled={signOutDisabled} onClick={onSignOut}>Wyloguj</button>
+      <div role="separator" className="account-menu__sep" />
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item account-menu__item--danger" onClick={onDeleteAccount}>Usuń konto</button>
     </div>
   );

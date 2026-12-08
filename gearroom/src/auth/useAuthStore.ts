@@ -20,7 +20,8 @@ export interface Profile {
   displayName: string
 }
 
-export type ActionResult = { ok: true } | { ok: false; message: string }
+/** `code` is the server's error code, where there is one (deleteAccount). */
+export type ActionResult = { ok: true } | { ok: false; message: string; code?: string }
 
 interface AuthState {
   phase: AuthPhase
@@ -247,7 +248,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     async deleteAccount(confirm) {
       if (isDemoMode() || !supabase) return { ok: false, message: rpcErrorMessage('') }
       const res = await callRpc('delete_account', { p_confirm: confirm })
-      if (!res.ok) return { ok: false, message: res.error === 'NETWORK' ? NETWORK_MESSAGE : rpcErrorMessage(res.error) }
+      if (!res.ok) return { ok: false, code: res.error, message: res.error === 'NETWORK' ? NETWORK_MESSAGE : rpcErrorMessage(res.error) }
       // The auth user is gone: a failing server-side sign-out must not matter.
       try {
         await supabase.auth.signOut({ scope: 'local' })

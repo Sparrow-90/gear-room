@@ -60,7 +60,7 @@ let current = '-'
 
 
 // Signing out lives in the menu under the avatar.
-const account = (page) => page.getByRole('button', { name: 'Profil', exact: true })
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
 const signOut = async (page) => {
   await account(page).click()
   await page.getByRole('menuitem', { name: 'Wyloguj' }).click()

@@ -46,7 +46,7 @@ const failures = []
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 let current = '-'
 
-const account = (page) => page.getByRole('button', { name: 'Profil', exact: true })
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
 async function newPage(label, { expectHttp400 = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()

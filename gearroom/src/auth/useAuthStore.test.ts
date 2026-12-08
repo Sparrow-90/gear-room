@@ -351,7 +351,7 @@ describe('actions', () => {
 
     it('a missing function (PGRST202) shows the generic message, not the network one', async () => {
       h.client.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } })
-      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, message: 'Coś poszło nie tak. Spróbuj ponownie.' })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, code: 'SERVER_ERROR', message: 'Coś poszło nie tak. Spróbuj ponownie.' })
       expect(useAuthStore.getState().phase).toBe('member')
     })
 
@@ -363,7 +363,7 @@ describe('actions', () => {
       ['WEIRD', 'Coś poszło nie tak. Spróbuj ponownie.'],
     ])('error %s maps to a message and keeps the session', async (code, message) => {
       h.client.rpc.mockResolvedValue({ data: { ok: false, error: code }, error: null })
-      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, message })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, code, message })
       const s = useAuthStore.getState()
       expect(s.phase).toBe('member')
       expect(s.accountDeleted).toBe(false)
@@ -393,6 +393,7 @@ describe('actions', () => {
       h.client.rpc.mockResolvedValue({ data: null, error: { code: '', message: 'TypeError: Failed to fetch' } })
       expect(await useAuthStore.getState().deleteAccount('x')).toEqual({
         ok: false,
+        code: 'NETWORK',
         message: 'Brak połączenia z serwerem. Spróbuj ponownie.',
       })
       expect(useAuthStore.getState().phase).toBe('member')

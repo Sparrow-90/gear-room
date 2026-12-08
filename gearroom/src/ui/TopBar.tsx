@@ -197,7 +197,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             type="button"
             ref={accountRef}
             className="topbar__account"
-            aria-label="Profil"
+            aria-label="Konto"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
@@ -205,7 +205,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
             // so its hint sits on the hovered button too.
             title={[
               [displayName, position].filter(Boolean).join(' · '),
-              online && live !== 'off' ? `Profil · ${LIVE_LABEL[live]}` : 'Profil',
+              online && live !== 'off' ? `Konto · ${LIVE_LABEL[live]}` : 'Konto',
             ].filter(Boolean).join('\n')}
             disabled={!online}
             onClick={() => setMenuOpen((v) => !v)}

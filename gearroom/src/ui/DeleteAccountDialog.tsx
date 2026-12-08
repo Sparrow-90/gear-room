@@ -8,6 +8,7 @@ import './shared.css';
 import './ActionDialog.css';
 
 const CONFIRM_WORD = 'USUŃ';
+const STALE_MESSAGE = 'Skład studia się zmienił — odśwież stronę i spróbuj ponownie.';
 
 /**
  * Account deletion modal (online only), four situations (see the approved mockup):
@@ -20,7 +21,10 @@ export function DeleteAccountDialog({ onClose }: { onClose(): void }) {
   const inputId = useId();
   const data = useGearStore((s) => s.data);
   const currentUserId = useGearStore((s) => s.currentUserId);
-  const studioName = useAuthStore((s) => s.membership?.workspaceName ?? '');
+  const membership = useAuthStore((s) => s.membership);
+  const studioName = membership?.workspaceName ?? '';
+  // Signed in without a studio (onboarding screen): there is no gear data to show, only the plain account deletion.
+  const noStudio = !membership;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -44,9 +48,9 @@ export function DeleteAccountDialog({ onClose }: { onClose(): void }) {
   );
   const others = data.users.filter((u) => u.id !== currentUserId);
   const me = data.users.find((u) => u.id === currentUserId);
-  const blocked = held.length > 0;
-  const soleOne = !blocked && others.length === 0;
-  const soleAdmin = !blocked && !soleOne && me?.role === 'admin' && !others.some((u) => u.role === 'admin');
+  const blocked = !noStudio && held.length > 0;
+  const soleOne = !noStudio && !blocked && others.length === 0;
+  const soleAdmin = !noStudio && !blocked && !soleOne && me?.role === 'admin' && !others.some((u) => u.role === 'admin');
   // Only for display: the server picks the successor (earliest membership, tie: smallest user id).
   const successor = soleAdmin ? pickSuccessor(others) : null;
   const assetCount = data.assets.filter((a) => a.status !== 'ARCHIVED').length;
@@ -73,7 +77,10 @@ export function DeleteAccountDialog({ onClose }: { onClose(): void }) {
     if (!alive.current) return;
     setBusy(false);
     // On success the store signs out and the login screen takes over; nothing else to do here.
-    if (!res.ok) setError(res.message);
+    if (!res.ok) {
+      // The button only enables for the text the client expects, so a server mismatch means the studio changed meanwhile.
+      setError(res.code === 'CONFIRM_MISMATCH' ? STALE_MESSAGE : res.message);
+    }
   };
 
   return (
