@@ -2,18 +2,25 @@ import { FIXTURE_TYPES, footprint, GRID, snapCenter } from './fixtureTypes';
 import { ROOM } from './room';
 import type { Fixture, FixtureType } from './types';
 
-/** Placement of a wall-mounted fixture: rotation 0 = back wall (z = -ROOM.depth/2), 90 = left wall (x = -ROOM.width/2). */
-export interface WallPlacement { x: number; z: number; rotation: 0 | 90 }
+/**
+ * Placement of a wall-mounted fixture, back against the wall: rotation 0 = back wall (z = -ROOM.depth/2), 90 = left
+ * (x = -ROOM.width/2), 180 = front (z = +ROOM.depth/2), 270 = right (x = +ROOM.width/2).
+ */
+export interface WallPlacement { x: number; z: number; rotation: 0 | 90 | 180 | 270 }
 
 type Wall = WallPlacement['rotation'];
 
+/** Walls in tie-break order (nearest-wall ties) and in the order `nextWall` cycles through them. */
+const WALL_ORDER: readonly Wall[] = [0, 90, 180, 270];
+
 /**
- * Range of the fixture's centre along the back (x) or left (z) wall: the whole fixture inside the room and its start
- * edge on the 0.5 m grid (a width that is no multiple of the grid, like 1.2 m, thus stops short of the far corner).
+ * Range of the fixture's centre along the wall (x on the back/front walls, z on the left/right ones): the whole fixture
+ * inside the room and its start edge on the 0.5 m grid (a width that is no multiple of the grid, like 1.2 m, thus stops
+ * short of the far corner).
  */
 function alongRange(type: FixtureType, wall: Wall): { min: number; max: number } {
   const { width } = FIXTURE_TYPES[type];
-  const half = (wall === 0 ? ROOM.width : ROOM.depth) / 2;
+  const half = (wall % 180 === 0 ? ROOM.width : ROOM.depth) / 2;
   return { min: -half + width / 2, max: Math.floor((half - width) / GRID + 1e-9) * GRID + width / 2 };
 }
 
@@ -28,33 +35,40 @@ function placeOnWall(type: FixtureType, wall: Wall, x: number, z: number): WallP
   const snapped = snapCenter(type, wall, x, z);
   const range = alongRange(type, wall);
   // `+ 0` turns a -0 into 0.
-  return wall === 0
-    ? { x: clamp(snapped.x, range) + 0, z: -ROOM.depth / 2 + depth / 2, rotation: 0 }
-    : { x: -ROOM.width / 2 + depth / 2, z: clamp(snapped.z, range) + 0, rotation: 90 };
+  if (wall % 180 === 0) {
+    return { x: clamp(snapped.x, range) + 0, z: (wall === 0 ? -ROOM.depth / 2 + depth / 2 : ROOM.depth / 2 - depth / 2) + 0, rotation: wall };
+  }
+  return { x: (wall === 90 ? -ROOM.width / 2 + depth / 2 : ROOM.width / 2 - depth / 2) + 0, z: clamp(snapped.z, range) + 0, rotation: wall };
 }
 
-/** Wall-mounted fixture dragged to (x, z): onto the nearer of the back and left walls (a tie, e.g. in the corner, → back wall). */
+/** Wall-mounted fixture dragged to (x, z): onto the nearest of the four walls (a tie, e.g. in a corner: back, left, front, right). */
 export function snapToWall(type: FixtureType, x: number, z: number): WallPlacement {
-  const back = z + ROOM.depth / 2;
-  const left = x + ROOM.width / 2;
-  return placeOnWall(type, back <= left ? 0 : 90, x, z);
+  const dist: Record<Wall, number> = {
+    0: z + ROOM.depth / 2,
+    90: x + ROOM.width / 2,
+    180: ROOM.depth / 2 - z,
+    270: ROOM.width / 2 - x,
+  };
+  const wall = WALL_ORDER.reduce((best, w) => (dist[w] < dist[best] ? w : best));
+  return placeOnWall(type, wall, x, z);
 }
 
 /**
- * „Rotating” a wall-mounted fixture moves it to the other wall, as close to where it is as that wall allows: the two
- * walls share only the back-left corner, so it lands next to that corner.
+ * „Rotating” a wall-mounted fixture moves it to the next wall (back → left → front → right → back), as close to where
+ * it is as that wall allows: neighbouring walls share a corner, so it lands next to it.
  */
-export function otherWall(f: Pick<Fixture, 'type' | 'x' | 'z' | 'rotation'>): WallPlacement {
-  return placeOnWall(f.type, f.rotation === 90 ? 0 : 90, f.x, f.z);
+export function nextWall(f: Pick<Fixture, 'type' | 'x' | 'z' | 'rotation'>): WallPlacement {
+  const i = WALL_ORDER.indexOf(f.rotation);
+  return placeOnWall(f.type, WALL_ORDER[(i + 1) % WALL_ORDER.length], f.x, f.z);
 }
 
-/** First free spot for the type: back wall from the left, then left wall from the back; null when both walls are full. */
-export function wallSpot(draft: Fixture[], type: FixtureType): WallPlacement | null {
+/** First free spot for the type, searching `walls` in the given order (each from its start); null when all of them are full. */
+export function wallSpot(draft: Fixture[], type: FixtureType, walls: readonly Wall[]): WallPlacement | null {
   const rects = draft.map(footprint);
-  for (const wall of [0, 90] as const) {
+  for (const wall of walls) {
     const { min, max } = alongRange(type, wall);
     for (let along = min; along <= max + 1e-9; along += GRID) {
-      const p = wall === 0 ? placeOnWall(type, 0, along, 0) : placeOnWall(type, 90, 0, along);
+      const p = wall % 180 === 0 ? placeOnWall(type, wall, along, 0) : placeOnWall(type, wall, 0, along);
       const r = footprint({ type, ...p });
       // Touching edges are fine, as in validateLayout.
       const hit = rects.some((o) => r.minX < o.maxX && o.minX < r.maxX && r.minZ < o.maxZ && o.minZ < r.maxZ);

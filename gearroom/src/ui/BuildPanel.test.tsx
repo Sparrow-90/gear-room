@@ -88,7 +88,7 @@ describe('BuildPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Przenieś na drugą ścianę' }));
     expect(draft('F-B')).toMatchObject({ rotation: 90, z: -2.25 });
     await user.keyboard('r');
-    expect(draft('F-B')).toMatchObject({ rotation: 0, x: -3.25 });
+    expect(draft('F-B')).toMatchObject({ rotation: 180, x: -3.25 });
   });
 
   it('dla tablicy przycisk przenosi ją na drugą ścianę', () => {

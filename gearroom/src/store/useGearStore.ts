@@ -11,7 +11,7 @@ import {
   type NewAsset,
 } from '../domain/catalog';
 import { comparePrefix, FIXTURE_TYPES, footprint, GRID, nextPrefix, snapCenter, snapToGrid } from '../domain/fixtureTypes';
-import { faceRoom, otherWall, snapToWall, wallSpot } from '../domain/wall';
+import { faceRoom, nextWall, snapToWall, wallSpot } from '../domain/wall';
 import { saveLayout, validateLayout, type LayoutIssue } from '../domain/layout';
 import { ROOM } from '../domain/room';
 import { isAdmin } from '../domain/ruleHelpers';
@@ -749,7 +749,7 @@ export const useGearStore = create<GearStore>()(
           const { build, data } = get();
           if (!build) return false;
           // A wall-mounted fixture goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
-          const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type) : freeSpot(build.draft, type);
+          const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type, [0, 90, 180, 270]) : freeSpot(build.draft, type);
           if (!spot) {
             // Not an edit: the draft stays clean and server issues stay (no editDraft).
             set({ build: { ...build, noRoomDraft: build.draft } });
@@ -773,7 +773,7 @@ export const useGearStore = create<GearStore>()(
         // rotates regardless; validateLayout reports the OVERLAP).
         rotateDraftFixture: (id) =>
           mapFixture(id, (f) => {
-            if (FIXTURE_TYPES[f.type].wallMounted) return { ...f, ...otherWall(f) };
+            if (FIXTURE_TYPES[f.type].wallMounted) return { ...f, ...nextWall(f) };
             const rotation = ((f.rotation + 90) % 360) as Fixture['rotation'];
             return { ...f, rotation, ...snapCenter(f.type, rotation, f.x, f.z) };
           }),

@@ -371,7 +371,7 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
     expect(pegOf().rotation).toBe(90);
     expect(onWall(pegOf())).toBe(true);
     st().rotateDraftFixture('F-B');
-    expect(pegOf().rotation).toBe(0);
+    expect(pegOf().rotation).toBe(180);
     expect(onWall(pegOf())).toBe(true);
     expect(draftIssues(st())).toEqual([]);
   });
@@ -427,7 +427,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     asAdminInBuild();
     let added = 0;
     while (st().addDraftFixture('hanger') && added < 100) added++;
-    expect(added).toBe(6);
+    expect(added).toBe(15);
     const before = st().build!.draft;
     expect(st().addDraftFixture('hanger')).toBe(false);
     expect(st().build!.draft).toBe(before);
@@ -458,7 +458,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     expect(hangerOf().z).toBeCloseTo(-2.85);
   });
 
-  it('rotateDraftFixture przenosi wieszak na drugą ścianę przy narożniku i z powrotem', () => {
+  it('rotateDraftFixture przenosi wieszak na kolejną ścianę przy narożniku', () => {
     asAdminInBuild();
     st().addDraftFixture('hanger');
     st().moveDraftFixture('F-B', 2.3, -2.9);
@@ -467,7 +467,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     expect(hangerOf().x).toBeCloseTo(-3.85);
     expect(onWall(hangerOf())).toBe(true);
     st().rotateDraftFixture('F-B');
-    expect(hangerOf()).toMatchObject({ rotation: 0, x: -3.25 });
+    expect(hangerOf()).toMatchObject({ rotation: 180, x: -3.25, z: 2.85 });
     expect(onWall(hangerOf())).toBe(true);
     expect(draftIssues(st())).toEqual([]);
   });
