@@ -71,6 +71,7 @@ describe('AuthScreen', () => {
     await user.type(screen.getByLabelText('Imię'), 'Ala')
     await user.type(screen.getByLabelText('E-mail'), 'ala@b.pl')
     await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ }))
     await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
     expect(signUp).toHaveBeenCalledWith('ala@b.pl', 'tajne1234', 'Ala')
     expect(await screen.findByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' })).toBeInTheDocument()
@@ -84,6 +85,7 @@ describe('AuthScreen', () => {
     await user.type(screen.getByLabelText('Imię'), 'Ala')
     await user.type(screen.getByLabelText('E-mail'), 'ala@b.pl')
     await user.type(screen.getByLabelText('Hasło'), '1234567')
+    await user.click(screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ }))
     await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Hasło musi mieć co najmniej 8 znaków.')
     expect(signUp).not.toHaveBeenCalled()
@@ -95,6 +97,7 @@ describe('AuthScreen', () => {
     await user.type(screen.getByLabelText('Imię'), 'Ala')
     await user.type(screen.getByLabelText('E-mail'), 'ala@b.pl')
     await user.type(screen.getByLabelText('Hasło'), '1234567')
+    await user.click(screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ }))
     await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
     expect(screen.getByRole('alert')).toHaveFocus()
     await user.click(screen.getByLabelText('Imię'))
@@ -218,6 +221,7 @@ describe('AuthScreen — CAPTCHA', () => {
     await user.type(screen.getByLabelText('Imię'), 'Ola')
     await user.type(screen.getByLabelText('E-mail'), 'ola@b.pl')
     await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ }))
     issue('tok-r')
     await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
     expect(signUp).toHaveBeenCalledWith('ola@b.pl', 'tajne1234', 'Ola', 'tok-r')
@@ -272,5 +276,34 @@ describe('AuthScreen — CAPTCHA', () => {
     useAuthStore.setState({ accountDeleted: false })
     render(<AuthScreen />)
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('AuthScreen — Regulamin i Polityka prywatności', () => {
+  it('rejestracja: pole „Akceptuję Regulamin.” jest wymagane, link do Regulaminu w nowej karcie', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen initialMode="register" />)
+    const box = screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ })
+    expect(box).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Załóż konto' })).toBeDisabled()
+    const terms = screen.getAllByRole('link', { name: 'Regulamin' })[0]
+    expect(terms).toHaveAttribute('href', '/regulamin')
+    expect(terms).toHaveAttribute('target', '_blank')
+    await user.click(box)
+    expect(screen.getByRole('button', { name: 'Załóż konto' })).toBeEnabled()
+  })
+
+  it('rejestracja: zdanie o administratorze z linkiem do Polityki, bez pola zgody', () => {
+    render(<AuthScreen initialMode="register" />)
+    expect(screen.getByText(/Administratorem Twoich danych jest Mateusz Wróbel/)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Polityka prywatności' })[0]).toHaveAttribute('href', '/polityka-prywatnosci')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+  })
+
+  it('logowanie: bez pola akceptacji, ale z linkami w stopce', () => {
+    render(<AuthScreen />)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Regulamin' })).toHaveAttribute('href', '/regulamin')
+    expect(screen.getByRole('link', { name: 'Polityka prywatności' })).toHaveAttribute('href', '/polityka-prywatnosci')
   })
 })

@@ -1,3 +1,4 @@
+import { legalLink } from './legal/LegalLinks'
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 
 export interface AccountMenuProps {
@@ -17,7 +18,7 @@ export interface AccountMenuProps {
  */
 export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut, onDeleteAccount, signOutDisabled }: AccountMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const enabled = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+  const enabled = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
 
   useEffect(() => {
     enabled()[0]?.focus();
@@ -59,6 +60,8 @@ export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut,
   return (
     <div id={id} ref={ref} className="account-menu" role="menu" aria-label="Konto" onKeyDown={onKeyDown}>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" onClick={onEditProfile}>Edytuj profil</button>
+      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('terms')} onClick={onClose}>Regulamin</a>
+      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('privacy')} onClick={onClose}>Polityka prywatności</a>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" disabled={signOutDisabled} onClick={onSignOut}>Wyloguj</button>
       <div role="separator" className="account-menu__sep" />
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item account-menu__item--danger" onClick={onDeleteAccount}>Usuń konto</button>

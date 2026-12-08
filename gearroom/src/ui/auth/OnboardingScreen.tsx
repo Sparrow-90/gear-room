@@ -1,3 +1,4 @@
+import { LegalLinks } from '../legal/LegalLinks'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { NETWORK_MESSAGE, rpcErrorMessage } from '../../auth/errors'
 import { clearJoinToken, parseJoinInput, readJoinToken } from '../../auth/joinToken'
@@ -176,6 +177,7 @@ export function OnboardingScreen() {
         <button type="button" className="auth-card__link" onClick={() => void signOut()}>Wyloguj</button>
         <button type="button" className="auth-card__link" onClick={() => setDeleteOpen(true)}>Usuń konto</button>
       </div>
+      <LegalLinks />
       {deleteOpen && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
     </div>
   )
