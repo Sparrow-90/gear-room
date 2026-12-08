@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '../../auth/useAuthStore'
@@ -158,5 +158,93 @@ describe('AuthScreen', () => {
   it('pokazuje znak firmowy', () => {
     render(<AuthScreen />)
     expect(screen.getByText('gearroom')).toBeInTheDocument()
+  })
+})
+
+// ── CAPTCHA (Cloudflare Turnstile) ──────────────────────────────────────────
+// The real widget loads a remote script; here a stand-in issues tokens on demand and counts resets.
+const captcha = vi.hoisted(() => ({ issue: null as null | ((t: string | null) => void), resets: 0 }))
+vi.mock('./Turnstile', () => ({
+  Turnstile: ({ onToken, resetKey }: { onToken: (t: string | null) => void; resetKey: number }) => {
+    captcha.issue = onToken
+    captcha.resets = resetKey
+    return <div data-testid="turnstile" />
+  },
+}))
+
+describe('AuthScreen — CAPTCHA', () => {
+  const KEY = 'site-key'
+  const issue = (t: string | null) => act(() => captcha.issue?.(t))
+
+  it('bez klucza: brak widżetu, logowanie jak dotąd (bez tokenu)', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey="" />)
+    expect(screen.queryByTestId('turnstile')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(signIn).toHaveBeenCalledWith('a@b.pl', 'tajne1234')
+  })
+
+  it('z kluczem: przycisk czeka na token, token trafia do logowania', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey={KEY} />)
+    expect(screen.getByTestId('turnstile')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeDisabled()
+    issue('tok-1')
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(signIn).toHaveBeenCalledWith('a@b.pl', 'tajne1234', 'tok-1')
+  })
+
+  it('token jest jednorazowy: po nieudanej próbie widżet się resetuje, a przycisk znów czeka', async () => {
+    signIn.mockResolvedValue({ ok: false, message: 'Nieprawidłowy e-mail lub hasło.' })
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey={KEY} />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    issue('tok-1')
+    const before = captcha.resets
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(captcha.resets).toBeGreaterThan(before)
+    expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeDisabled()
+  })
+
+  it('rejestracja i reset hasła też wysyłają token', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey={KEY} initialMode="register" />)
+    await user.type(screen.getByLabelText('Imię'), 'Ola')
+    await user.type(screen.getByLabelText('E-mail'), 'ola@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    issue('tok-r')
+    await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
+    expect(signUp).toHaveBeenCalledWith('ola@b.pl', 'tajne1234', 'Ola', 'tok-r')
+  })
+
+  it('reset hasła wysyła token', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey={KEY} initialMode="reset" />)
+    await user.type(screen.getByLabelText('E-mail'), 'ola@b.pl')
+    issue('tok-p')
+    await user.click(screen.getByRole('button', { name: 'Wyślij link' }))
+    expect(requestPasswordReset).toHaveBeenCalledWith('ola@b.pl', 'tok-p')
+  })
+
+  it('nowe hasło (po linku z maila) nie wymaga CAPTCHA', () => {
+    render(<AuthScreen captchaSiteKey={KEY} initialMode="newPassword" />)
+    expect(screen.queryByTestId('turnstile')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ustaw hasło' })).toBeEnabled()
+  })
+
+  it('wygaśnięcie tokenu (null) znów blokuje przycisk', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen captchaSiteKey={KEY} />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    issue('tok-1')
+    expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeEnabled()
+    issue(null)
+    expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeDisabled()
   })
 })

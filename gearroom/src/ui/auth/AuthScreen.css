@@ -23,3 +23,5 @@
 .auth-invites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .auth-invites__item { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: var(--line); padding: 8px; }
 .auth-invites__item span { min-width: 0; overflow-wrap: anywhere; }
+/* Turnstile widget (Managed, ~65 px tall): reserve its height so the button does not jump when it renders. */
+.auth-captcha { min-height: 65px; }

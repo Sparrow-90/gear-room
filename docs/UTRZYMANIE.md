@@ -49,6 +49,12 @@ Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje dział
 - **Vercel Hobby:** tylko użytek niekomercyjny. Przy użyciu komercyjnym: plan Pro albo Cloudflare Pages (to statyczny build Vite, przeniesienie trwa minuty).
 - **Gmail:** kilkaset maili dziennie; Supabase ogranicza dodatkowo liczbę maili na godzinę (Authentication → Rate Limits).
 
+### CAPTCHA (Cloudflare Turnstile)
+- Widżet na ekranie logowania/rejestracji/resetu pojawia się tylko, gdy jest zmienna `VITE_TURNSTILE_SITE_KEY` (Vercel, tylko Production). Lokalnie i w E2E jej nie ma — bez CAPTCHA.
+- Secret Key jest tylko w Supabase → Authentication → Bot and Abuse Protection.
+- **Awaria Cloudflare / nikt nie może się zalogować:** w Supabase wyłącz CAPTCHA (ten sam ekran) — logowanie wraca od razu; widżet w aplikacji nie przeszkadza.
+- Lokalny test widżetu: `VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run dev` (testowy klucz Cloudflare, zawsze przepuszcza).
+
 ### Gdy maile nie dochodzą
 1. Sprawdź folder Spam u odbiorcy.
 2. Supabase → Authentication → Logs: błędy SMTP.

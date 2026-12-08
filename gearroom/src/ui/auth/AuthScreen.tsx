@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { TURNSTILE_SITE_KEY } from '../../auth/captcha'
 import { useAuthStore, type ActionResult } from '../../auth/useAuthStore'
+import { Turnstile } from './Turnstile'
 import '../shared.css'
 import './AuthScreen.css'
 
@@ -19,13 +21,22 @@ const SUBMIT: Record<AuthMode, string> = {
 }
 const SHORT_PASSWORD = 'Hasło musi mieć co najmniej 8 znaków.'
 const MIN_PASSWORD = 8
+const CAPTCHA_FAILED = 'Nie udało się wczytać zabezpieczenia przed robotami. Odśwież stronę lub spróbuj w innej przeglądarce.'
 
 export function AuthBrand() {
   return <div className="auth-brand">gearroom<span className="auth-brand__dot">.</span></div>
 }
 
-export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }) {
+export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_SITE_KEY }: {
+  initialMode?: AuthMode
+  /** Turnstile site key; empty (local, E2E, previews) = no CAPTCHA. */
+  captchaSiteKey?: string
+}) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
+  // CAPTCHA guards the anonymous calls (log in, sign up, reset); a new password is set from a link, already signed in.
+  const captchaOn = captchaSiteKey !== '' && mode !== 'newPassword'
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -67,9 +78,11 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
     let result: ActionResult
     try {
       const address = email.trim()
-      if (mode === 'login') result = await signIn(address, password)
-      else if (mode === 'register') result = await signUp(address, password, name.trim())
-      else if (mode === 'reset') result = await requestPasswordReset(address)
+      // Only with CAPTCHA on is a token passed (the calls keep their old shape without it).
+      const token = captchaOn ? [captchaToken ?? undefined] as const : ([] as const)
+      if (mode === 'login') result = await signIn(address, password, ...token)
+      else if (mode === 'register') result = await signUp(address, password, name.trim(), ...token)
+      else if (mode === 'reset') result = await requestPasswordReset(address, ...token)
       else result = await updatePassword(password)
       if (result.ok) {
         if (mode === 'register' || mode === 'reset') setSentTo({ email: address, kind: mode })
@@ -79,6 +92,11 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
       }
     } finally {
       setBusy(false)
+      // A token is good for one call: ask the widget for a fresh one.
+      if (captchaOn) {
+        setCaptchaToken(null)
+        setCaptchaReset((n) => n + 1)
+      }
     }
   }
 
@@ -134,8 +152,16 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: AuthMode }
               />
             </label>
           )}
+          {captchaOn && (
+            <Turnstile
+              siteKey={captchaSiteKey}
+              onToken={setCaptchaToken}
+              resetKey={captchaReset}
+              onError={() => setError({ text: CAPTCHA_FAILED })}
+            />
+          )}
           {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error.text}</p>}
-          <button type="submit" className="btn btn--primary" disabled={busy}>{SUBMIT[mode]}</button>
+          <button type="submit" className="btn btn--primary" disabled={busy || (captchaOn && !captchaToken)}>{SUBMIT[mode]}</button>
           <div className="auth-card__links">
             {mode === 'login' && (
               <>

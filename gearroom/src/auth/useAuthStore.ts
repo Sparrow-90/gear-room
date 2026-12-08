@@ -29,9 +29,10 @@ interface AuthState {
   error: string | null
   init(): Promise<void>
   refreshMembership(): Promise<void>
-  signIn(email: string, password: string): Promise<ActionResult>
-  signUp(email: string, password: string, name: string): Promise<ActionResult>
-  requestPasswordReset(email: string): Promise<ActionResult>
+  /** `captchaToken`: one-time Turnstile token, required by Supabase once CAPTCHA protection is on. */
+  signIn(email: string, password: string, captchaToken?: string): Promise<ActionResult>
+  signUp(email: string, password: string, name: string, captchaToken?: string): Promise<ActionResult>
+  requestPasswordReset(email: string, captchaToken?: string): Promise<ActionResult>
   updatePassword(password: string): Promise<ActionResult>
   signOut(): Promise<ActionResult>
   /** Test-only helper: unsubscribes and returns to the initial state. */
@@ -188,10 +189,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       }
     },
 
-    signIn: (email, password) =>
-      run(() => supabase!.auth.signInWithPassword({ email, password })),
+    signIn: (email, password, captchaToken) =>
+      run(() => supabase!.auth.signInWithPassword({ email, password, ...(captchaToken ? { options: { captchaToken } } : {}) })),
 
-    signUp: (email, password, name) => {
+    signUp: (email, password, name, captchaToken) => {
       // The confirmation link may open in another tab: carry the invitation token along.
       const token = readJoinToken()
       const emailRedirectTo = token
@@ -201,13 +202,13 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         supabase!.auth.signUp({
           email,
           password,
-          options: { data: { name }, emailRedirectTo },
+          options: { data: { name }, emailRedirectTo, ...(captchaToken ? { captchaToken } : {}) },
         }),
       )
     },
 
-    requestPasswordReset: (email) =>
-      run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })),
+    requestPasswordReset: (email, captchaToken) =>
+      run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin, ...(captchaToken ? { captchaToken } : {}) })),
 
     async updatePassword(password) {
       const result = await run(() => supabase!.auth.updateUser({ password }))

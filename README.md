@@ -64,7 +64,7 @@ flowchart LR
 
 1. **Każda organizacja widzi tylko swoje dane** — pilnuje tego sama baza (Row Level Security), nie tylko interfejs.
 2. **Bez logowania nie da się niczego odczytać** ani wywołać; zapis wyłącznie przez funkcje sprawdzające rolę (admin / członek).
-3. **Konta potwierdzane e-mailem**, hasła przechowywane wyłącznie jako skrót, połączenia szyfrowane (HTTPS, wymuszone SSL bazy).
+3. **Konta potwierdzane e-mailem**, hasła przechowywane wyłącznie jako skrót, połączenia szyfrowane (HTTPS, wymuszone SSL bazy). Logowanie, rejestrację i reset hasła chroni przed robotami [Cloudflare Turnstile](https://www.cloudflare.com/turnstile/) — zwykle niewidoczny; Cloudflare nie wykorzystuje tych danych do reklam ([polityka prywatności Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/)).
 4. **Zabezpieczenia sprawdzają automatyczne testy** — ponad 860 testów samej bazy (m.in. czy jedna organizacja nie zajrzy do drugiej) i ponad 1100 testów aplikacji.
 
 ## Technologie
