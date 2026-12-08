@@ -47,6 +47,8 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
   const signUp = useAuthStore((s) => s.signUp)
   const requestPasswordReset = useAuthStore((s) => s.requestPasswordReset)
   const updatePassword = useAuthStore((s) => s.updatePassword)
+  const accountDeleted = useAuthStore((s) => s.accountDeleted)
+  const dismissAccountDeleted = useAuthStore((s) => s.dismissAccountDeleted)
   const formRef = useRef<HTMLFormElement>(null)
   const sentHeading = useRef<HTMLHeadingElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
@@ -61,6 +63,7 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
   }, [error])
 
   const goto = (next: AuthMode) => {
+    dismissAccountDeleted()
     setMode(next)
     setError(null)
     setPassword('')
@@ -74,6 +77,7 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
       return
     }
     setError(null)
+    dismissAccountDeleted()
     setBusy(true)
     let result: ActionResult
     try {
@@ -128,6 +132,9 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
       <form className="auth-card" ref={formRef} onSubmit={submit}>
         <h1 className="auth-card__title">{TITLES[mode]}</h1>
         <div className="auth-card__body">
+          {accountDeleted && (
+            <p className="auth-card__notice" role="status">Konto zostało usunięte. Dziękujemy za korzystanie z Gear Room.</p>
+          )}
           {mode === 'register' && (
             <label className="auth-field">
               <span>Imię</span>

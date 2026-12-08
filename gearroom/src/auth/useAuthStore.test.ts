@@ -24,6 +24,7 @@ const h = vi.hoisted(() => {
       updateUser: vi.fn(),
       signOut: vi.fn(async () => ({ error: null })),
     },
+    rpc: vi.fn(),
     from: vi.fn(() => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => {
           if (state.gate) await state.gate
@@ -317,5 +318,58 @@ describe('actions', () => {
     expect(useAuthStore.getState().session).toBe(fresh)
     expect(useAuthStore.getState().phase).toBe('member')
     expect(h.client.from).not.toHaveBeenCalled()
+  })
+
+  describe('deleteAccount', () => {
+    beforeEach(async () => {
+      h.state.session = session
+      h.state.membershipResult = { data: membershipRow, error: null }
+      h.client.rpc.mockReset()
+      await useAuthStore.getState().init()
+    })
+
+    it('success: RPC args, local sign-out, signedOut and accountDeleted flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      const stopOnline = vi.spyOn(useGearStore.getState(), 'stopOnline')
+      const r = await useAuthStore.getState().deleteAccount('USUŃ')
+      expect(r).toEqual({ ok: true })
+      expect(h.client.rpc).toHaveBeenCalledWith('delete_account', { p_confirm: 'USUŃ' })
+      expect(h.client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+      const s = useAuthStore.getState()
+      expect(s.phase).toBe('signedOut')
+      expect(s.session).toBeNull()
+      expect(s.accountDeleted).toBe(true)
+      expect(stopOnline).toHaveBeenCalled()
+    })
+
+    it('success even when the server-side sign-out throws', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true, workspaceDeleted: true }, error: null })
+      h.client.auth.signOut.mockRejectedValueOnce(new Error('boom'))
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: true })
+      expect(useAuthStore.getState().phase).toBe('signedOut')
+    })
+
+    it.each([
+      ['HAS_LOANS', 'Najpierw zwróć pobrany sprzęt.'],
+      ['CONFIRM_MISMATCH', 'Wpisany tekst się nie zgadza.'],
+      ['CONFLICT', 'Zmienił się skład zespołu. Odśwież stronę i spróbuj ponownie.'],
+      ['NOT_AUTHENTICATED', 'Sesja wygasła. Zaloguj się ponownie.'],
+      ['WEIRD', 'Coś poszło nie tak. Spróbuj ponownie.'],
+    ])('error %s maps to a message and keeps the session', async (code, message) => {
+      h.client.rpc.mockResolvedValue({ data: { ok: false, error: code }, error: null })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, message })
+      const s = useAuthStore.getState()
+      expect(s.phase).toBe('member')
+      expect(s.accountDeleted).toBe(false)
+    })
+
+    it('transport error gives the generic message', async () => {
+      h.client.rpc.mockResolvedValue({ data: null, error: { code: '40P01', message: 'deadlock' } })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({
+        ok: false,
+        message: 'Coś poszło nie tak. Spróbuj ponownie.',
+      })
+      expect(useAuthStore.getState().phase).toBe('member')
+    })
   })
 })

@@ -1,7 +1,8 @@
 import type { Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { useGearStore } from '../store/useGearStore'
-import { authErrorMessage } from './errors'
+import { callRpc } from '../data/rpc'
+import { authErrorMessage, rpcErrorMessage } from './errors'
 import { clearJoinToken, readJoinToken } from './joinToken'
 import { isDemoMode, supabase } from './supabaseClient'
 
@@ -27,6 +28,9 @@ interface AuthState {
   profile: Profile | null
   membership: Membership | null
   error: string | null
+  /** One-shot: the account was just deleted; the login screen shows a farewell notice until dismissed. */
+  accountDeleted: boolean
+  dismissAccountDeleted(): void
   init(): Promise<void>
   refreshMembership(): Promise<void>
   /** `captchaToken`: one-time Turnstile token, required by Supabase once CAPTCHA protection is on. */
@@ -35,6 +39,8 @@ interface AuthState {
   requestPasswordReset(email: string, captchaToken?: string): Promise<ActionResult>
   updatePassword(password: string): Promise<ActionResult>
   signOut(): Promise<ActionResult>
+  /** GDPR account deletion (RPC `delete_account`); on success signs out locally and sets `accountDeleted`. */
+  deleteAccount(confirm: string): Promise<ActionResult>
   /** Test-only helper: unsubscribes and returns to the initial state. */
   reset(): void
 }
@@ -46,6 +52,7 @@ const initialState = () => ({
   profile: null,
   membership: null,
   error: null,
+  accountDeleted: false,
 })
 
 const OK: ActionResult = { ok: true }
@@ -229,6 +236,25 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       // Always clear local state, also if the server call failed.
       clearLocal(true)
       return result
+    },
+
+    dismissAccountDeleted() {
+      if (get().accountDeleted) set({ accountDeleted: false })
+    },
+
+    async deleteAccount(confirm) {
+      if (isDemoMode() || !supabase) return { ok: false, message: rpcErrorMessage('') }
+      const res = await callRpc('delete_account', { p_confirm: confirm })
+      if (!res.ok) return { ok: false, message: rpcErrorMessage(res.error) }
+      // The auth user is gone: a failing server-side sign-out must not matter.
+      try {
+        await supabase.auth.signOut({ scope: 'local' })
+      } catch {
+        /* ignore */
+      }
+      clearLocal(true)
+      set({ accountDeleted: true })
+      return OK
     },
 
     reset() {

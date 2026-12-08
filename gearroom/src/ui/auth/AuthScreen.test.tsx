@@ -247,4 +247,30 @@ describe('AuthScreen — CAPTCHA', () => {
     issue(null)
     expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeDisabled()
   })
+
+  it('po usunięciu konta pokazuje komunikat, który znika po przełączeniu trybu', async () => {
+    useAuthStore.setState({ accountDeleted: true })
+    const user = userEvent.setup()
+    render(<AuthScreen />)
+    expect(screen.getByRole('status')).toHaveTextContent('Konto zostało usunięte. Dziękujemy za korzystanie z Gear Room.')
+    await user.click(screen.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(useAuthStore.getState().accountDeleted).toBe(false)
+  })
+
+  it('komunikat znika po próbie logowania', async () => {
+    useAuthStore.setState({ accountDeleted: true })
+    const user = userEvent.setup()
+    render(<AuthScreen />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('bez flagi nie ma komunikatu', () => {
+    useAuthStore.setState({ accountDeleted: false })
+    render(<AuthScreen />)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
 })
