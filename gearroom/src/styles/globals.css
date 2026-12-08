@@ -41,3 +41,6 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Screen-reader-only text (shared by the app shell and the sign-in screens). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

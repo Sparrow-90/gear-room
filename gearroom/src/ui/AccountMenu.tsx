@@ -32,6 +32,12 @@ export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A link opens a new tab and unmounts with the menu: park the focus on the avatar first.
+  const closeToTrigger = () => {
+    triggerRef.current?.focus();
+    onClose();
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const list = enabled();
@@ -50,6 +56,13 @@ export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut,
         e.stopPropagation();
         triggerRef.current?.focus();
         return onClose();
+      case ' ':
+        // Links answer only Enter natively; Space activates them like the button items.
+        if (document.activeElement instanceof HTMLAnchorElement) {
+          e.preventDefault();
+          document.activeElement.click();
+        }
+        return;
       case 'Tab':
         // Focus moves on from the avatar button, so the menu closing never strands it.
         triggerRef.current?.focus();
@@ -60,8 +73,8 @@ export function AccountMenu({ id, triggerRef, onClose, onEditProfile, onSignOut,
   return (
     <div id={id} ref={ref} className="account-menu" role="menu" aria-label="Konto" onKeyDown={onKeyDown}>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" onClick={onEditProfile}>Edytuj profil</button>
-      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('terms')} onClick={onClose}>Regulamin</a>
-      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('privacy')} onClick={onClose}>Polityka prywatności</a>
+      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('terms')} onClick={closeToTrigger}>Regulamin</a>
+      <a role="menuitem" tabIndex={-1} className="account-menu__item" {...legalLink('privacy')} onClick={closeToTrigger}>Polityka prywatności</a>
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item" disabled={signOutDisabled} onClick={onSignOut}>Wyloguj</button>
       <div role="separator" className="account-menu__sep" />
       <button type="button" role="menuitem" tabIndex={-1} className="account-menu__item account-menu__item--danger" onClick={onDeleteAccount}>Usuń konto</button>

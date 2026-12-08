@@ -16,6 +16,13 @@ describe('legalPageFromPath', () => {
     expect(legalPageFromPath(path)).toBe(page)
   })
 
+  it('vercel.json rewrites both paths, with and without a trailing slash', async () => {
+    const { readFileSync } = await import('node:fs')
+    const cfg = JSON.parse(readFileSync(`${process.cwd()}/vercel.json`, 'utf8')) as { rewrites: { source: string; destination: string }[] }
+    const sources = cfg.rewrites.filter((r) => r.destination === '/index.html').map((r) => r.source)
+    for (const p of ['/regulamin', '/regulamin/', '/polityka-prywatnosci', '/polityka-prywatnosci/']) expect(sources).toContain(p)
+  })
+
   it('paths are the public URLs', () => {
     expect(LEGAL_PATHS).toEqual({ terms: '/regulamin', privacy: '/polityka-prywatnosci' })
   })

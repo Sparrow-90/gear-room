@@ -293,6 +293,15 @@ describe('AuthScreen — Regulamin i Polityka prywatności', () => {
     expect(screen.getByRole('button', { name: 'Załóż konto' })).toBeEnabled()
   })
 
+  it('rejestracja: nieaktywny przycisk mówi dlaczego (opis dla czytników ekranu)', async () => {
+    const user = userEvent.setup()
+    render(<AuthScreen initialMode="register" />)
+    const btn = screen.getByRole('button', { name: 'Załóż konto' })
+    expect(btn).toHaveAccessibleDescription('Zaznacz akceptację Regulaminu, aby założyć konto.')
+    await user.click(screen.getByRole('checkbox', { name: /Akceptuję Regulamin/ }))
+    expect(btn).not.toHaveAccessibleDescription('Zaznacz akceptację Regulaminu, aby założyć konto.')
+  })
+
   it('rejestracja: zdanie o administratorze z linkiem do Polityki, bez pola zgody', () => {
     render(<AuthScreen initialMode="register" />)
     expect(screen.getByText(/Administratorem Twoich danych jest Mateusz Wróbel/)).toBeInTheDocument()

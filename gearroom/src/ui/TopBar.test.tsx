@@ -314,6 +314,30 @@ describe('TopBar — menu pod avatarem', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('picking Regulamin closes the menu and returns focus to the avatar', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    const link = screen.getByRole('menuitem', { name: 'Regulamin' });
+    link.addEventListener('click', (e) => e.preventDefault()); // jsdom: no navigation
+    await user.click(link);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('Space activates a link item like Enter', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    const link = screen.getByRole('menuitem', { name: 'Polityka prywatności' });
+    let clicked = 0;
+    link.addEventListener('click', (e) => { e.preventDefault(); clicked++; });
+    link.focus();
+    await user.keyboard(' ');
+    expect(clicked).toBe(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('a second click on the avatar closes it', async () => {
     const user = userEvent.setup();
     render(<TopBar />);

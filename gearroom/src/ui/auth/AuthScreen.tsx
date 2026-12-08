@@ -166,7 +166,7 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
           {mode === 'register' && (
             <div className="auth-terms">
               <label className="auth-terms__check">
-                <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required />
+                <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
                 <span>Akceptuję <a {...legalLink('terms')}>Regulamin</a>.</span>
               </label>
               <p className="auth-terms__info">
@@ -183,7 +183,17 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
             />
           )}
           {error && <p className="auth-card__error" role="alert" ref={errorRef} tabIndex={-1}>{error.text}</p>}
-          <button type="submit" className="btn btn--primary" disabled={busy || (captchaOn && !captchaToken) || (mode === 'register' && !acceptTerms)}>{SUBMIT[mode]}</button>
+          {mode === 'register' && !acceptTerms && (
+            <p id="auth-terms-hint" className="visually-hidden">Zaznacz akceptację Regulaminu, aby założyć konto.</p>
+          )}
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={busy || (captchaOn && !captchaToken) || (mode === 'register' && !acceptTerms)}
+            aria-describedby={mode === 'register' && !acceptTerms ? 'auth-terms-hint' : undefined}
+          >
+            {SUBMIT[mode]}
+          </button>
           <div className="auth-card__links">
             {mode === 'login' && (
               <>
