@@ -390,7 +390,7 @@ describe('actions', () => {
     })
 
     it('transport error gives the network message', async () => {
-      h.client.rpc.mockResolvedValue({ data: null, error: { code: '40P01', message: 'deadlock' } })
+      h.client.rpc.mockResolvedValue({ data: null, error: { code: '', message: 'TypeError: Failed to fetch' } })
       expect(await useAuthStore.getState().deleteAccount('x')).toEqual({
         ok: false,
         message: 'Brak połączenia z serwerem. Spróbuj ponownie.',
