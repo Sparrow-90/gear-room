@@ -8,7 +8,7 @@ describe('FIXTURE_TYPES', () => {
     expect(FIXTURE_TYPES.shelf).toMatchObject({ width: 2, depth: 0.5, height: 2.1, levels: 3, slotsPerLevel: 3, levelHeights: [0.35, 1.0, 1.65] });
     expect(FIXTURE_TYPES.cabinet).toMatchObject({ width: 1, depth: 0.5, height: 2.0, levels: 4, slotsPerLevel: 2 });
     expect(FIXTURE_TYPES.table).toMatchObject({ width: 1.5, depth: 1, height: 0.75, levels: 1, slotsPerLevel: 3, levelHeights: [0.75] });
-    expect(FIXTURE_TYPES.case).toMatchObject({ width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35] });
+    expect(FIXTURE_TYPES.case).toMatchObject({ width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.2] });
     for (const spec of Object.values(FIXTURE_TYPES)) expect(spec.levelHeights).toHaveLength(spec.levels);
   });
 
