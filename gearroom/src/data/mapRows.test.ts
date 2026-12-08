@@ -56,6 +56,14 @@ describe('mapWorkspace', () => {
     ])
   })
 
+  it('maps memberships.created_at to joinedAt and omits it when absent', () => {
+    const rows = seedRows()
+    rows.members[0].created_at = '2026-12-02T10:00:00+00:00'
+    const users = mapWorkspace(rows).users
+    expect(users[0].joinedAt).toBe('2026-12-02T10:00:00+00:00')
+    expect(users[1]).not.toHaveProperty('joinedAt')
+  })
+
   it('maps the member email when the profile has one', () => {
     const rows = seedRows()
     rows.members[1].profiles = { display_name: 'Piotrek', email: 'piotrek@x.pl' }
@@ -127,6 +135,20 @@ describe('mapWorkspace', () => {
     const s = mapWorkspace(rows)
     expect(s.loans[0]).toMatchObject({ note: 'dla Piotrka', noteUpdatedAt: 't2', noteUpdatedBy: 'admin' })
     expect('note' in s.loans[1] || 'noteUpdatedAt' in s.loans[1] || 'noteUpdatedBy' in s.loans[1]).toBe(false)
+  })
+})
+
+describe('deleted account (null person ids)', () => {
+  it('keeps null borrower, reporter, actor and note author', () => {
+    const rows = seedRows()
+    rows.loans = [{ id: 'l1', workspace_id: W, asset_id: 'a1', borrower_id: null, checked_out_at: 't', returned_at: 't2', return_slot_id: null, note: 'x', note_updated_at: 't3', note_updated_by: null }]
+    rows.issues = [{ id: 'i1', workspace_id: W, asset_id: 'a1', reporter_id: null, description: 'd', status: 'OPEN', created_at: 't', resolved_at: null }]
+    rows.events = [{ id: 'e1', workspace_id: W, asset_id: 'a1', actor_id: null, action: 'CHECKOUT', occurred_at: 't', operation_id: 'o', payload: null } as never]
+    const s = mapWorkspace(rows)
+    expect(s.loans[0].borrowerId).toBeNull()
+    expect(s.loans[0].noteUpdatedBy).toBeNull()
+    expect(s.issues[0].reporterId).toBeNull()
+    expect(s.events[0].actorId).toBeNull()
   })
 })
 

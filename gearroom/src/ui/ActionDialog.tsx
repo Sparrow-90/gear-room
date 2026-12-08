@@ -38,7 +38,7 @@ function actionAllowed(d: GearState, action: DialogAction, assetId: string, user
   if (action === 'checkout') return asset.status === 'AVAILABLE' && !openIssue(d, assetId);
   if (action === 'return') {
     const loan = activeLoan(d, assetId);
-    return !!loan && (loan.borrowerId === userId || isAdminIn(d, userId));
+    return !!loan && (loan.borrowerId != null && loan.borrowerId === userId || isAdminIn(d, userId));
   }
   return asset.status !== 'ARCHIVED' && !openIssue(d, assetId);
 }

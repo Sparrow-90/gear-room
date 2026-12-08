@@ -35,6 +35,13 @@ const consoleErrors = []
 const failures = []
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 
+
+// Signing out lives in the menu under the avatar.
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
+const signOut = async (page) => {
+  await account(page).click()
+  await page.getByRole('menuitem', { name: 'Wyloguj' }).click()
+}
 async function newPage(ctx, label, { expectHttp400 = false } = {}) {
   const page = await ctx.newPage()
   page.on('console', (m) => {
@@ -64,7 +71,7 @@ async function fillLogin(page, email, password) {
 }
 
 async function expectApp(page, name) {
-  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await account(page).waitFor({ timeout: 15000 })
   await page.getByText(name, { exact: false }).first().waitFor({ timeout: 5000 })
   await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 }) // room data loaded
 }
@@ -124,7 +131,7 @@ await scenario('1 login and logout (Mateusz)', async () => {
   await expectApp(page, 'Mateusz')
   if (sawLogin) throw new Error('login screen flashed after reload')
   console.log('OK    6 reload keeps session, no login flash')
-  await page.getByRole('button', { name: 'Wyloguj' }).first().click()
+  await signOut(page)
   await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
   await ctx.close()
 })
@@ -228,8 +235,8 @@ await scenario('5 password reset (Ola)', async () => {
   await page.getByLabel('Hasło').fill(NEW_PASSWORD)
   await page.getByRole('button', { name: 'Ustaw hasło' }).click()
   // after updating, the session stays open and the app shows up
-  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Wyloguj' }).first().click()
+  await account(page).waitFor({ timeout: 15000 })
+  await signOut(page)
   await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
   await fillLogin(page, email, NEW_PASSWORD)
   await expectApp(page, 'Ola')

@@ -18,6 +18,13 @@ beforeEach(() => {
   useGearStore.setState(useGearStore.getInitialState());
 });
 
+describe('ActivityLog — usunięty użytkownik', () => {
+  it('zdarzenie bez autora (actorId null) pokazuje Usunięty użytkownik', () => {
+    load([{ ...ev('1', 'CHECKOUT'), actorId: null }]);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Usunięty użytkownik');
+  });
+});
+
 describe('ActivityLog — notatki', () => {
   it('CHECKOUT z notatką pokazuje ją pod wpisem', () => {
     load([ev('1', 'CHECKOUT', { note: 'Dla Kasi\ndo piątku' })]);

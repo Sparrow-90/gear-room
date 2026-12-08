@@ -15,6 +15,7 @@
     "db:test": "supabase test db",
     "e2e:auth": "node e2e/auth.e2e.mjs",
     "e2e:data": "node e2e/data.e2e.mjs",
+    "e2e:delete-account": "node e2e/delete-account.e2e.mjs",
     "e2e:team": "node e2e/team.e2e.mjs",
     "e2e:profile": "node e2e/profile.e2e.mjs",
     "e2e:realtime": "node e2e/realtime.e2e.mjs",

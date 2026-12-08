@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
@@ -62,6 +62,16 @@ describe('TopBar — tryb z kontem', () => {
     expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reset demo/i })).not.toBeInTheDocument();
+  });
+
+  it('zalogowany, ale nie online: awaryjny przycisk Wyloguj na pasku, avatar bez menu', async () => {
+    expect(useGearStore.getState().mode).not.toBe('online');
+    const user = userEvent.setup();
+    render(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Konto' })).toBeDisabled();
+    expect(screen.queryByRole('menuitem', { name: 'Wyloguj' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(useAuthStore.getState().phase).toBe('signedOut');
   });
 
   it('pokazuje avatar z inicjałami obok imienia', () => {
@@ -185,7 +195,7 @@ describe('TopBar — stan połączenia', () => {
     const dot = screen.getByRole('img', { name: 'Na żywo' });
     expect(dot).toHaveAttribute('data-live', 'live');
     expect(screen.queryByText('Na żywo')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Profil' }).querySelector('.avatar')).toHaveClass('avatar--32');
+    expect(screen.getByRole('button', { name: 'Konto' }).querySelector('.avatar')).toHaveClass('avatar--32');
     // The dot is a sibling of the profile button inside the user group.
     expect(dot.parentElement).toBe(container.querySelector('.topbar__user-group'));
   });
@@ -198,14 +208,14 @@ describe('TopBar — stan połączenia', () => {
   });
 
   // The dot ignores the pointer (it overlaps the avatar), so the hint sits on the element actually hovered.
-  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Profil button carries the hint "Profil · %s"', (live, label) => {
+  it.each(Object.entries(LIVE_LABEL))('%s -> the hovered Konto button carries the hint "Konto · %s"', (live, label) => {
     goOnline(live as keyof typeof LIVE_LABEL);
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', `Ala\nProfil · ${label}`);
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', `Ala\nKonto · ${label}`);
     expect(screen.getByRole('img', { name: label })).not.toHaveAttribute('title');
   });
 
-  it('demo: the Profil hint has no status', () => {
+  it('demo: the Konto hint has no status', () => {
     useAuthStore.setState({
       phase: 'member',
       profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
@@ -213,7 +223,7 @@ describe('TopBar — stan połączenia', () => {
       membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
     });
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala\nProfil');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala\nKonto');
   });
 
   it('dymek nad avatarem: imię i stanowisko z danych zespołu', () => {
@@ -222,14 +232,14 @@ describe('TopBar — stan połączenia', () => {
       data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin', position: 'Kierowniczka planu' }] },
     })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nProfil · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nKonto · Na żywo');
   });
 
   it('dymek bez stanowiska: samo imię', () => {
     goOnline('live');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin' }] } })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('title', 'Ala Kot\nProfil · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot\nKonto · Na żywo');
   });
 
   it('marks the offline dot with a distinct shape', () => {
@@ -241,14 +251,7 @@ describe('TopBar — stan połączenia', () => {
   it('keeps the dot outside the profile button, so it stays exposed when that button is disabled', () => {
     goOnline('live');
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Profil' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
-  });
-
-  it('keeps WYLOGUJ right after the user group', () => {
-    goOnline('live');
-    const { container } = render(<TopBar />);
-    const group = container.querySelector('.topbar__user-group');
-    expect(group?.nextElementSibling).toBe(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(screen.getByRole('button', { name: 'Konto' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
   });
 
   it('updates the dot when the store status changes', () => {
@@ -264,5 +267,205 @@ describe('TopBar — stan połączenia', () => {
     render(<TopBar />);
     expect(useGearStore.getState().live).toBe('off');
     expect(screen.queryByRole('img')).toBeNull();
+  });
+});
+
+describe('TopBar — menu pod avatarem', () => {
+  const goOnline = () => {
+    useAuthStore.setState({
+      phase: 'member',
+      profile: { id: 'p1', email: 'ala@b.pl', displayName: 'Ala' },
+      session: null,
+      membership: { workspaceId: 'w1', workspaceName: 'Studio', role: 'admin' },
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
+  };
+  const trigger = () => screen.getByRole('button', { name: 'Konto' });
+  const items = () => screen.getAllByRole('menuitem').map((i) => i.textContent);
+  beforeEach(() => {
+    stubMatchMedia(false);
+    goOnline();
+  });
+  afterEach(() => useAuthStore.getState().reset());
+
+  it('is closed at first; the avatar button announces a menu and keeps its name', () => {
+    render(<TopBar />);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveAttribute('title', 'Ala\nKonto · Na żywo');
+  });
+
+  it('opens on click: three items in order, the first focused, no Wyloguj in the bar', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    expect(screen.queryByRole('button', { name: 'Wyloguj' })).toBeNull();
+    await user.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(items()).toEqual(['Edytuj profil', 'Wyloguj', 'Usuń konto']);
+    const menu = screen.getByRole('menu');
+    const sep = within(menu).getByRole('separator');
+    expect(sep.previousElementSibling).toHaveTextContent('Wyloguj');
+    expect(sep.nextElementSibling).toHaveTextContent('Usuń konto');
+    expect(screen.getByRole('menuitem', { name: 'Edytuj profil' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a second click on the avatar closes it', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    await user.click(trigger());
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('ArrowDown opens it from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    trigger().focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Edytuj profil' })).toHaveFocus();
+  });
+
+  it('arrows, Home and End move the focus and wrap', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    const [edit, out, del] = ['Edytuj profil', 'Wyloguj', 'Usuń konto'].map((n) => screen.getByRole('menuitem', { name: n }));
+    await user.keyboard('{ArrowDown}');
+    expect(out).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(del).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(edit).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(del).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(edit).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(del).toHaveFocus();
+  });
+
+  it('skips a disabled Wyloguj while a layout save runs', async () => {
+    act(() => {
+      useGearStore.setState(useGearStore.getInitialState());
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: true } }));
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    expect(screen.getByRole('menuitem', { name: 'Wyloguj' })).toBeDisabled();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Usuń konto' })).toHaveFocus();
+  });
+
+  it('Escape closes it and returns the focus to the avatar button', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('Tab and a click outside close it', async () => {
+    const user = userEvent.setup();
+    render(<><TopBar /><button type="button">poza</button></>);
+    await user.click(trigger());
+    await user.tab();
+    expect(screen.queryByRole('menu')).toBeNull();
+    await user.click(trigger());
+    await user.click(screen.getByRole('button', { name: 'poza' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('Edytuj profil opens the profile dialog and closes the menu', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitem', { name: 'Edytuj profil' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'PROFIL' })).toBeInTheDocument();
+  });
+
+  it('Wyloguj signs out', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitem', { name: 'Wyloguj' }));
+    expect(useAuthStore.getState().phase).toBe('signedOut');
+  });
+
+  it('Wyloguj with an unsaved draft asks first', async () => {
+    act(() => {
+      useGearStore.setState(useGearStore.getInitialState());
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, dirty: true } }));
+    const confirmDiscard = vi.fn();
+    const user = userEvent.setup();
+    render(<TopBar confirmDiscard={confirmDiscard} />);
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitem', { name: 'Wyloguj' }));
+    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().phase).toBe('member');
+  });
+
+  it('Wyloguj is disabled while a layout save runs', async () => {
+    act(() => {
+      useGearStore.setState(useGearStore.getInitialState());
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, saving: true } }));
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    expect(screen.getByRole('menuitem', { name: 'Wyloguj' })).toBeDisabled();
+  });
+
+  it('Usuń konto opens the delete dialog; Anuluj closes it and the focus is back on the avatar', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitem', { name: 'Usuń konto' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+    const dlg = screen.getByRole('dialog', { name: 'USUŃ KONTO' });
+    await user.click(within(dlg).getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('Usuń konto with an unsaved draft asks first', async () => {
+    act(() => {
+      useGearStore.setState(useGearStore.getInitialState());
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().enterBuild();
+    });
+    useGearStore.setState({ mode: 'online', workspaceId: 'w1', currentUserId: 'p1', live: 'live' });
+    useGearStore.setState((s) => ({ build: s.build && { ...s.build, dirty: true } }));
+    const confirmDiscard = vi.fn();
+    const user = userEvent.setup();
+    render(<TopBar confirmDiscard={confirmDiscard} />);
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitem', { name: 'Usuń konto' }));
+    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('demo mode has no menu', () => {
+    useAuthStore.getState().reset();
+    useGearStore.setState(useGearStore.getInitialState());
+    render(<TopBar />);
+    expect(screen.queryByRole('button', { name: 'Konto' })).toBeNull();
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: /reset demo/i })).toBeInTheDocument();
   });
 });

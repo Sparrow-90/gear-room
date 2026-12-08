@@ -13,6 +13,16 @@ function ok(r: ReturnType<typeof checkout>): GearState {
   return r.state;
 }
 
+describe('selectAssetView — usunięty pożyczający', () => {
+  it('pożyczka z borrowerId null: brak borrower, bez wyjątku', () => {
+    const s = ok(checkout(createSeed(), 'GR-0001', ctx('u-kuba', 'o1')));
+    const nulled: GearState = { ...s, loans: s.loans.map((l) => ({ ...l, borrowerId: null })) };
+    const view = selectAssetView(nulled, 'GR-0001');
+    expect(view?.loan?.borrowerId).toBeNull();
+    expect(view?.borrower).toBeUndefined();
+  });
+});
+
 describe('selectAssetView', () => {
   it('zwraca widok z home slotem i regałem; bez wypożyczenia i zgłoszenia', () => {
     const view = selectAssetView(createSeed(), 'GR-0001');

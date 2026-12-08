@@ -58,6 +58,13 @@ const failures = []
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 let current = '-'
 
+
+// Signing out lives in the menu under the avatar.
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
+const signOut = async (page) => {
+  await account(page).click()
+  await page.getByRole('menuitem', { name: 'Wyloguj' }).click()
+}
 async function newPage(label) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
@@ -82,7 +89,8 @@ async function login(page, email) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
-  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  // Accounts without an organisation land on onboarding, which has its own „Wyloguj” link and no avatar menu.
+  await account(page).or(page.getByRole('button', { name: 'Wyloguj', exact: true })).first().waitFor({ timeout: 15000 })
 }
 async function loginApp(page, email) {
   await login(page, email)

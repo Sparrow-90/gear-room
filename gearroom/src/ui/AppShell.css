@@ -78,7 +78,7 @@
 @media (max-width: 760px) {
   .app-shell { height: 100dvh; }
   .topbar__cell { padding: 10px 12px; }
-  /* Row 1: logo, search icon, avatar with status dot, WYLOGUJ. Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
+  /* Row 1: logo, search icon, avatar with status dot (the account menu opens under it). Row 2 (when open): search. Row 3: tabs. Row 4: demo user select. */
   .topbar__logo { order: 1; flex: 1 1 auto; min-width: 0; font-size: 20px; }
   .topbar__search-toggle { order: 2; display: flex; justify-content: center; width: 48px; border-right: 0; }
   .topbar[data-search-open='true'] .topbar__search-toggle { background: var(--ink); color: var(--panel); }
@@ -108,7 +108,15 @@
   .app-shell[data-sheet-open='true'] .list-view,
   .app-shell[data-sheet-open='true'] .activity { padding-bottom: 88px; }
 }
-.topbar__user-group { position: relative; }
+.topbar__user-group { position: relative; margin-left: auto; border-right: 0; border-left: var(--line); }
+.topbar__user-group + .topbar__reset { margin-left: 0; border-left: var(--line); }
+/* Dropdown under the avatar (mockup "Menu pod avatarem"), right-aligned to the user group. */
+.account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 210px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.12); text-transform: none; letter-spacing: 0; }
+.account-menu__item { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; }
+.account-menu__item:hover:not(:disabled), .account-menu__item:focus-visible { background: var(--bg); }
+.account-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
+.account-menu__sep { border-top: var(--line); }
+.account-menu__item--danger { color: var(--danger-ink); }
 .topbar__account { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; transition: transform var(--d-press) var(--ease-out); }
 .topbar__account:disabled { cursor: default; }
 .topbar__account:not(:disabled):active { transform: scale(0.97); }

@@ -194,6 +194,12 @@ describe('useGearStore — zespół', () => {
     expect(rows[1].loans).toEqual([{ assetId: 'GR-0001', name: 'Sony FX3', assetCode: 'GR-0001', since: SINCE }]);
   });
 
+  it('teamOf: pożyczka z borrowerId null nie trafia do nikogo', async () => {
+    await goOnline();
+    useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: null })) } }));
+    expect(teamOf(useGearStore.getState()).every((r) => r.loans.length === 0)).toBe(true);
+  });
+
   it('revokeInvitation z INVITE_INVALID: kod w lastError i przeładowanie obu stanów', async () => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: 'INVITE_INVALID' });

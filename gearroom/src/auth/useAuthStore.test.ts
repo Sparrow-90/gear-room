@@ -24,6 +24,7 @@ const h = vi.hoisted(() => {
       updateUser: vi.fn(),
       signOut: vi.fn(async () => ({ error: null })),
     },
+    rpc: vi.fn(),
     from: vi.fn(() => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => {
           if (state.gate) await state.gate
@@ -317,5 +318,85 @@ describe('actions', () => {
     expect(useAuthStore.getState().session).toBe(fresh)
     expect(useAuthStore.getState().phase).toBe('member')
     expect(h.client.from).not.toHaveBeenCalled()
+  })
+
+  describe('deleteAccount', () => {
+    beforeEach(async () => {
+      h.state.session = session
+      h.state.membershipResult = { data: membershipRow, error: null }
+      h.client.rpc.mockReset()
+      await useAuthStore.getState().init()
+    })
+
+    it('success: RPC args, local sign-out, signedOut and accountDeleted flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      const stopOnline = vi.spyOn(useGearStore.getState(), 'stopOnline')
+      const r = await useAuthStore.getState().deleteAccount('USUŃ')
+      expect(r).toEqual({ ok: true })
+      expect(h.client.rpc).toHaveBeenCalledWith('delete_account', { p_confirm: 'USUŃ' })
+      expect(h.client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+      const s = useAuthStore.getState()
+      expect(s.phase).toBe('signedOut')
+      expect(s.session).toBeNull()
+      expect(s.accountDeleted).toBe(true)
+      expect(stopOnline).toHaveBeenCalled()
+    })
+
+    it('success even when the server-side sign-out throws', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true, workspaceDeleted: true }, error: null })
+      h.client.auth.signOut.mockRejectedValueOnce(new Error('boom'))
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: true })
+      expect(useAuthStore.getState().phase).toBe('signedOut')
+    })
+
+    it('a missing function (PGRST202) shows the generic message, not the network one', async () => {
+      h.client.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, code: 'SERVER_ERROR', message: 'Coś poszło nie tak. Spróbuj ponownie.' })
+      expect(useAuthStore.getState().phase).toBe('member')
+    })
+
+    it.each([
+      ['HAS_LOANS', 'Najpierw zwróć pobrany sprzęt.'],
+      ['CONFIRM_MISMATCH', 'Wpisany tekst się nie zgadza.'],
+      ['CONFLICT', 'Zmienił się skład zespołu. Odśwież stronę i spróbuj ponownie.'],
+      ['NOT_AUTHENTICATED', 'Sesja wygasła. Zaloguj się ponownie.'],
+      ['WEIRD', 'Coś poszło nie tak. Spróbuj ponownie.'],
+    ])('error %s maps to a message and keeps the session', async (code, message) => {
+      h.client.rpc.mockResolvedValue({ data: { ok: false, error: code }, error: null })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, code, message })
+      const s = useAuthStore.getState()
+      expect(s.phase).toBe('member')
+      expect(s.accountDeleted).toBe(false)
+    })
+
+    it('the deferred SIGNED_OUT clearLocal keeps the flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      await useAuthStore.getState().deleteAccount('x')
+      useAuthStore.setState({ session: session as never })
+      h.state.authCb?.('SIGNED_OUT', null)
+      await new Promise((r) => setTimeout(r, 10))
+      expect(useAuthStore.getState().phase).toBe('signedOut')
+      expect(useAuthStore.getState().accountDeleted).toBe(true)
+    })
+
+    it('a session arriving via the auth listener clears the flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      await useAuthStore.getState().deleteAccount('x')
+      expect(useAuthStore.getState().accountDeleted).toBe(true)
+      h.state.session = { user: { id: 'u2', email: 'c@d.pl', user_metadata: {} } }
+      h.state.authCb?.('SIGNED_IN', h.state.session)
+      await vi.waitFor(() => expect(useAuthStore.getState().phase).toBe('member'))
+      expect(useAuthStore.getState().accountDeleted).toBe(false)
+    })
+
+    it('transport error gives the network message', async () => {
+      h.client.rpc.mockResolvedValue({ data: null, error: { code: '', message: 'TypeError: Failed to fetch' } })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({
+        ok: false,
+        code: 'NETWORK',
+        message: 'Brak połączenia z serwerem. Spróbuj ponownie.',
+      })
+      expect(useAuthStore.getState().phase).toBe('member')
+    })
   })
 })

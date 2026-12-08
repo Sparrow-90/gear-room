@@ -57,8 +57,8 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const { asset, homeSlot, loan, issue } = view;
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
-  const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId === currentUserId);
-  const canEditNote = !!loan && (isAdmin || loan.borrowerId === currentUserId);
+  const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId != null && loan.borrowerId === currentUserId);
+  const canEditNote = !!loan && (isAdmin || loan.borrowerId != null && loan.borrowerId === currentUserId);
   const canReport = (asset.status === 'AVAILABLE' || asset.status === 'CHECKED_OUT') && !issue;
   // Catalog actions (admin): retired gear can't be edited; gear out on loan can be edited but not archived (R5).
   const canEdit = isAdmin && asset.status !== 'ARCHIVED';
@@ -135,7 +135,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
               {loan.note ? (
                 <>
                   <p className="asset-card__note-text">{loan.note}</p>
-                  {loan.noteUpdatedAt && loan.noteUpdatedBy && (
+                  {loan.noteUpdatedAt && loan.noteUpdatedBy !== undefined && (
                     <span className="asset-card__note-meta">
                       zmieniona {formatTime(loan.noteUpdatedAt)} · {actorName(data, loan.noteUpdatedBy)}
                     </span>

@@ -43,6 +43,13 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const contexts = []
 let current = '-'
 
+
+// Signing out lives in the menu under the avatar.
+const account = (page) => page.getByRole('button', { name: 'Konto', exact: true })
+const signOut = async (page) => {
+  await account(page).click()
+  await page.getByRole('menuitem', { name: 'Wyloguj' }).click()
+}
 async function newPage(label) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   contexts.push(ctx)
@@ -68,7 +75,7 @@ async function login(page, email) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
-  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await account(page).waitFor({ timeout: 15000 })
   await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 }
 const goList = (page) => page.getByRole('button', { name: 'LISTA' }).click()
@@ -245,7 +252,7 @@ await scenario('6b Mateusz adds headphones: listed in the Słuchawki group, stil
 
 await scenario('7 account switch in one tab: Ania never sees Studio A data, even in the first frame', async () => {
   await mateusz.getByRole('button', { name: 'LISTA' }).click()
-  await mateusz.getByRole('button', { name: 'Wyloguj' }).first().click()
+  await signOut(mateusz)
   await mateusz.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
   // Record every body text change from now on, so no intermediate frame can leak a Studio A name.
   await mateusz.evaluate((names) => {
@@ -257,7 +264,7 @@ await scenario('7 account switch in one tab: Ania never sees Studio A data, even
   await mateusz.getByLabel('E-mail').fill('ania@studio-b.test')
   await mateusz.getByLabel('Hasło').fill(PASSWORD)
   await mateusz.getByRole('button', { name: 'Zaloguj się' }).click()
-  await mateusz.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await account(mateusz).waitFor({ timeout: 15000 })
   await mateusz.screenshot({ path: `${SHOTS}/d-po-zalogowaniu-ani.png` })
   await goList(mateusz)
   // Ania's two asset rows are rendered before the leak check.

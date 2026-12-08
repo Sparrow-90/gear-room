@@ -10,7 +10,7 @@ export function selectAssetView(s: GearState, assetId: string): AssetView | unde
   const homeSlot = asset.homeSlotId === null ? undefined : s.slots.find((sl) => sl.id === asset.homeSlotId);
   const fixture = homeSlot ? s.fixtures.find((f) => f.id === homeSlot.fixtureId) : undefined;
   const loan = activeLoan(s, assetId);
-  const borrower = loan ? s.users.find((u) => u.id === loan.borrowerId) : undefined;
+  const borrower = loan && loan.borrowerId != null ? s.users.find((u) => u.id === loan.borrowerId) : undefined;
   const issue = openIssue(s, assetId);
   return { asset, homeSlot, fixture, loan, borrower, issue };
 }

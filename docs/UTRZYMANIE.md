@@ -65,6 +65,14 @@ Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje dział
 2. Supabase → Authentication → Logs: błędy SMTP.
 3. Jeśli Google zablokował wysyłkę albo unieważnił hasło do aplikacji: wygeneruj nowe (myaccount.google.com/apppasswords na koncie powiadomień) i wpisz je w Supabase → Authentication → Emails → SMTP Settings.
 
+### Usuwanie kont (RODO)
+- Kto chce zniknąć, robi to sam: avatar → „Usuń konto”. Funkcja `delete_account` usuwa imię, e-mail, avatar, stanowisko i członkostwo oraz zaproszenia wystawione na ten e-mail; jedyna osoba w studiu usuwa razem z kontem całe studio (pokój, sprzęt, historia).
+- Zostaje historia studia jako „Usunięty użytkownik” oraz teksty wpisane przez ludzi (notatki do pobrań, opisy usterek) — mogą zawierać dane osobowe, jeśli ktoś je tam wpisał.
+- **Nigdy nie usuwaj użytkowników bezpośrednio w panelu Supabase** (Authentication → Users). Pomija to sprawdzenie pobranego sprzętu, przekazanie roli admina, usunięcie studia i czyszczenie zaproszeń. Zawsze przez aplikację (lub RPC).
+- `auth.audit_log_entries` w Supabase zachowuje identyfikatory i adresy e-mail z logów logowania — warto o tym wspomnieć w polityce prywatności.
+- `auth.flow_state` (wiersze PKCE, bez klucza obcego do użytkowników) może przez krótki czas zachować identyfikator usuniętego użytkownika; wiersze są tymczasowe, ale warto o tym wspomnieć w polityce prywatności.
+- Wdrożenie nowej wersji: migracja do chmury przed aplikacją; funkcja wymaga prawa `DELETE` na `auth.users` (`select has_table_privilege('postgres','auth.users','DELETE');`).
+
 ### Przejście na profesjonalną wysyłkę i własną domenę
 Domena + Resend (lub inny dostawca SMTP): w Supabase zmieniasz tylko ustawienia SMTP, a w Vercelu dodajesz domenę. Potem w Supabase → Authentication → URL Configuration zmień Site URL i Redirect URL na nową domenę (gwiazdki tylko po własnej domenie, np. `https://twoja-domena.pl/**`, nigdy `*.vercel.app`).
 

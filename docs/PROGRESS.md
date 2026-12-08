@@ -295,6 +295,18 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - **Kolejność wdrożenia:** przed wdrożeniem frontendu wypchnąć migrację `20261208000021_walls_all.sql` do chmury (`npx supabase db push --remote`), inaczej zapis mebli ściennych na ścianie przedniej i prawej się nie uda; karty ze starą wersją aplikacji wymagają przeładowania.
 - Testy: pgTAP `15_walls_all.test.sql`, jednostkowe (wall, viewQuarter, store), e2e `hanger`/`pegboard`/`standbox`/`data` przeszły lokalnie; sprawdzenie wzrokowe czterech ćwiartek z meblem na każdej ścianie.
 
+## Usuwanie konta (gałąź `feat/delete-account`, 2026-12-08)
+- Avatar otwiera menu: „Edytuj profil”, „Wyloguj” (przeniesione z paska), „Usuń konto” (czerwone). Poza trybem online (bez menu) pasek zachowuje awaryjny przycisk „Wyloguj”; ekran onboardingu ma własny.
+- RPC `delete_account(p_confirm)` (migracja `20261208000022_delete_account.sql`), jedna transakcja: **A** zwykły członek (potwierdzenie `USUŃ`), **B** jedyny admin z innymi osobami (rolę dostaje osoba najdłużej w studiu, remis: najmniejsze id), **C** jedyna osoba w studiu (usuwane jest całe studio; potwierdzeniem jest nazwa studia), **D** pobrany sprzęt blokuje usunięcie (`HAS_LOANS`; okno pokazuje listę i „Pokaż na liście”).
+- Historia zostaje zanonimizowana: pobrania, zwroty i zgłoszenia pokazują „Usunięty użytkownik”; imię, e-mail, avatar i stanowisko znikają, osoba znika z ZESPOŁU.
+- Zaproszenia wystawione na e-mail tej osoby są usuwane; teksty wpisane przez ludzi (notatki, opisy usterek) zostają w historii bez zmian (decyzja użytkownika).
+- Po sukcesie sesja jest zamykana lokalnie, a ekran logowania pokazuje „Konto zostało usunięte. Dziękujemy za korzystanie z Gear Room.”. Przeglądarka loguje jeden niegroźny błąd 403 z `/auth/v1/logout` (konto już nie istnieje); e2e dopuszcza go tylko w tej postaci.
+- **Kolejność wdrożenia:** najpierw migracja do chmury, potem merge i wdrożenie aplikacji (stara baza nie zna RPC). Przed wypchnięciem sprawdzić w chmurze (tylko odczyt): `select has_table_privilege('postgres','auth.users','DELETE');` — musi zwrócić `true`, inaczej funkcja nie usunie użytkownika.
+- Przy okazji: `pickSuccessor` porównuje daty jako chwile (`Date.parse`), a nie jako tekst; e2e `team` czeka na przycisk „Wyloguj” także na ekranie onboardingu (konta bez organizacji nie mają menu avatara).
+- Prywatność: `auth.audit_log_entries` (logi logowania) oraz `auth.flow_state` (tymczasowe wiersze PKCE, bez klucza obcego) mogą przez jakiś czas zachować identyfikator lub e-mail usuniętej osoby — do polityki prywatności (`docs/UTRZYMANIE.md`).
+- Poprawki po przeglądzie końcowym: osoba bez studia usuwa konto z ekranu onboardingu („Usuń konto” obok „Wyloguj”); `callRpc` odróżnia błędy serwera (`SERVER_ERROR`, np. brak funkcji `PGRST202`) od braku sieci; `CONFIRM_MISMATCH` przy aktywnym przycisku znaczy „skład studia się zmienił”; `return_asset` i `set_loan_note` mają ten sam bezpieczny dla NULL warunek `is distinct from` (pobranie osoby usuniętej nie jest już otwarte dla każdego członka); przycisk avatara nazywa się „Konto”, a w menu jest separator.
+- Testy: pgTAP `16_delete_account.test.sql` (111 asercji), jednostkowe (store, menu, okno, TopBar), nowe e2e `npm run e2e:delete-account` (A/D, B, C, osoba bez studia; uruchamiać raz po `npx supabase db reset`, bo usuwa użytkowników seeda) oraz `auth`, `team`, `profile`, `data`, `notes` po zmianach w menu.
+
 ## Następny krok
 - Dokończyć chmurę (lista wyżej). Potem opcjonalnie kolor mebli (notatka 7).
 - Prototyp w Figma Make jest odłożony na później.

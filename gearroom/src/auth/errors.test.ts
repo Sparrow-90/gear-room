@@ -33,6 +33,10 @@ describe('rpcErrorMessage', () => {
     ['INVITE_INVALID', 'Zaproszenie lub kod jest nieważny albo wygasł.'],
     ['EMPTY_NAME', 'Podaj nazwę organizacji.'],
     ['INVALID_INPUT', 'Nazwa może mieć najwyżej 80 znaków.'],
+    ['HAS_LOANS', 'Najpierw zwróć pobrany sprzęt.'],
+    ['CONFIRM_MISMATCH', 'Wpisany tekst się nie zgadza.'],
+    ['CONFLICT', 'Zmienił się skład zespołu. Odśwież stronę i spróbuj ponownie.'],
+    ['NOT_AUTHENTICATED', 'Sesja wygasła. Zaloguj się ponownie.'],
     ['WHATEVER', 'Coś poszło nie tak. Spróbuj ponownie.'],
   ])('maps %s', (code, text) => {
     expect(rpcErrorMessage(code)).toBe(text)

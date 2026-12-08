@@ -1,7 +1,8 @@
 import type { Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { useGearStore } from '../store/useGearStore'
-import { authErrorMessage } from './errors'
+import { callRpc } from '../data/rpc'
+import { authErrorMessage, NETWORK_MESSAGE, rpcErrorMessage } from './errors'
 import { clearJoinToken, readJoinToken } from './joinToken'
 import { isDemoMode, supabase } from './supabaseClient'
 
@@ -19,7 +20,8 @@ export interface Profile {
   displayName: string
 }
 
-export type ActionResult = { ok: true } | { ok: false; message: string }
+/** `code` is the server's error code, where there is one (deleteAccount). */
+export type ActionResult = { ok: true } | { ok: false; message: string; code?: string }
 
 interface AuthState {
   phase: AuthPhase
@@ -27,6 +29,9 @@ interface AuthState {
   profile: Profile | null
   membership: Membership | null
   error: string | null
+  /** One-shot: the account was just deleted; the login screen shows a farewell notice until dismissed. */
+  accountDeleted: boolean
+  dismissAccountDeleted(): void
   init(): Promise<void>
   refreshMembership(): Promise<void>
   /** `captchaToken`: one-time Turnstile token, required by Supabase once CAPTCHA protection is on. */
@@ -35,6 +40,8 @@ interface AuthState {
   requestPasswordReset(email: string, captchaToken?: string): Promise<ActionResult>
   updatePassword(password: string): Promise<ActionResult>
   signOut(): Promise<ActionResult>
+  /** GDPR account deletion (RPC `delete_account`); on success signs out locally and sets `accountDeleted`. */
+  deleteAccount(confirm: string): Promise<ActionResult>
   /** Test-only helper: unsubscribes and returns to the initial state. */
   reset(): void
 }
@@ -46,6 +53,7 @@ const initialState = () => ({
   profile: null,
   membership: null,
   error: null,
+  accountDeleted: false,
 })
 
 const OK: ActionResult = { ok: true }
@@ -71,6 +79,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       clearLocal(get().session !== null)
       return
     }
+    // Someone signed in (any path): the farewell notice belongs to the previous visit only.
+    if (get().accountDeleted) set({ accountDeleted: false })
     const prev = get().session
     if (prev && prev.user.id !== session.user.id) {
       // Another user took over (e.g. sign-in in another tab): drop everything of the previous one.
@@ -108,13 +118,13 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   }
 
   /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
-  function clearLocal(wipeJoinToken: boolean): void {
+  function clearLocal(wipeJoinToken: boolean, markAccountDeleted = false): void {
     loadSeq++
     // An invitation must not leak to the next account on a shared device.
     if (wipeJoinToken) clearJoinToken()
     useGearStore.getState().exitBuild()
     useGearStore.getState().stopOnline()
-    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut' })
+    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut', ...(markAccountDeleted ? { accountDeleted: true } : {}) })
   }
 
   function settleSafe(session: Session | null): void {
@@ -229,6 +239,24 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       // Always clear local state, also if the server call failed.
       clearLocal(true)
       return result
+    },
+
+    dismissAccountDeleted() {
+      if (get().accountDeleted) set({ accountDeleted: false })
+    },
+
+    async deleteAccount(confirm) {
+      if (isDemoMode() || !supabase) return { ok: false, message: rpcErrorMessage('') }
+      const res = await callRpc('delete_account', { p_confirm: confirm })
+      if (!res.ok) return { ok: false, code: res.error, message: res.error === 'NETWORK' ? NETWORK_MESSAGE : rpcErrorMessage(res.error) }
+      // The auth user is gone: a failing server-side sign-out must not matter.
+      try {
+        await supabase.auth.signOut({ scope: 'local' })
+      } catch {
+        /* ignore */
+      }
+      clearLocal(true, true)
+      return OK
     },
 
     reset() {

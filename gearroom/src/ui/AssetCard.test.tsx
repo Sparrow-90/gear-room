@@ -372,6 +372,16 @@ describe('AssetCard — były członek', () => {
   });
 });
 
+describe('AssetCard — usunięty użytkownik', () => {
+  it('pożyczka z borrowerId null: HOLDER i autor notatki to „Usunięty użytkownik”, bez wyjątku', async () => {
+    await useGearStore.getState().checkoutAsset('GR-0001', { note: 'dla Kasi' });
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: null, noteUpdatedBy: null })) } })));
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('HOLDER').nextElementSibling).toHaveTextContent('Usunięty użytkownik');
+    expect(screen.getByText(/zmieniona/)).toHaveTextContent('Usunięty użytkownik');
+  });
+});
+
 describe('AssetCard — operationId wycofania', () => {
   it('po NETWORK ponowne potwierdzenie używa tego samego operationId; po sukcesie nowy', async () => {
     const user = userEvent.setup();

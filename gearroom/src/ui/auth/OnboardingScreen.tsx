@@ -5,6 +5,7 @@ import { supabase } from '../../auth/supabaseClient'
 import { useAuthStore } from '../../auth/useAuthStore'
 import '../shared.css'
 import './AuthScreen.css'
+import { DeleteAccountDialog } from '../DeleteAccountDialog'
 import { AuthBrand } from './AuthScreen'
 
 interface Invitation {
@@ -40,6 +41,7 @@ export function OnboardingScreen() {
   const [invitations, setInvitations] = useState<Invitation[]>([])
   const [code, setCode] = useState(() => readJoinToken() ?? '')
   const [name, setName] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const codeRef = useRef<HTMLInputElement>(null)
@@ -170,7 +172,11 @@ export function OnboardingScreen() {
           <button type="submit" className="btn btn--primary" disabled={busy}>Utwórz</button>
         </div>
       </form>
-      <button type="button" className="auth-card__link" onClick={() => void signOut()}>Wyloguj</button>
+      <div className="auth-card__links">
+        <button type="button" className="auth-card__link" onClick={() => void signOut()}>Wyloguj</button>
+        <button type="button" className="auth-card__link" onClick={() => setDeleteOpen(true)}>Usuń konto</button>
+      </div>
+      {deleteOpen && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
     </div>
   )
 }

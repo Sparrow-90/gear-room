@@ -185,6 +185,16 @@ describe('useGearStore — tryb online', () => {
     expect(errorMessage.NETWORK).toBe('Brak połączenia z serwerem. Spróbuj ponownie.');
   });
 
+  it('SERVER_ERROR (e.g. 40P01 from callRpc): generic text, not "Nieprawidłowe dane", no reload', async () => {
+    await goOnline();
+    rpc.mockResolvedValueOnce({ ok: false, error: 'SERVER_ERROR' });
+    expect(await useGearStore.getState().reportIssue('GR-0001', 'opis', 'op')).toBe(false);
+    expect(useGearStore.getState().lastError).toBe('SERVER_ERROR');
+    expect(load).not.toHaveBeenCalled();
+    expect(errorMessage.SERVER_ERROR).toBe('Coś poszło nie tak. Spróbuj ponownie.');
+    expect(errorMessage.SERVER_ERROR).not.toBe(errorMessage.INVALID_INPUT);
+  });
+
   it.each(['EMPTY_NAME', 'INVALID_INPUT', 'INVALID_LAYOUT'])('%s nie przeładowuje danych', async (code) => {
     await goOnline();
     rpc.mockResolvedValueOnce({ ok: false, error: code });
