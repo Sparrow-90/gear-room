@@ -65,11 +65,14 @@ describe('slotMount / slotAccepts', () => {
 
 describe('onWall — tablica', () => {
   const peg = (over: Partial<Fixture> = {}): Fixture => ({ id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica P', x: 0.6, z: -2.9, rotation: 0, ...over });
-  it('tyłem do tylnej albo lewej ściany tak; w pokoju nie', () => {
+  it('tyłem do ściany tak; w pokoju nie', () => {
     expect(onWall(peg())).toBe(true);
     expect(onWall(peg({ rotation: 90, x: -3.9, z: 0.6 }))).toBe(true);
     expect(onWall(peg({ z: 0.1 }))).toBe(false);
     expect(onWall(peg({ rotation: 180 }))).toBe(false);
+    expect(onWall(peg({ rotation: 180, z: 2.9 }))).toBe(true);
+    expect(onWall(peg({ rotation: 270, x: 3.9, z: 0.6 }))).toBe(true);
+    expect(onWall(peg({ rotation: 270, x: 3.8, z: 0.6 }))).toBe(false);
   });
 });
 
@@ -79,10 +82,21 @@ describe('onWall', () => {
     expect(onWall(hanger({ rotation: 90, x: -3.85, z: 0.25 }))).toBe(true);
   });
 
+  it('wieszak tyłem do przedniej (180) albo prawej (270) ściany → true; w środku albo z tyłem do złej ściany → false', () => {
+    expect(onWall(hanger({ rotation: 180, z: 2.85 }))).toBe(true);
+    expect(onWall(hanger({ rotation: 270, x: 3.85, z: 0.25 }))).toBe(true);
+    expect(onWall(hanger({ rotation: 180, z: 0.15 }))).toBe(false);
+    expect(onWall(hanger({ rotation: 270, x: 0.15, z: 0.25 }))).toBe(false);
+    // rotation 180 at the back wall / 270 at the left wall: the back faces the room.
+    expect(onWall(hanger({ rotation: 180, z: -2.85 }))).toBe(false);
+    expect(onWall(hanger({ rotation: 270, x: -3.85, z: 0.25 }))).toBe(false);
+    // rotation 0 at the front wall.
+    expect(onWall(hanger({ rotation: 0, z: 2.85 }))).toBe(false);
+  });
+
   it('wieszak na środku, przy złej rotacji albo przy innej ścianie → false', () => {
     expect(onWall(hanger({ z: 0.15 }))).toBe(false);
     expect(onWall(hanger({ rotation: 180 }))).toBe(false);
-    expect(onWall(hanger({ rotation: 270, x: -3.85, z: 0.25 }))).toBe(false);
     // rotation 90 at the back wall: its back faces -x, not the wall.
     expect(onWall(hanger({ rotation: 90, x: 0.15, z: -2.25 }))).toBe(false);
     // rotation 0 against the left wall only.

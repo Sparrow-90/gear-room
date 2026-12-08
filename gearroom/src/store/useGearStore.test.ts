@@ -364,14 +364,14 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
     expect(shelf().rotation).toBe(180);
   });
 
-  it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na drugą ścianę', () => {
+  it('przeciągnięcie przyciąga do ściany, „obrót” przenosi na kolejną ścianę', () => {
     asAdminInBuild();
     st().addDraftFixture('pegboard');
     st().moveDraftFixture('F-B', -3.6, 1.1);
     expect(pegOf().rotation).toBe(90);
     expect(onWall(pegOf())).toBe(true);
     st().rotateDraftFixture('F-B');
-    expect(pegOf().rotation).toBe(0);
+    expect(pegOf().rotation).toBe(180);
     expect(onWall(pegOf())).toBe(true);
     expect(draftIssues(st())).toEqual([]);
   });
@@ -387,6 +387,33 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
 
 describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
   const hangerOf = () => st().build!.draft.find((f) => f.type === 'hanger')!;
+
+  it('nowy wieszak ląduje na ścianie widocznej w bieżącym widoku (ćwiartka 0: tylna, 2: przednia)', () => {
+    asAdminInBuild();
+    st().setShownQuarter(0);
+    st().addDraftFixture('hanger');
+    expect(hangerOf().rotation).toBe(0);
+    st().exitBuild();
+    asAdminInBuild();
+    st().setShownQuarter(2);
+    st().addDraftFixture('hanger');
+    expect(hangerOf().rotation).toBe(180);
+  });
+
+  it('gdy widoczne ściany są pełne, nowy wieszak ląduje na pozostałych', () => {
+    asAdminInBuild();
+    st().setShownQuarter(2);
+    // fill the front and right walls, then one more must go to back/left (rotation 0 or 90)
+    let guard = 0;
+    while (guard++ < 100) {
+      st().addDraftFixture('hanger');
+      const last = st().build!.draft.filter((f) => f.type === 'hanger').at(-1)!;
+      if (last.rotation !== 180 && last.rotation !== 270) break;
+    }
+    const last = st().build!.draft.filter((f) => f.type === 'hanger').at(-1)!;
+    expect([0, 90]).toContain(last.rotation);
+    expect(guard).toBeGreaterThan(1);
+  });
 
   it('addDraftFixture(hanger) → pierwsze wolne miejsce na tylnej ścianie, bez problemów', () => {
     asAdminInBuild();
@@ -427,7 +454,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     asAdminInBuild();
     let added = 0;
     while (st().addDraftFixture('hanger') && added < 100) added++;
-    expect(added).toBe(6);
+    expect(added).toBe(15);
     const before = st().build!.draft;
     expect(st().addDraftFixture('hanger')).toBe(false);
     expect(st().build!.draft).toBe(before);
@@ -458,7 +485,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     expect(hangerOf().z).toBeCloseTo(-2.85);
   });
 
-  it('rotateDraftFixture przenosi wieszak na drugą ścianę przy narożniku i z powrotem', () => {
+  it('rotateDraftFixture przenosi wieszak na kolejną ścianę przy narożniku', () => {
     asAdminInBuild();
     st().addDraftFixture('hanger');
     st().moveDraftFixture('F-B', 2.3, -2.9);
@@ -467,7 +494,7 @@ describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
     expect(hangerOf().x).toBeCloseTo(-3.85);
     expect(onWall(hangerOf())).toBe(true);
     st().rotateDraftFixture('F-B');
-    expect(hangerOf()).toMatchObject({ rotation: 0, x: -3.25 });
+    expect(hangerOf()).toMatchObject({ rotation: 180, x: -3.25, z: 2.85 });
     expect(onWall(hangerOf())).toBe(true);
     expect(draftIssues(st())).toEqual([]);
   });
@@ -663,8 +690,8 @@ describe('layoutIssueMessage', () => {
   });
   it('NOT_ON_WALL', () => {
     const peg: Fixture = { id: 'F-P', type: 'pegboard', prefix: 'P', label: 'Tablica A', x: 0.6, z: 0, rotation: 0 };
-    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [peg])).toBe('Tablica A musi wisieć na tylnej albo lewej ścianie.');
-    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [{ ...peg, label: ' ' }])).toBe('Tablica P musi wisieć na tylnej albo lewej ścianie.');
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [peg])).toBe('Tablica A musi wisieć na ścianie.');
+    expect(layoutIssueMessage({ code: 'NOT_ON_WALL', fixtureId: 'F-P' }, data(), [{ ...peg, label: ' ' }])).toBe('Tablica P musi wisieć na ścianie.');
   });
   it('SLOT_MOUNT_MISMATCH ma polski komunikat', () => {
     expect(errorMessage.SLOT_MOUNT_MISMATCH).toBe('Ten sprzęt nie pasuje do tego miejsca.');

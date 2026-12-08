@@ -10,6 +10,8 @@ import { DURATION } from '../ui/motion/tokens';
 import { wasKeyboardAction } from '../ui/motion/inputModality';
 import { prefersReducedMotion } from '../ui/motion/useReducedMotion';
 import { Fixture3D } from './Fixture3D';
+import { NearWallFade } from './NearWallFade';
+import { fadesOnNearWall } from './fadeMaterials';
 import { dropPose, followOffset, motionActive, snapOffset, type FixtureMotion } from './fixtureMotion';
 import { COLORS, degToRad, fixtureBounds, ROOM } from './layout';
 
@@ -51,11 +53,13 @@ function softShadow(): CanvasTexture {
  * - release: it eases from where it was let go to the snapped spot (`motion.snap`, `--d-snap`, `--ease-spring`).
  * The pose is written to the groups directly (no React render per frame); frames are requested only while moving.
  */
-function DraftFixture({ fixture, motionOf, dropIn, ...props }: {
+function DraftFixture({ fixture, motionOf, dropIn, faded, ...props }: {
   fixture: Fixture;
   /** The fixture's motion state, owned by BuildLayer (its pointer handlers start and stop the motion). */
   motionOf: (id: string) => FixtureMotion;
   dropIn: boolean;
+  /** A wall fixture on a cut-away wall: drawn translucent. */
+  faded: boolean;
 } & Omit<ComponentProps<typeof Fixture3D>, 'fixture'>) {
   const outer = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -123,7 +127,9 @@ function DraftFixture({ fixture, motionOf, dropIn, ...props }: {
         </mesh>
       )}
       <group ref={body}>
-        <Fixture3D fixture={local} {...props} />
+        <NearWallFade on={faded}>
+          <Fixture3D fixture={local} {...props} />
+        </NearWallFade>
       </group>
     </group>
   );
@@ -158,6 +164,7 @@ export function BuildLayer() {
   const draft = useGearStore((s) => s.build?.draft);
   const selectedId = useGearStore((s) => s.build?.selectedId ?? null);
   const data = useGearStore((s) => s.data);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
   const get = useThree((s) => s.get);
   const drag = useRef<Drag | null>(null);
   /** Motion state per fixture id (see DraftFixture), outside React state: it changes every frame. */
@@ -262,6 +269,7 @@ export function BuildLayer() {
           fixture={f}
           motionOf={motionOf}
           dropIn={!initialIds.has(f.id)}
+          faded={fadesOnNearWall(f, shownQuarter)}
           tint={problems.has(f.id) ? COLORS.danger : undefined}
           selected={f.id === selectedId}
           onPointerDown={onDown(f.id, f.x, f.z)}

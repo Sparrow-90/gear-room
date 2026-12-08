@@ -3,7 +3,7 @@ import type { Fixture, FixtureType, Mount, Slot } from './types';
 /**
  * Catalogue entry of a fixture type. Units: metres; `levelHeights[i]` is the top of level i+1's board (for a hanger:
  * the top of the bar the gear hangs from; for a pegboard: the peg row's hang point). `mount` is the kind of every slot
- * of the type. `wallMounted` fixtures hang on the back or left wall (back edge on the wall).
+ * of the type. `wallMounted` fixtures hang on any of the four walls (back edge on the wall).
  */
 export interface FixtureTypeSpec {
   type: FixtureType;
@@ -50,12 +50,31 @@ export function footprint(f: Placement): { minX: number; maxX: number; minZ: num
   return { minX: f.x - sx / 2, maxX: f.x + sx / 2, minZ: f.z - sz / 2, maxZ: f.z + sz / 2 };
 }
 
+/**
+ * Placement coordinates are rounded to 1e-9 so the app sends clean decimals (0.1, not 0.09999999999999998): the server
+ * compares edges exactly. `+ 0` turns a -0 into 0.
+ */
+export const roundPos = (v: number): number => Math.round(v * 1e9) / 1e9 + 0;
+
 /** Centre position whose footprint edges are snapped to the nearest grid lines. */
 export function snapToGrid(f: Placement): { x: number; z: number } {
   const { sx, sz } = extents(f);
   const snap = (min: number) => Math.round(min / GRID) * GRID;
-  // `+ 0` turns a -0 into 0.
-  return { x: snap(f.x - sx / 2) + sx / 2 + 0, z: snap(f.z - sz / 2) + sz / 2 + 0 };
+  return { x: roundPos(snap(f.x - sx / 2) + sx / 2), z: roundPos(snap(f.z - sz / 2) + sz / 2) };
+}
+
+/** Tolerance (m) for "this footprint edge lies on the grid" (centres like 2.85 + 0.15 are not exact floats). */
+const GRID_EPS = 1e-6;
+const onGridLine = (v: number) => Math.abs(v / GRID - Math.round(v / GRID)) * GRID < GRID_EPS;
+
+/**
+ * Whether a placement is valid on the grid: on EACH axis separately, the footprint's min OR max edge lies on the 0.5 m
+ * grid. Floor fixtures (sizes in multiples of 0.5) are unaffected; a wall fixture flush with the front or right wall
+ * (thin depth, far edge on the wall) qualifies by its max edge. Mirrored in save_layout (20261208000021_walls_all.sql).
+ */
+export function onGrid(f: Placement): boolean {
+  const r = footprint(f);
+  return (onGridLine(r.minX) || onGridLine(r.maxX)) && (onGridLine(r.minZ) || onGridLine(r.maxZ));
 }
 
 /** `snapToGrid` for a type and rotation: odd half-sizes (e.g. a 1.5 m side) put the centre at n·0.5 + 0.25. */

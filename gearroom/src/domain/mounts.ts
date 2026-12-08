@@ -40,13 +40,15 @@ export function slotAccepts(s: GearState, slotId: string, category: Category): b
 const WALL_EPS = 1e-6;
 
 /**
- * Whether a fixture hangs on a wall it may hang on. Wall-mounted fixtures (hanger, pegboard) must: back to the back wall (rotation 0, back edge at
- * z = -ROOM.depth/2) or to the left wall (rotation 90, back edge at x = -ROOM.width/2). Other types are always `true`.
+ * Whether a fixture hangs on a wall it may hang on. Wall-mounted fixtures (hanger, pegboard) must have their back edge on the wall they face away from:
+ * rotation 0 = back wall (minZ = -ROOM.depth/2), 90 = left (minX = -ROOM.width/2), 180 = front (maxZ = +ROOM.depth/2), 270 = right (maxX = +ROOM.width/2).
+ * Other types are always `true`.
  */
 export function onWall(f: Fixture): boolean {
   if (!FIXTURE_TYPES[f.type].wallMounted) return true;
   const r = footprint(f);
   if (f.rotation === 0) return Math.abs(r.minZ + ROOM.depth / 2) < WALL_EPS;
   if (f.rotation === 90) return Math.abs(r.minX + ROOM.width / 2) < WALL_EPS;
-  return false;
+  if (f.rotation === 180) return Math.abs(r.maxZ - ROOM.depth / 2) < WALL_EPS;
+  return Math.abs(r.maxX - ROOM.width / 2) < WALL_EPS;
 }
