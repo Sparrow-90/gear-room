@@ -9,6 +9,7 @@ describe('authErrorMessage', () => {
     ['weak_password', 'Hasło musi mieć co najmniej 8 znaków.'],
     ['over_email_send_rate_limit', 'Za dużo prób. Spróbuj za chwilę.'],
     ['over_request_rate_limit', 'Za dużo prób. Spróbuj za chwilę.'],
+    ['captcha_failed', 'Weryfikacja przed robotami nie powiodła się. Odśwież stronę i spróbuj ponownie.'],
   ])('maps %s', (code, text) => {
     expect(authErrorMessage({ code, message: 'x' })).toBe(text)
   })

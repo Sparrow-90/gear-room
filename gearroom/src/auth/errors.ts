@@ -9,6 +9,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   weak_password: 'Hasło musi mieć co najmniej 8 znaków.',
   over_email_send_rate_limit: RATE_LIMIT,
   over_request_rate_limit: RATE_LIMIT,
+  captcha_failed: 'Weryfikacja przed robotami nie powiodła się. Odśwież stronę i spróbuj ponownie.',
 }
 
 const RPC_MESSAGES: Record<string, string> = {
