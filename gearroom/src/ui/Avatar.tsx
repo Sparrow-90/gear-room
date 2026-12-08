@@ -1,10 +1,10 @@
-import { FORMER_MEMBER } from './actorName';
+import { DELETED_USER, FORMER_MEMBER } from './actorName';
 import { avatarColorIndex, initials } from './avatarInitials';
 import { isAvatarKey, pathFor } from './avatars/presets';
 import './Avatar.css';
 
 export interface AvatarProps {
-  id: string;
+  id: string | null;
   name: string;
   size: 24 | 32 | 48 | 64 | 72;
   /** 90s pixel avatar preset; null/unknown falls back to initials. */
@@ -16,12 +16,12 @@ export interface AvatarProps {
  * neutral glyph on a muted background instead of initials of the placeholder label.
  */
 export function Avatar({ id, name, size, avatarKey }: AvatarProps) {
-  const former = name === FORMER_MEMBER;
+  const former = name === FORMER_MEMBER || name === DELETED_USER;
   const pixels = !former && isAvatarKey(avatarKey) ? avatarKey : null;
   return (
     <span
       className={`avatar avatar--${size}`}
-      data-color={former ? 'none' : avatarColorIndex(id) + 1}
+      data-color={former ? 'none' : avatarColorIndex(id ?? '') + 1}
       aria-hidden="true"
     >
       {pixels ? (

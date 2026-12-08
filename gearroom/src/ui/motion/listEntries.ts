@@ -1,4 +1,4 @@
-export interface EntryItem { id: string; actorId?: string }
+export interface EntryItem { id: string; actorId?: string | null }
 export interface EntryDiff {
   /** Ids to remember for the next comparison. */
   seen: Set<string>;

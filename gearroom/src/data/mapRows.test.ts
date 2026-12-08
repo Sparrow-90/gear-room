@@ -130,6 +130,20 @@ describe('mapWorkspace', () => {
   })
 })
 
+describe('deleted account (null person ids)', () => {
+  it('keeps null borrower, reporter, actor and note author', () => {
+    const rows = seedRows()
+    rows.loans = [{ id: 'l1', workspace_id: W, asset_id: 'a1', borrower_id: null, checked_out_at: 't', returned_at: 't2', return_slot_id: null, note: 'x', note_updated_at: 't3', note_updated_by: null }]
+    rows.issues = [{ id: 'i1', workspace_id: W, asset_id: 'a1', reporter_id: null, description: 'd', status: 'OPEN', created_at: 't', resolved_at: null }]
+    rows.events = [{ id: 'e1', workspace_id: W, asset_id: 'a1', actor_id: null, action: 'CHECKOUT', occurred_at: 't', operation_id: 'o', payload: null } as never]
+    const s = mapWorkspace(rows)
+    expect(s.loans[0].borrowerId).toBeNull()
+    expect(s.loans[0].noteUpdatedBy).toBeNull()
+    expect(s.issues[0].reporterId).toBeNull()
+    expect(s.events[0].actorId).toBeNull()
+  })
+})
+
 describe('position mapping', () => {
   it('maps position to position and omits it when null or absent', () => {
     const rows = seedRows()
