@@ -320,5 +320,6 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - Rejestracja: wymagane pole „Akceptuję Regulamin.”; pod nim informacja o administratorze z linkiem do Polityki (bez pola zgody — RODO art. 6 ust. 1 lit. b).
 - Linki: stopka logowania/rejestracji/resetu i ekranu zakładania studia, menu pod avatarem (Edytuj profil, Regulamin, Polityka prywatności, Wyloguj, ─, Usuń konto); otwierają się w nowej karcie (nie gubią formularza ani szkicu układu).
 - Istniejące konta nie są zmuszane do akceptacji.
+- **Zapis akceptacji** (2026-12-08): przy rejestracji do metadanych konta trafia `terms_version` (= `LEGAL_VERSION` w `src/ui/legal/legalRoute.ts`, obecnie `2026-12-09`); data akceptacji = `auth.users.created_at` (zegar serwera). Konta sprzed tej zmiany nie mają wpisu. Przy zmianie Regulaminu zmień `LEGAL_VERSION` razem z `LEGAL_EFFECTIVE`.
 - Zmiana treści dokumentów: edytuj `legalTexts.tsx` i datę w `legalRoute.ts`; o istotnych zmianach poinformuj użytkowników e-mailem (Regulamin: 7 dni wcześniej).
 - Testy: `LegalPage.test.tsx`, `AuthScreen`/`OnboardingScreen`/`TopBar`; E2E `e2e:auth` scenariusz 6 (strony bez logowania), rejestracja zaznacza pole.

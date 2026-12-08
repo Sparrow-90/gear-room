@@ -5,6 +5,7 @@ import { callRpc } from '../data/rpc'
 import { authErrorMessage, NETWORK_MESSAGE, rpcErrorMessage } from './errors'
 import { clearJoinToken, readJoinToken } from './joinToken'
 import { isDemoMode, supabase } from './supabaseClient'
+import { LEGAL_VERSION } from '../ui/legal/legalRoute'
 
 export type AuthPhase = 'demo' | 'loading' | 'signedOut' | 'recovery' | 'onboarding' | 'member' | 'error'
 
@@ -212,7 +213,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         supabase!.auth.signUp({
           email,
           password,
-          options: { data: { name }, emailRedirectTo, ...(captchaToken ? { captchaToken } : {}) },
+          options: { data: { name, terms_version: LEGAL_VERSION }, emailRedirectTo, ...(captchaToken ? { captchaToken } : {}) },
         }),
       )
     },

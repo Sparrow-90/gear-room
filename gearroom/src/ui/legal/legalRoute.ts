@@ -15,3 +15,9 @@ export function legalPageFromPath(pathname: string): LegalPageId | null {
 export const LEGAL_CONTACT = 'gearroom.powiadomienia@gmail.com'
 export const LEGAL_CONTROLLER = 'Mateusz Wróbel'
 export const LEGAL_EFFECTIVE = 'Obowiązuje od 9 grudnia 2026 r.'
+/**
+ * Version of the Regulamin accepted at sign-up, stored in the account's metadata (`terms_version`); the acceptance
+ * time is the account's creation time (`auth.users.created_at`, server clock). Change it together with
+ * LEGAL_EFFECTIVE when the Regulamin changes.
+ */
+export const LEGAL_VERSION = '2026-12-09'

@@ -60,6 +60,14 @@ Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje dział
 - **Nowa zewnętrzna usługa** (np. inny SMTP nie dotyczy, ale nowy skrypt, czcionka z CDN, analityka) wymaga dopisania jej domeny do CSP, inaczej przeglądarka ją zablokuje.
 - Sprawdzenie zmian: build + serwer z tym samym nagłówkiem (adresy Supabase zamienione na lokalne) i scenariusze `npm run e2e:*` — każda blokada wychodzi jako błąd w konsoli. Safari nie raportuje trybu Report-Only bez `report-to`; do obserwacji używaj Chrome.
 
+### Akceptacja Regulaminu (dowód)
+Kto i kiedy zaakceptował którą wersję (Supabase → SQL Editor, tylko odczyt):
+```sql
+select email, raw_user_meta_data->>'terms_version' as wersja_regulaminu, created_at as zaakceptowano
+from auth.users order by created_at;
+```
+Brak wersji = konto założone przed wprowadzeniem zapisu (2026-12-08). Po usunięciu konta wpis znika razem z kontem.
+
 ### Gdy maile nie dochodzą
 1. Sprawdź folder Spam u odbiorcy.
 2. Supabase → Authentication → Logs: błędy SMTP.
