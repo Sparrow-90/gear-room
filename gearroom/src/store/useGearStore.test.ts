@@ -388,6 +388,33 @@ describe('tryb budowy — tablica przy ścianie (P3c)', () => {
 describe('tryb budowy — wieszak przy ścianie (P3b)', () => {
   const hangerOf = () => st().build!.draft.find((f) => f.type === 'hanger')!;
 
+  it('nowy wieszak ląduje na ścianie widocznej w bieżącym widoku (ćwiartka 0: tylna, 2: przednia)', () => {
+    asAdminInBuild();
+    st().setShownQuarter(0);
+    st().addDraftFixture('hanger');
+    expect(hangerOf().rotation).toBe(0);
+    st().exitBuild();
+    asAdminInBuild();
+    st().setShownQuarter(2);
+    st().addDraftFixture('hanger');
+    expect(hangerOf().rotation).toBe(180);
+  });
+
+  it('gdy widoczne ściany są pełne, nowy wieszak ląduje na pozostałych', () => {
+    asAdminInBuild();
+    st().setShownQuarter(2);
+    // fill the front and right walls, then one more must go to back/left (rotation 0 or 90)
+    let guard = 0;
+    while (guard++ < 100) {
+      st().addDraftFixture('hanger');
+      const last = st().build!.draft.filter((f) => f.type === 'hanger').at(-1)!;
+      if (last.rotation !== 180 && last.rotation !== 270) break;
+    }
+    const last = st().build!.draft.filter((f) => f.type === 'hanger').at(-1)!;
+    expect([0, 90]).toContain(last.rotation);
+    expect(guard).toBeGreaterThan(1);
+  });
+
   it('addDraftFixture(hanger) → pierwsze wolne miejsce na tylnej ścianie, bez problemów', () => {
     asAdminInBuild();
     expect(st().addDraftFixture('hanger')).toBe(true);

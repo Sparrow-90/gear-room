@@ -23,7 +23,7 @@ import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
 import { subscribeWorkspace, type ChannelStatus } from '../data/realtime';
 import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
-import type { Quarter } from '../domain/viewQuarter';
+import { wallSearchOrder, type Quarter } from '../domain/viewQuarter';
 
 /** `team` exists only online (the tab is hidden in demo). */
 export type View = 'explore' | 'list' | 'activity' | 'team';
@@ -748,8 +748,9 @@ export const useGearStore = create<GearStore>()(
         addDraftFixture: (type) => {
           const { build, data } = get();
           if (!build) return false;
-          // A wall-mounted fixture goes to the first free spot on the back or left wall; floor fixtures to the first free floor spot.
-          const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type, [0, 90, 180, 270]) : freeSpot(build.draft, type);
+          // A wall-mounted fixture goes to the first free spot on any wall, the two walls visible in the current view first;
+          // floor fixtures to the first free floor spot.
+          const spot = FIXTURE_TYPES[type].wallMounted ? wallSpot(build.draft, type, wallSearchOrder(get().shownQuarter)) : freeSpot(build.draft, type);
           if (!spot) {
             // Not an edit: the draft stays clean and server issues stay (no editDraft).
             set({ build: { ...build, noRoomDraft: build.draft } });
@@ -769,7 +770,7 @@ export const useGearStore = create<GearStore>()(
             ...f,
             ...(FIXTURE_TYPES[f.type].wallMounted ? snapToWall(f.type, x, z) : faceRoom({ ...f, ...snapCenter(f.type, f.rotation, x, z) })),
           })),
-        // A wall-mounted fixture moves to the other wall next to the shared corner, even onto another fixture (as a floor fixture
+        // A wall-mounted fixture moves to the next wall, even onto another fixture (as a floor fixture
         // rotates regardless; validateLayout reports the OVERLAP).
         rotateDraftFixture: (id) =>
           mapFixture(id, (f) => {

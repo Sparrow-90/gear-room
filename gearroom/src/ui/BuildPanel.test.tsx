@@ -77,26 +77,26 @@ describe('BuildPanel', () => {
     expect(st().build!.draft.some((f) => f.id === 'F-A')).toBe(false);
     expect(screen.getByRole('alert')).toHaveTextContent('Nie można usunąć REGAŁ A');
   });
-  it('dla wieszaka przycisk i klawisz R przenoszą go na drugą ścianę', async () => {
+  it('dla wieszaka przycisk i klawisz R przenoszą go na kolejną ścianę', async () => {
     act(() => {
       st().addDraftFixture('hanger');
     });
     const user = userEvent.setup();
     render(<BuildPanel />);
     expect(screen.queryByRole('button', { name: 'Obróć o 90°' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Klawisz R przenosi na drugą ścianę/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Przenieś na drugą ścianę' }));
+    expect(screen.getByText(/Moduł przyciąga się do najbliższej ściany\. Klawisz R przenosi na kolejną ścianę/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Przenieś na kolejną ścianę' }));
     expect(draft('F-B')).toMatchObject({ rotation: 90, z: -2.25 });
     await user.keyboard('r');
     expect(draft('F-B')).toMatchObject({ rotation: 180, x: -3.25 });
   });
 
-  it('dla tablicy przycisk przenosi ją na drugą ścianę', () => {
+  it('dla tablicy przycisk przenosi ją na kolejną ścianę', () => {
     act(() => {
       st().addDraftFixture('pegboard');
     });
     render(<BuildPanel />);
-    expect(screen.getByRole('button', { name: 'Przenieś na drugą ścianę' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Przenieś na kolejną ścianę' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Obróć o 90°' })).not.toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe('BuildPanel', () => {
     });
     render(<BuildPanel />);
     expect(screen.getByRole('button', { name: 'Obróć o 90°' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Przenieś na drugą ścianę' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Przenieś na kolejną ścianę' })).not.toBeInTheDocument();
     expect(screen.getByText(/Klawisz R obraca/)).toBeInTheDocument();
   });
 });

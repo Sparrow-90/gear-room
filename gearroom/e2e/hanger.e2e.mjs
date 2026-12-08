@@ -90,7 +90,7 @@ await scenario('1 admin adds a hanger in build mode: it stands on a wall, can mo
   await enterBuild(mateusz)
   await library(mateusz).getByRole('button', { name: 'Dodaj wieszak', exact: true }).click()
   // A freshly added module is selected right away, so its panel is already open.
-  const move = panel(mateusz).getByRole('button', { name: 'Przenieś na drugą ścianę' })
+  const move = panel(mateusz).getByRole('button', { name: 'Przenieś na kolejną ścianę' })
   await move.waitFor({ timeout: 5000 })
   await mateusz.waitForTimeout(500)
   const noIssue = async () => {
