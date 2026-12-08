@@ -363,6 +363,16 @@ describe('actions', () => {
       expect(s.accountDeleted).toBe(false)
     })
 
+    it('the deferred SIGNED_OUT clearLocal keeps the flag', async () => {
+      h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
+      await useAuthStore.getState().deleteAccount('x')
+      useAuthStore.setState({ session: session as never })
+      h.state.authCb?.('SIGNED_OUT', null)
+      await new Promise((r) => setTimeout(r, 10))
+      expect(useAuthStore.getState().phase).toBe('signedOut')
+      expect(useAuthStore.getState().accountDeleted).toBe(true)
+    })
+
     it('a session arriving via the auth listener clears the flag', async () => {
       h.client.rpc.mockResolvedValue({ data: { ok: true }, error: null })
       await useAuthStore.getState().deleteAccount('x')

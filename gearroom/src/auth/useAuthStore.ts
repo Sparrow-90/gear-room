@@ -117,13 +117,13 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   }
 
   /** Signed out (explicitly, expired, or in another tab): no leftovers for the next user. */
-  function clearLocal(wipeJoinToken: boolean, accountDeleted = false): void {
+  function clearLocal(wipeJoinToken: boolean, markAccountDeleted = false): void {
     loadSeq++
     // An invitation must not leak to the next account on a shared device.
     if (wipeJoinToken) clearJoinToken()
     useGearStore.getState().exitBuild()
     useGearStore.getState().stopOnline()
-    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut', accountDeleted })
+    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut', ...(markAccountDeleted ? { accountDeleted: true } : {}) })
   }
 
   function settleSafe(session: Session | null): void {
