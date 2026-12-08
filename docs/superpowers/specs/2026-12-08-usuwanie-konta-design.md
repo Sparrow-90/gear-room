@@ -33,14 +33,18 @@ Przed upublicznieniem aplikacji osobom z zewnątrz (testy kursowe) i przed stron
   1. Brak `auth.uid()` → `NOT_AUTHENTICATED`.
   2. Otwarte wypożyczenia tej osoby → `{ok:false, error:'HAS_LOANS'}` (lista sprzętu klient zna z danych).
   3. Osoba w studiu:
-     - jedyna osoba → `p_confirm` musi równać się nazwie studia (porównanie po `trim`, z rozróżnianiem wielkości liter) → usunięcie studia (kaskada);
+     - jedyna osoba → `p_confirm` musi równać się nazwie studia (porównanie po `trim`, z rozróżnianiem wielkości liter) → usunięcie studia. **Uwaga (kontrola wykonawcy):** `loans`, `issues`, `activity_events` nie mają FK do `workspaces` (tylko złożone FK do `assets` bez `on delete`) — trzeba je usunąć jawnie, w kolejności, przed `workspaces` (wybór wykonawcy: jawne `delete` w funkcji; bez zmiany FK). Test C musi mieć studio z wypożyczeniami, usterkami i zdarzeniami;
      - inaczej `p_confirm` musi równać się `USUŃ`;
      - jedyny admin przy innych członkach → awans osoby z najwcześniejszym `created_at` (remis: najmniejsze `user_id`).
      - Zły tekst → `{ok:false, error:'CONFIRM_MISMATCH'}`.
   4. Osoba bez studia → `p_confirm` = `USUŃ`.
-  5. Usunięcie oczekujących zaproszeń wysłanych **na adres tej osoby** (`invitations` z jej e-mailem, w dowolnym studiu) — to też jej dane osobowe.
+  5. Usunięcie **wszystkich** zaproszeń wysłanych **na adres tej osoby** (`invitations` z jej e-mailem, dowolny status, dowolne studio) — e-mail to dane osobowe (decyzja Claude). Zaproszenia i link utworzone przez tę osobę zostają ważne (należą do studia), z „Usunięty użytkownik” jako twórcą (decyzja Claude).
+  5a. W `activity_events.payload` usunięcie pola `onBehalfOf`, gdy wskazuje tę osobę (decyzja Claude).
   6. `delete from auth.users where id = auth.uid()` (kaskada: `profiles`, `memberships`; historia → `null`).
-  7. Sygnał zmian na żywo dla studia (jak w innych RPC), żeby zespół zobaczył zmianę bez odświeżania.
+  7. Zmiany na żywo: istniejące wyzwalacze sygnałów na `memberships`/`profiles` (`20261202000012_realtime_signals.sql`) już zgłaszają zmianę — bez osobnego sygnału; test sprawdza, że sygnał powstaje (decyzja Claude).
+  - Awans w B tylko gdy usuwana osoba jest **jedynym** adminem; przy innych adminach zwykłe usunięcie.
+  - Osoba wcześniej usunięta z zespołu („Były członek zespołu”), która potem usuwa konto, w starej historii staje się „Usunięty użytkownik” — zamierzone.
+  - Awatary to gotowe wzory (`avatar_key`), brak plików do sprzątania.
   - Zwraca `{ok:true}` (dla C także `workspaceDeleted:true`).
 - Migracja `20261208000022_delete_account.sql`; testy `supabase/tests/16_delete_account.test.sql`.
 
