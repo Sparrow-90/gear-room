@@ -1,7 +1,7 @@
 begin;
 \set helpers_included 1
 \ir _helpers.sql
-select plan(15);
+select plan(17);
 
 -- Wall-mounted fixtures on all four walls: NOT_ON_WALL mirrors onWall in mounts.ts.
 -- Room 8 x 6 m: back z = -3 (rotation 0), left x = -4 (90), front z = +3 (180), right x = +4 (270).
@@ -83,6 +83,19 @@ savepoint s;
 select tests.login_as('mateusz@studio-a.test');
 select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"rotation": 90, "x": -3.9, "z": 0.1}')), 1, tests.op(1)), :'ok'::jsonb,
   'pegboard on the left wall (90) still → ok');
+rollback to savepoint s;
+
+-- ===== real client floats: a 1.2 m pegboard's centre is -0.5 + 0.6 = 0.09999999999999998 =====
+savepoint s;
+select tests.login_as('mateusz@studio-a.test');
+select is(public.save_layout(jsonb_build_array(tests.fa(), tests.fp('{"rotation": 270, "x": 3.9, "z": 0.09999999999999998}')), 1, tests.op(1)),
+  :'ok'::jsonb, 'pegboard on the right wall with float centre z 0.09999999999999998 → ok');
+rollback to savepoint s;
+
+savepoint s;
+select tests.login_as('mateusz@studio-a.test');
+select is(public.save_layout(jsonb_build_array(tests.fa('{"x": -3}'), tests.fp('{"x": 0.09999999999999998}')), 1, tests.op(1)),
+  :'ok'::jsonb, 'pegboard on the back wall with float centre x 0.09999999999999998 → ok');
 rollback to savepoint s;
 
 -- ===== grid: neither edge on the grid on an axis → rejected =====

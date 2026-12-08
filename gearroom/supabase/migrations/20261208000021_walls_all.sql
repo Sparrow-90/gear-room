@@ -2,7 +2,8 @@
 -- identical to its definition in 20261205000017_pegboard.sql (signature, security definer, search_path, locking,
 -- idempotency, error codes, grants):
 --   1. grid check: per axis the footprint's min OR max edge must lie on the 0.5 m grid (mirrors onGrid in
---      gearroom/src/domain/fixtureTypes.ts). A thin wall fixture flush with the front or right wall qualifies by its
+--      gearroom/src/domain/fixtureTypes.ts), with the same 1e-6 tolerance as onGrid and NOT_ON_WALL (the client sends raw
+--      JS floats, e.g. 0.09999999999999998 for a 1.2 m pegboard, which an exact decimal check would reject). A thin wall fixture flush with the front or right wall qualifies by its
 --      max edge; floor fixtures (sizes in multiples of 0.5) are unaffected.
 --   2. NOT_ON_WALL: back edge on the wall it faces, rotation 0 = back (min_z), 90 = left (min_x), 180 = front (max_z),
 --      270 = right (max_x) (mirrors onWall in gearroom/src/domain/mounts.ts).
@@ -84,8 +85,11 @@ begin
     -- footprint: at 90/270 width and depth swap
     if v_rot % 180 = 0 then v_sx := v_ft.width; v_sz := v_ft.depth; else v_sx := v_ft.depth; v_sz := v_ft.width; end if;
     -- onGrid(f): per axis the footprint's min or max edge lies on the 0.5 m grid
-    if not (((v_x - v_sx / 2) % 0.5 = 0 or (v_x + v_sx / 2) % 0.5 = 0)
-            and ((v_z - v_sz / 2) % 0.5 = 0 or (v_z + v_sz / 2) % 0.5 = 0)) then
+    -- with the same 1e-6 tolerance: the client sends raw floats (a 1.2 m pegboard's centre is 0.09999999999999998)
+    if not ((abs((v_x - v_sx / 2) - round((v_x - v_sx / 2) / 0.5) * 0.5) < 0.000001
+             or abs((v_x + v_sx / 2) - round((v_x + v_sx / 2) / 0.5) * 0.5) < 0.000001)
+            and (abs((v_z - v_sz / 2) - round((v_z - v_sz / 2) / 0.5) * 0.5) < 0.000001
+                 or abs((v_z + v_sz / 2) - round((v_z + v_sz / 2) / 0.5) * 0.5) < 0.000001)) then
       return jsonb_build_object('ok', false, 'error', 'INVALID_LAYOUT');
     end if;
     if v_id = any (v_ids) or v_id <> 'F-' || v_prefix then
