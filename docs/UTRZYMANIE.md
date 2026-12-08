@@ -55,6 +55,11 @@ Po ok. 7 dniach bez ruchu projekt jest wstrzymywany i aplikacja przestaje dział
 - **Awaria Cloudflare / nikt nie może się zalogować:** w Supabase wyłącz CAPTCHA (ten sam ekran) — logowanie wraca od razu; widżet w aplikacji nie przeszkadza.
 - Lokalny test widżetu: `VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run dev` (testowy klucz Cloudflare, zawsze przepuszcza).
 
+### Content-Security-Policy
+- CSP jest w `gearroom/vercel.json` (wymuszone). Dozwolone: własny adres, Supabase projektu (https + wss), Cloudflare Turnstile, `blob:` dla wątków napisów 3D (troika), style inline (biblioteka 3D).
+- **Nowa zewnętrzna usługa** (np. inny SMTP nie dotyczy, ale nowy skrypt, czcionka z CDN, analityka) wymaga dopisania jej domeny do CSP, inaczej przeglądarka ją zablokuje.
+- Sprawdzenie zmian: build + serwer z tym samym nagłówkiem (adresy Supabase zamienione na lokalne) i scenariusze `npm run e2e:*` — każda blokada wychodzi jako błąd w konsoli. Safari nie raportuje trybu Report-Only bez `report-to`; do obserwacji używaj Chrome.
+
 ### Gdy maile nie dochodzą
 1. Sprawdź folder Spam u odbiorcy.
 2. Supabase → Authentication → Logs: błędy SMTP.
