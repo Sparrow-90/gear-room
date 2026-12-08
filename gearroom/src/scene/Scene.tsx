@@ -10,6 +10,8 @@ import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
+import { NearWallFade } from './NearWallFade';
+import { fadesOnNearWall } from './fadeMaterials';
 import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
 import { boundsFor, hangsDown, MODELS, MODELS_BY_NAME } from './models';
 import { Room } from './Room';
@@ -220,11 +222,12 @@ function SavedWorld() {
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
   const pointer = useMediaQuery(POINTER_QUERY);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
 
   return (
     <>
       {fixtures.map((f) => (
-        <group key={f.id}>
+        <NearWallFade key={f.id} on={fadesOnNearWall(f, shownQuarter)}>
           <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
@@ -233,7 +236,7 @@ function SavedWorld() {
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (
             <SlotContent key={s.id} fixture={f} slot={s} pointer={pointer} />
           ))}
-        </group>
+        </NearWallFade>
       ))}
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelFlipped, nextQuarter, quarterTurnAngle, turnAboutCentre, visibleWalls, type Quarter } from './viewQuarter';
+import { isNearWall, labelFlipped, nextQuarter, quarterTurnAngle, turnAboutCentre, visibleWalls, type Quarter } from './viewQuarter';
 
 const opposite = { back: 'front', front: 'back', left: 'right', right: 'left' } as const;
 
@@ -75,5 +75,30 @@ describe('quarterTurnAngle', () => {
     expect(quarterTurnAngle(3, 0)).toBeCloseTo(Math.PI / 2);
     expect(Math.abs(quarterTurnAngle(0, 2))).toBeCloseTo(Math.PI);
     expect(quarterTurnAngle(2, 2)).toBe(0);
+  });
+});
+
+describe('isNearWall', () => {
+  // rotation → ściana: 0 tylna, 90 lewa, 180 przednia, 270 prawa
+  const nearByQuarter: Record<Quarter, number[]> = {
+    0: [180, 270],
+    1: [270, 0],
+    2: [0, 90],
+    3: [90, 180],
+  };
+  for (const q of [0, 1, 2, 3] as Quarter[]) {
+    for (const rotation of [0, 90, 180, 270]) {
+      const near = nearByQuarter[q].includes(rotation);
+      it(`ćwiartka ${q}, obrót ${rotation}: ${near ? 'bliska' : 'widoczna'} ściana`, () => {
+        expect(isNearWall(rotation, q)).toBe(near);
+      });
+    }
+  }
+
+  it('zgadza się z visibleWalls', () => {
+    const wallOf: Record<number, string> = { 0: 'back', 90: 'left', 180: 'front', 270: 'right' };
+    for (const q of [0, 1, 2, 3] as Quarter[]) {
+      for (const r of [0, 90, 180, 270]) expect(isNearWall(r, q)).toBe(!visibleWalls(q).includes(wallOf[r] as never));
+    }
   });
 });

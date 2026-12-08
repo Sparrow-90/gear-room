@@ -1,4 +1,4 @@
-import type { Quarter } from '../domain/viewQuarter';
+import { wallSearchOrder, type Quarter } from '../domain/viewQuarter';
 
 /**
  * The 3D view turns in 90° steps („Obróć widok w lewo/w prawo”). Quarter 0 is the default view (camera above the
@@ -22,6 +22,16 @@ export const quarterTurnAngle = (from: Quarter, to: Quarter): number => ((((to -
 
 /** The two adjacent walls farthest from the camera in quarter `q` (the near two are cut away). */
 export const visibleWalls = (q: Quarter): Wall[] => [WALLS[q], WALLS[(q + 1) % 4]];
+
+/**
+ * A wall-mounted fixture (rotation 0 back, 90 left, 180 front, 270 right) stands on a wall that is cut away in quarter
+ * `q`, i.e. between the camera and the room. Uses the domain's rotation order (visible pair first).
+ */
+export function isNearWall(rotation: number, q: Quarter): boolean {
+  const order: number[] = wallSearchOrder(q);
+  const i = order.indexOf(rotation);
+  return i >= 2;
+}
 
 /** Camera azimuth (radians, three.js OrbitControls convention: atan2(x, z)) of the quarter's centre view. */
 export const quarterAzimuth = (q: Quarter, defaultAzimuth: number): number => defaultAzimuth + (q * Math.PI) / 2;
