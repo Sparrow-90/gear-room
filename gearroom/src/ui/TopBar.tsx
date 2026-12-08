@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
+import { AccountMenu } from './AccountMenu';
 import { Avatar } from './Avatar';
+import { DeleteAccountDialog } from './DeleteAccountDialog';
 import { LIVE_LABEL } from './liveLabels';
 import { wasKeyboardAction } from './motion/inputModality';
 import { play } from './motion/play';
@@ -81,6 +83,16 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const accountRef = useRef<HTMLButtonElement>(null);
+  /** Closes the menu, puts the focus back on the avatar button (the dialogs return it there) and runs `action`. */
+  const fromMenu = (action: () => void) => () => {
+    setMenuOpen(false);
+    accountRef.current?.focus();
+    action();
+  };
 
   // Tab indicator (mockup §5): an accent bar under the tabs that slides (translateX + scaleX, ease-in-out, --d-tab) on
   // a pointer click, from wherever it is drawn now, so quick clicks never jump. Everything else places it at once.
@@ -183,8 +195,12 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         <div className="topbar__cell topbar__user-group">
           <button
             type="button"
+            ref={accountRef}
             className="topbar__account"
             aria-label="Profil"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
             // Who (name · position), then the action; the status dot ignores the pointer (it overlaps the avatar),
             // so its hint sits on the hovered button too.
             title={[
@@ -192,13 +208,30 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
               online && live !== 'off' ? `Profil · ${LIVE_LABEL[live]}` : 'Profil',
             ].filter(Boolean).join('\n')}
             disabled={!online}
-            onClick={() => setProfileOpen(true)}
+            onClick={() => setMenuOpen((v) => !v)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && !menuOpen) {
+                e.preventDefault();
+                setMenuOpen(true);
+              }
+            }}
           >
             <Avatar id={profileId} name={displayName} size={32} avatarKey={avatarKey} />
             <span className="topbar__account-name">{displayName}</span>
           </button>
           {online && live !== 'off' && (
             <span className="topbar__live-dot" role="img" aria-label={LIVE_LABEL[live]} data-live={live} />
+          )}
+          {menuOpen && online && (
+            <AccountMenu
+              id={menuId}
+              triggerRef={accountRef}
+              onClose={() => setMenuOpen(false)}
+              onEditProfile={fromMenu(() => setProfileOpen(true))}
+              onSignOut={fromMenu(() => guarded(true, () => void signOut()))}
+              onDeleteAccount={fromMenu(() => guarded(true, () => setDeleteOpen(true)))}
+              signOutDisabled={saving}
+            />
           )}
         </div>
       ) : (
@@ -212,11 +245,13 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
         </label>
       )}
       {signedIn ? (
-        <button type="button" className="topbar__cell topbar__reset" disabled={saving} onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
+        // Online, signing out lives in the account menu; this button only covers a signed-in session that is not online.
+        !online && <button type="button" className="topbar__cell topbar__reset" disabled={saving} onClick={() => guarded(true, () => void signOut())}>Wyloguj</button>
       ) : (
         <button type="button" className="topbar__cell topbar__reset" disabled={saving} onClick={() => guarded(true, resetDemo)}>Reset demo</button>
       )}
       {profileOpen && online && <ProfileDialog onClose={() => setProfileOpen(false)} />}
+      {deleteOpen && online && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
     </header>
   );
 }

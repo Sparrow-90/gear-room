@@ -59,7 +59,7 @@ async function login(page, email) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(PASSWORD)
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
-  await page.getByRole('button', { name: 'Wyloguj' }).first().waitFor({ timeout: 15000 })
+  await account(page).waitFor({ timeout: 15000 })
 }
 async function loginApp(page, email) {
   await login(page, email)
@@ -85,7 +85,12 @@ async function scenario(name, fn) {
 }
 
 
-const account = (page) => page.getByRole('button', { name: 'Profil' })
+const account = (page) => page.getByRole('button', { name: 'Profil', exact: true })
+// The avatar button opens a menu; "Edytuj profil" opens the dialog.
+const openProfile = async (page) => {
+  await account(page).click()
+  await page.getByRole('menuitem', { name: 'Edytuj profil' }).click()
+}
 const tile = (d, label) => d.getByRole('button', { name: label, exact: true })
 const suggestions = (d) => d.locator('datalist option').evaluateAll((os) => os.map((o) => o.value))
 const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -115,7 +120,7 @@ let mateusz, piotrek
 await scenario('1 Mateusz renames himself to "Mateusz W." and the top bar shows it (restored at the end)', async () => {
   mateusz = await newPage('mateusz')
   await loginApp(mateusz, 'mateusz@studio-a.test')
-  await account(mateusz).click()
+  await openProfile(mateusz)
   const d = dialog(mateusz)
   await d.getByRole('heading', { name: 'PROFIL' }).waitFor()
   await d.getByLabel('Imię').fill('Mateusz W.')
@@ -130,7 +135,7 @@ await scenario('1 Mateusz renames himself to "Mateusz W." and the top bar shows 
 })
 
 await scenario('2 Mateusz picks the new ponytail avatar: the top bar shows an SVG path, not initials', async () => {
-  await account(mateusz).click()
+  await openProfile(mateusz)
   const d = dialog(mateusz)
   await d.getByRole('heading', { name: 'PROFIL' }).waitFor()
   await tile(d, 'Kucyk').click()
@@ -152,7 +157,7 @@ await scenario('2a Ania (Studio B) sets her own position "Grafik" via RPC (for t
 await scenario('2b Mateusz: Stanowisko suggests only Studio A positions, saves "Reżyser", top bar hint shows it', async () => {
   await mateusz.reload()
   await mateusz.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
-  await account(mateusz).click()
+  await openProfile(mateusz)
   const d = dialog(mateusz)
   await d.getByRole('heading', { name: 'PROFIL' }).waitFor()
   const field = d.getByLabel('Stanowisko')
@@ -165,7 +170,7 @@ await scenario('2b Mateusz: Stanowisko suggests only Studio A positions, saves "
   await field.fill('  Reżyser ')
   await d.getByRole('button', { name: 'Zapisz' }).click()
   await d.waitFor({ state: 'detached', timeout: 10000 })
-  await account(mateusz).click()
+  await openProfile(mateusz)
   await d.getByRole('heading', { name: 'PROFIL' }).waitFor()
   if ((await field.inputValue()) !== 'Reżyser') throw new Error(`field shows ${JSON.stringify(await field.inputValue())}`)
   await d.getByRole('button', { name: 'Anuluj' }).click()
@@ -188,7 +193,7 @@ await scenario('3 Piotrek sees the ponytail avatar and the position of Mateusz i
   await piotrek.waitForTimeout(300)
   await piotrek.screenshot({ path: `${SHOTS}/team-avatars-375.png`, fullPage: true })
   await piotrek.setViewportSize({ width: 1440, height: 900 })
-  await account(piotrek).click()
+  await openProfile(piotrek)
   const d = dialog(piotrek)
   await d.getByRole('heading', { name: 'PROFIL' }).waitFor()
   if ((await d.getByLabel('Stanowisko').inputValue()) !== 'Operator') throw new Error('Piotrek should see his seed position')
@@ -212,7 +217,7 @@ await scenario('4 Ania (Studio B): set_avatar("../x") gives INVALID_INPUT, Mateu
 })
 
 await scenario('5 Mateusz picks Inicjały and the initials come back; name and (empty) position restored', async () => {
-  await account(mateusz).click()
+  await openProfile(mateusz)
   const d = dialog(mateusz)
   await tile(d, 'Inicjały').click()
   await d.getByLabel('Imię').fill('Mateusz')
@@ -232,7 +237,7 @@ await scenario('5 Mateusz picks Inicjały and the initials come back; name and (
 await scenario('6 phone 375x812: profile dialog without horizontal scroll', async () => {
   await mateusz.setViewportSize({ width: 375, height: 812 })
   await mateusz.waitForTimeout(300)
-  await account(mateusz).click()
+  await openProfile(mateusz)
   await dialog(mateusz).getByRole('heading', { name: 'PROFIL' }).waitFor()
   await assertNoHorizontalOverflow(mateusz, 'profile 375')
   // Header and footer stay put, the body scrolls: Zapisz is on screen without scrolling the page.
