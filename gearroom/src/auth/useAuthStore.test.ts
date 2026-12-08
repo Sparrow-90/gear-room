@@ -349,6 +349,12 @@ describe('actions', () => {
       expect(useAuthStore.getState().phase).toBe('signedOut')
     })
 
+    it('a missing function (PGRST202) shows the generic message, not the network one', async () => {
+      h.client.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } })
+      expect(await useAuthStore.getState().deleteAccount('x')).toEqual({ ok: false, message: 'Coś poszło nie tak. Spróbuj ponownie.' })
+      expect(useAuthStore.getState().phase).toBe('member')
+    })
+
     it.each([
       ['HAS_LOANS', 'Najpierw zwróć pobrany sprzęt.'],
       ['CONFIRM_MISMATCH', 'Wpisany tekst się nie zgadza.'],

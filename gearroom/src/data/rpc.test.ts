@@ -27,6 +27,14 @@ describe('callRpc', () => {
     h.rpc.mockResolvedValue({ data: null, error: { message: 'fetch failed' } })
     expect(await callRpc('x', {})).toEqual({ ok: false, error: 'NETWORK' })
   })
+  it.each(['PGRST202', '42883', '40P01', '42501'])('maps the server-side error code %s to SERVER_ERROR, not NETWORK', async (code) => {
+    h.rpc.mockResolvedValue({ data: null, error: { code, message: 'boom' } })
+    expect(await callRpc('x', {})).toEqual({ ok: false, error: 'SERVER_ERROR' })
+  })
+  it('keeps an error without a known code as NETWORK', async () => {
+    h.rpc.mockResolvedValue({ data: null, error: { code: '', message: 'TypeError: Failed to fetch' } })
+    expect(await callRpc('x', {})).toEqual({ ok: false, error: 'NETWORK' })
+  })
   it('maps thrown transport errors to NETWORK', async () => {
     h.rpc.mockImplementationOnce(() => { throw new TypeError('fetch failed') })
     expect(await callRpc('x', {})).toEqual({ ok: false, error: 'NETWORK' })
