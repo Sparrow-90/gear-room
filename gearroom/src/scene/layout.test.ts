@@ -3,7 +3,7 @@ import { CATEGORIES } from '../domain/categories';
 import { FIXTURE_TYPES, slotsFor } from '../domain/fixtureTypes';
 import { createSeed } from '../domain/seed';
 import type { Fixture } from '../domain/types';
-import { emptySlotSize, FIXTURE_BOARD, fixtureBounds, HANGING_BOUNDS, MODEL_BOUNDS, ROOM, SHELF, slotLocalX, slotPosition, STAND_BOUNDS, STAND_BOX } from './layout';
+import { CASE, emptySlotSize, FIXTURE_BOARD, fixtureBounds, HANGING_BOUNDS, MODEL_BOUNDS, ROOM, SHELF, slotLocalX, slotPosition, STAND_BOUNDS, STAND_BOX } from './layout';
 
 const seed = createSeed();
 const fixture = seed.fixtures[0];
@@ -137,9 +137,10 @@ function tightestSlot() {
     w = Math.min(w, (t.width - 2 * FIXTURE_BOARD) / t.slotsPerLevel);
     d = Math.min(d, t.depth);
     for (let i = 1; i < t.levelHeights.length; i++) h = Math.min(h, t.levelHeights[i] - t.levelHeights[i - 1] - FIXTURE_BOARD);
-    // A top level counts only when something closes it from above (shelf, cabinet); table and case are open.
+    // A top level counts only when something closes it from above (shelf, cabinet); table and case are open (the case's
+    // level is its pocket floor, below the rim, with nothing above it).
     const top = t.levelHeights[t.levelHeights.length - 1];
-    if (t.height > top) h = Math.min(h, t.height - top - FIXTURE_BOARD);
+    if (t.type !== 'case' && t.height > top) h = Math.min(h, t.height - top - FIXTURE_BOARD);
   }
   return { w, d, h };
 }
@@ -157,6 +158,28 @@ describe('MODEL_BOUNDS', () => {
       // A case's open lid stands on the back edge: keep a lid's thickness (0.03) clear on both sides of the slot centre.
       expect(bd, `${value} depth`).toBeLessThanOrEqual(d - 2 * 0.03 - 0.02);
       expect(bh, `${value} height`).toBeLessThanOrEqual(h - 0.02);
+    }
+  });
+});
+
+describe('CASE', () => {
+  it('pockets sit inside the shell, apart from each other, at the case level, 0.15 m below the rim', () => {
+    const t = FIXTURE_TYPES.case;
+    const [pw, pd] = CASE.pocket;
+    expect(CASE.floor).toBeCloseTo(t.height - 0.15);
+    expect(CASE.foamTop).toBeLessThan(t.height);
+    expect(pd).toBeLessThanOrEqual(t.depth - 2 * CASE.wall);
+    const x1 = slotLocalX({ type: 'case' }, 1), x2 = slotLocalX({ type: 'case' }, 2);
+    expect(x2 - pw / 2).toBeGreaterThan(x1 + pw / 2);
+    expect(x2 + pw / 2).toBeLessThanOrEqual(t.width / 2 - CASE.wall);
+  });
+
+  it('every shelf model fits a pocket with the Highlight margin', () => {
+    const [pw, pd] = CASE.pocket;
+    for (const { value } of CATEGORIES.filter((c) => c.value !== 'light_stand')) {
+      const [bw, , bd] = (MODEL_BOUNDS as Record<string, readonly number[]>)[value];
+      expect(bw + 0.04, `${value} width`).toBeLessThanOrEqual(pw + 1e-9);
+      expect(bd + 0.04, `${value} depth`).toBeLessThanOrEqual(pd + 1e-9);
     }
   });
 });

@@ -24,7 +24,8 @@ export const FIXTURE_TYPES: Record<FixtureType, FixtureTypeSpec> = {
   shelf: { type: 'shelf', label: 'Regał', width: 2, depth: 0.5, height: 2.1, levels: 3, slotsPerLevel: 3, levelHeights: [0.35, 1.0, 1.65], mount: 'shelf', wallMounted: false },
   cabinet: { type: 'cabinet', label: 'Szafa', width: 1, depth: 0.5, height: 2.0, levels: 4, slotsPerLevel: 2, levelHeights: [0.1, 0.55, 1.0, 1.45], mount: 'shelf', wallMounted: false },
   table: { type: 'table', label: 'Stół', width: 1.5, depth: 1, height: 0.75, levels: 1, slotsPerLevel: 3, levelHeights: [0.75], mount: 'shelf', wallMounted: false },
-  case: { type: 'case', label: 'Walizka', width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.35], mount: 'shelf', wallMounted: false },
+  // Transport case: foam with one pocket per slot; the gear stands on the pocket floor, 0.15 m below the rim.
+  case: { type: 'case', label: 'Walizka', width: 1, depth: 0.5, height: 0.35, levels: 1, slotsPerLevel: 2, levelHeights: [0.2], mount: 'shelf', wallMounted: false },
   // Wall rack for light stands: a notched bar on two L-brackets; the footprint is the floor strip under the hanging stands.
   hanger: { type: 'hanger', label: 'Wieszak', width: 1.5, depth: 0.3, height: 2.0, levels: 1, slotsPerLevel: 6, levelHeights: [1.9], mount: 'hook', wallMounted: true },
   // Pegboard: a 1.2 m panel on the wall with two rows of four pegs (0.3 m pitch); the footprint is the floor strip under it.

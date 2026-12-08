@@ -107,6 +107,20 @@ export const STAND_BOX = {
 };
 
 /**
+ * Transport case body in its local frame (front = +z): a hard shell open at the top, filled with foam up to just below
+ * the rim, with one pocket per slot cut down to `floor` = FIXTURE_TYPES.case.levelHeights (the gear stands in it).
+ * A pocket [w, d] fits every shelf model plus the Highlight margin (widest: microphone 0.38, deepest: camera 0.35).
+ */
+export const CASE = {
+  /** Shell walls and bottom. */
+  wall: 0.02,
+  floor: FIXTURE_TYPES.case.levelHeights[0],
+  /** Top of the foam, a little below the rim. */
+  foamTop: FIXTURE_TYPES.case.height - 0.008,
+  pocket: [0.42, 0.4] as const,
+};
+
+/**
  * Bounds [w, h, d] of the models standing in the stand box (`stand` mount), origin at the compartment floor, the model
  * grows up. w and d are symmetric extents like MODEL_BOUNDS and fit the narrowest compartment (outer column: 0.218 m
  * between divider and side wall; 0.228 m between row divider and front/back wall).

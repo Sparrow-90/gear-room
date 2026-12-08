@@ -3,7 +3,7 @@ import { Color, Euler, type InstancedMesh, Matrix4, Quaternion, Vector3 } from '
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { FixtureType } from '../domain/types';
 import { extrude } from './models/parts';
-import { COLORS, FIXTURE_BOARD as T, PEGBOARD, slotLocalX, STAND_BOX } from './layout';
+import { CASE, COLORS, FIXTURE_BOARD as T, PEGBOARD, slotLocalX, STAND_BOX } from './layout';
 
 /** Colours of a fixture body: main panels, the recessed (back / foam) parts and dark metal hardware (hanger). */
 export interface BodyColors { main: string; back: string; metal: string }
@@ -89,16 +89,38 @@ function TableBody({ c }: { c: BodyColors }) {
   );
 }
 
-/** Transport case on the floor: shell up to the level height with a foam top, lid open upright on the back edge. */
+/**
+ * Transport case on the floor: a hard shell open at the top, foam inside up to just below the rim with a pocket per slot
+ * (the gear stands on the pocket floor, so it sits IN the case), lid open upright on the back edge.
+ */
 function CaseBody({ c }: { c: BodyColors }) {
-  const { width: w, depth: d, height: h } = FIXTURE_TYPES.case;
+  const { width: w, depth: d, height: h, slotsPerLevel: n } = FIXTURE_TYPES.case;
+  const { wall, floor, foamTop, pocket: [pw, pd] } = CASE;
+  const iw = w - 2 * wall;
+  const id = d - 2 * wall;
+  const foamH = foamTop - floor;
+  const foamY = (foamTop + floor) / 2;
+  const rim = (id - pd) / 2;
+  const pocketX = Array.from({ length: n }, (_, i) => slotLocalX({ type: 'case' }, i + 1));
+  // Foam strips between and beside the pockets, along x: from the inner side wall to the first pocket, between pockets, to the other wall.
+  const edges = [-iw / 2, ...pocketX.flatMap((x) => [x - pw / 2, x + pw / 2]), iw / 2];
+  const columns = Array.from({ length: n + 1 }, (_, i) => [edges[2 * i], edges[2 * i + 1]] as const).filter(([a, b]) => b - a > 0.001);
   return (
     <>
-      <Board size={[w, h, d]} position={[0, h / 2, 0]} color={c.main} />
-      <mesh position={[0, h + 0.001, LID / 2]} receiveShadow>
-        <boxGeometry args={[w - 0.06, 0.002, d - LID - 0.06]} />
-        <meshStandardMaterial color={c.back} roughness={0.95} />
-      </mesh>
+      <Board size={[w, wall, d]} position={[0, wall / 2, 0]} color={c.main} />
+      {[-1, 1].map((side) => (
+        <Board key={`x${side}`} size={[wall, h - wall, d]} position={[side * (w / 2 - wall / 2), (h + wall) / 2, 0]} color={c.main} />
+      ))}
+      {[-1, 1].map((side) => (
+        <Board key={`z${side}`} size={[iw, h - wall, wall]} position={[0, (h + wall) / 2, side * (d / 2 - wall / 2)]} color={c.main} />
+      ))}
+      <Board size={[iw, floor - wall, id]} position={[0, (floor + wall) / 2, 0]} color={c.back} />
+      {[-1, 1].map((side) => (
+        <Board key={`rim${side}`} size={[iw, foamH, rim]} position={[0, foamY, side * (id / 2 - rim / 2)]} color={c.back} />
+      ))}
+      {columns.map(([a, b]) => (
+        <Board key={a} size={[b - a, foamH, pd]} position={[(a + b) / 2, foamY, 0]} color={c.back} />
+      ))}
       <Board size={[w, d, LID]} position={[0, h + d / 2, -d / 2 + LID / 2]} color={c.main} />
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * (w / 2 - 0.16), h - 0.05, d / 2 + 0.008]}>
