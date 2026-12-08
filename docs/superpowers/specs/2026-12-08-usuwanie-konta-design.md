@@ -1,6 +1,6 @@
 # Usuwanie konta (RODO) + menu pod avatarem — design i plan
 
-**Data:** 2026-12-08 · **Status:** do akceptu · **Makieta (zaakceptowana):** https://claude.ai/artifact/HEyDFMBvKgMfqAuE4RN7UE
+**Data:** 2026-12-08 · **Status:** do akceptu (po kontroli wykonawcy) · **Makieta (zaakceptowana):** https://claude.ai/artifact/HEyDFMBvKgMfqAuE4RN7UE
 
 ## Po co
 Przed upublicznieniem aplikacji osobom z zewnątrz (testy kursowe) i przed stronami „Polityka prywatności” i „Regulamin”: użytkownik musi móc sam usunąć konto (prawo do usunięcia danych, RODO art. 17). Polityka prywatności (osobny krok) będzie się do tego odwoływać.
@@ -19,6 +19,7 @@ Przed upublicznieniem aplikacji osobom z zewnątrz (testy kursowe) i przed stron
 - Pobrany sprzęt: **blokada** — najpierw zwrot (lista rzeczy + „Pokaż na liście”).
 - Potwierdzenie: wpisanie **„USUŃ”** (albo nazwy studia w przypadku C). Bez ponownego hasła (CAPTCHA przy logowaniu).
 - Po usunięciu: ekran logowania z komunikatem „Konto zostało usunięte. Dziękujemy za korzystanie z Gear Room.”
+- Teksty wpisane przez osobę (notatki przy pobraniach, opisy usterek) **zostają** w historii studia; polityka prywatności ma to wprost powiedzieć (decyzja użytkownika, wariant c).
 - Droga techniczna **A**: jedna funkcja w bazie `delete_account()` (SECURITY DEFINER), jedna transakcja, bez Edge Function.
 
 ## Podejścia (rozważone)
