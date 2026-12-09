@@ -69,3 +69,10 @@ export function formatAgo(date: Date | string, now: Date = new Date()): string {
   if (s.unit === 'week' && s.n === 1) return 'tydzień temu';
   return `${amount(s)} temu`;
 }
+
+/** Compact local date and time for a tight spot: „7.12, 22:40”, with the year only when it is not the current one. */
+export function formatShortTime(date: Date | string, now: Date = new Date()): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  const day = d.getFullYear() === now.getFullYear() ? `${d.getDate()}.${d.getMonth() + 1}` : `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+  return `${day}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

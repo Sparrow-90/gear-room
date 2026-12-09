@@ -1,15 +1,21 @@
 .asset-card { background: var(--panel); color: var(--ink); border: var(--line); font-family: var(--font-mono); font-size: 13px; }
 .asset-card > * { border-bottom: var(--line); padding: 12px; }
 .asset-card > *:last-child { border-bottom: 0; }
-.asset-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.asset-card__name { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; text-transform: uppercase; }
-.asset-card__code { border: var(--line); padding: 2px 6px; font-weight: 700; white-space: nowrap; }
+.asset-card__head { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.asset-card__head .gear-thumb { width: 96px; height: 96px; }
+.asset-card__name { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.asset-card__code { align-self: start; border: var(--line); padding: 2px 6px; font-weight: 700; white-space: nowrap; }
 .asset-card__grid { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; }
 .asset-card__grid > div { padding: 8px 12px; border-right: var(--line); border-bottom: var(--line); }
 .asset-card__grid > div:nth-child(2n) { border-right: 0; }
 .asset-card__grid > div:nth-child(n + 3) { border-bottom: 0; }
 .asset-card__grid dt { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-.asset-card__grid dd { margin: 2px 0 0; font-weight: 700; }
+.asset-card__grid dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.asset-card__abs { font-weight: 400; font-size: 11px; color: var(--muted); }
+/* Barcode with the code beside it, spaced out like a printed tag. */
+.asset-card__barcode .barcode { flex-direction: row; align-items: center; gap: 14px; }
+.asset-card__barcode .barcode svg { flex: none; }
+.asset-card__barcode .barcode__value { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; }
 .asset-card__actions { display: flex; flex-direction: column; gap: 8px; }
 .asset-card__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }
 .asset-card__success { margin: 0; color: var(--ink); font-weight: 700; }
@@ -18,13 +24,21 @@
 .asset-card__issue-label { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
 .asset-card__log h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
 .asset-card__log ul { list-style: none; margin: 0; padding: 0; }
-.asset-card__log li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding: 3px 0; border-top: var(--line); }
+.asset-card__log li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-top: var(--line-soft); }
+.asset-card__log li:first-child { border-top: var(--line); }
+.asset-card__log time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.asset-card__ev { min-width: 0; overflow-wrap: anywhere; }
 .asset-card__log li > .note-quote { grid-column: 1 / -1; }
 .asset-card__empty { margin: 0; color: var(--muted); }
 .asset-card__category { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 .asset-card__manage { display: flex; flex-wrap: wrap; gap: 8px; }
 .asset-card__manage .btn { flex: 1; }
-.asset-card__actor { display: inline-flex; align-items: center; gap: 6px; }
+.asset-card__actor { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+@media (max-width: 600px) {
+  .asset-card__head { grid-template-columns: 72px minmax(0, 1fr); }
+  .asset-card__head .gear-thumb { width: 72px; height: 72px; grid-row: span 2; }
+  .asset-card__code { grid-column: 2; justify-self: start; }
+}
 .asset-card__note { display: grid; gap: 6px; border: var(--line); background: var(--bg); padding: 9px 11px; }
 .asset-card__note-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .asset-card__note-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }

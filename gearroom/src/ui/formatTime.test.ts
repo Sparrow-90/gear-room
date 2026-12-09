@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo, formatRelative, formatSince, formatTime } from './formatTime';
+import { formatAgo, formatRelative, formatShortTime, formatSince, formatTime } from './formatTime';
 
 describe('formatTime', () => {
   it('formats in local time, not UTC', () => {
@@ -50,4 +50,10 @@ describe('formatRelative / formatSince / formatAgo', () => {
     expect(formatRelative(new Date(2026, 11, 8, 23, 50), midnight)).toBe('20 min');
     expect(formatRelative(new Date(2026, 11, 8, 22, 50), midnight)).toBe('wczoraj');
   });
+});
+
+describe('formatShortTime', () => {
+  const now = new Date(2026, 11, 9, 14, 30);
+  it('ten rok: bez roku', () => expect(formatShortTime(new Date(2026, 11, 7, 22, 40), now)).toBe('7.12, 22:40'));
+  it('inny rok: z rokiem', () => expect(formatShortTime(new Date(2025, 0, 3, 8, 5), now)).toBe('3.1.2025, 08:05'));
 });
