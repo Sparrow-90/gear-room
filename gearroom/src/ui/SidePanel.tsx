@@ -13,6 +13,7 @@ import { InviteFormCard } from './team/InviteFormCard';
 import { JoinLinkCard } from './team/JoinLinkCard';
 import { PersonCard } from './team/PersonCard';
 import { returnedHereText, slotHolder } from './slotHolder';
+import { WarehouseOverview } from './WarehouseOverview';
 
 /** Panel body shown in the details panel (`BottomSheet`: docked side column on desktop, sheet on mobile). */
 export function SidePanelContent() {
@@ -53,11 +54,9 @@ export function SidePanelContent() {
 
   let body;
   if (!selection) {
-    body = (
-      <p className="side-panel__hint">
-        {inTeam ? 'Wybierz osobę, aby zobaczyć jej sprzęt i historię.' : 'Wybierz sprzęt z listy, wyszukiwarki lub sceny.'}
-      </p>
-    );
+    body = inTeam
+      ? <p className="side-panel__hint">Wybierz osobę, aby zobaczyć jej sprzęt i historię.</p>
+      : <WarehouseOverview />;
   } else if (selection.kind === 'member') {
     body = <PersonCard userId={selection.id} />;
   } else if (selection.kind === 'invitation') {
