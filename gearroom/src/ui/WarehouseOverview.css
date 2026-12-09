@@ -40,3 +40,4 @@ button.overview__row:focus-visible, button.overview__ev:focus-visible { outline:
 .overview__empty { border: var(--line); background: var(--paper); padding: 12px 14px; font-size: 12px; }
 .overview__empty p { margin: 0; }
 .overview__empty p + p { margin-top: 6px; color: var(--muted); }
+.overview__empty .overview__cta { margin-top: 10px; }

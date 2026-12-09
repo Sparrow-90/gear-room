@@ -149,15 +149,42 @@ describe('WarehouseOverview — ostatnio', () => {
   });
 });
 
+describe('WarehouseOverview — ostatnio: wycofany sprzęt', () => {
+  it('wycofanie: klik otwiera kartę wycofanego sprzętu (bez miejsca; kamera zostaje)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const s = createSeed();
+    const assets = s.assets.map((a) => (a.id === 'GR-0003' ? { ...a, status: 'ARCHIVED' as const, homeSlotId: null } : a));
+    useGearStore.setState({ data: { ...s, assets, events: [ev('e1', 'ASSET_ARCHIVED', ago(3), 'u-admin', 'GR-0003')] } });
+    render(<WarehouseOverview />);
+    await user.click(screen.getByRole('button', { name: /Ola · wycofanie z użytku · Rode NTG5/ }));
+    expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0003' });
+  });
+});
+
 describe('WarehouseOverview — pusty magazyn', () => {
-  it.each([
-    ['admin', 'u-admin', /Dodaj sprzęt tutaj/],
-    ['członek', 'u-member', /Sprzęt dodaje administrator/],
-  ])('%s: podpowiedź zamiast liczników', (_who, userId, hint) => {
-    useGearStore.setState({ currentUserId: userId, data: { ...createSeed(), assets: [] } });
+  it('admin: podpowiedź (lista albo wolne miejsce) i przejście do LISTY', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    useGearStore.setState({ currentUserId: 'u-admin', data: { ...createSeed(), assets: [] } });
     render(<WarehouseOverview />);
     expect(screen.getByText('Magazyn jest pusty.')).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getByText(/na liście \(„\+ Dodaj sprzęt”\) albo kliknij wolne miejsce/)).toBeInTheDocument();
     expect(screen.queryByText('dostępne')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Przejdź do listy' }));
+    expect(useGearStore.getState().view).toBe('list');
+    expect(screen.queryByRole('button', { name: 'Przejdź do listy' })).toBeNull();
+  });
+
+  it('członek: bez przycisku, informacja o administratorze', () => {
+    useGearStore.setState({ currentUserId: 'u-member', data: { ...createSeed(), assets: [] } });
+    render(<WarehouseOverview />);
+    expect(screen.getByText(/Sprzęt dodaje administrator/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('sam wycofany sprzęt to też pusty magazyn', () => {
+    const s = createSeed();
+    useGearStore.setState({ data: { ...s, assets: s.assets.map((a) => ({ ...a, status: 'ARCHIVED' as const, homeSlotId: null })) } });
+    render(<WarehouseOverview />);
+    expect(screen.getByText('Magazyn jest pusty.')).toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@ import { LIVE_LABEL } from './liveLabels';
 import { plural } from './team/teamFormat';
 import { useNow } from './useNow';
 import { eventSentence, gearHolders, recentEvents, stockCounts, type GearHolder } from './stockOverview';
+import './shared.css';
 import './WarehouseOverview.css';
 
 /** Thumbnails shown per holder before „+N”. */
@@ -21,6 +22,7 @@ export function WarehouseOverview() {
   const data = useGearStore((s) => s.data);
   const mode = useGearStore((s) => s.mode);
   const live = useGearStore((s) => s.live);
+  const view = useGearStore((s) => s.view);
   const currentUserId = useGearStore((s) => s.currentUserId);
   const org = useAuthStore((s) => s.membership?.workspaceName ?? '');
   const now = useNow();
@@ -64,11 +66,18 @@ export function WarehouseOverview() {
       {counts.total === 0 ? (
         <div className="overview__empty">
           <p><b>Magazyn jest pusty.</b></p>
-          <p>
-            {isAdmin
-              ? 'Kliknij wolne miejsce na regale w scenie i wybierz „Dodaj sprzęt tutaj”. Regały ustawisz w trybie budowy.'
-              : 'Sprzęt dodaje administrator studia. Gdy się pojawi, zobaczysz tu jego stan.'}
-          </p>
+          {isAdmin ? (
+            <>
+              <p>Dodaj pierwszy sprzęt na liście („+ Dodaj sprzęt”) albo kliknij wolne miejsce na regale w scenie. Regały ustawisz w trybie budowy.</p>
+              {view !== 'list' && (
+                <button type="button" className="btn btn--primary overview__cta" onClick={() => useGearStore.getState().setView('list')}>
+                  Przejdź do listy
+                </button>
+              )}
+            </>
+          ) : (
+            <p>Sprzęt dodaje administrator studia. Gdy się pojawi, zobaczysz tu jego stan.</p>
+          )}
         </div>
       ) : (
         <>

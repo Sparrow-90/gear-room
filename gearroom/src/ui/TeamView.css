@@ -7,7 +7,7 @@
 .team__org:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .team__chips { display: contents; list-style: none; }
 .team-chip { border: var(--line); padding: 3px 8px; background: var(--panel); white-space: nowrap; }
-.team-chip--out { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.team-chip--out { background: var(--ink); color: #fff; font-weight: 700; } /* gear out: ink, as the „Pobrany” chip (accent means attention) */
 .team-seg { display: inline-flex; margin-left: auto; border: var(--line); }
 .team-seg button { font: inherit; color: var(--ink); background: var(--panel); border: 0; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .team-seg button + button { border-left: var(--line); }
@@ -43,7 +43,7 @@
 .team-row__held { overflow-wrap: anywhere; }
 .team-row__chev { color: var(--muted); font-size: 16px; line-height: 1; }
 .team-tag { display: inline-block; border: var(--line); padding: 0 5px; font-size: 11px; font-weight: 700; background: var(--panel); white-space: nowrap; }
-.team-tag--out { background: var(--accent); color: var(--accent-ink); }
+.team-tag--out { background: var(--ink); color: #fff; }
 
 /* Pending invitation: the row button spans the item; `Kopiuj tekst` sits over the space the row keeps free. */
 .team__item--pending { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; }
