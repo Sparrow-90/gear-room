@@ -1,0 +1,2 @@
+.gear-thumb { display: block; flex: none; box-sizing: border-box; background: var(--paper); border: var(--line-soft); object-fit: contain; }
+.gear-thumb--round { border-radius: 50%; }

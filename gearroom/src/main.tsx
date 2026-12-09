@@ -18,7 +18,7 @@ captureJoinToken(new URL(location.href))
 // Dev-only model gallery for approval screenshots (?gallery); not linked from the UI.
 const showGallery = import.meta.env.DEV && new URLSearchParams(location.search).has('gallery')
 const Gallery = showGallery ? lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery }))) : null
-// Dev-only fixture thumbnail (?thumb=<type>) for `npm run thumbs`; not linked from the UI.
+// Dev-only fixture / gear thumbnail (?thumb=<type>, ?thumb=gear:<category>) for `npm run thumbs`; not linked from the UI.
 const showThumb = import.meta.env.DEV && new URLSearchParams(location.search).has('thumb')
 // Regulamin / Polityka prywatności (/regulamin, /polityka-prywatnosci): readable without signing in, outside the app's auth gate.
 const legalPage = legalPageFromPath(location.pathname)
