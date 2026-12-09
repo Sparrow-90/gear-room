@@ -1,7 +1,7 @@
-import { ContactShadows, Html, useCursor } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Lightformer, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useContext, useEffect, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { lazy, memo, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { type Group, NeutralToneMapping } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Category, Fixture, Mount, Slot } from '../domain/types';
@@ -10,6 +10,7 @@ import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
+import { attentionMarkerOffset, attentionMarkers, attentionTagSide } from './fixtureLabel';
 import { NearWallFade } from './NearWallFade';
 import { fadesOnNearWall } from './fadeMaterials';
 import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
@@ -53,11 +54,12 @@ function GearTip({ assetId, height, instant, leaving }: { assetId: string; heigh
 
 /**
  * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook or peg slot)
- * extends down from the slot point, so its outline sits below it and the tooltip at its top. Its attention marker sits
- * above the slot point on the top row (nothing hangs above it), below the model on lower rows (above it hangs the row
- * above's gear).
+ * extends down from the slot point, so its outline sits below it and the tooltip at its top. Its attention marker
+ * (see attentionMarkerOffset) carries the „Wymaga uwagi” tag beside it, centred on the diamond and on the side where
+ * the fixture label rises (attentionTagSide), so the tag stays clear of the label, which keeps clear of the markers
+ * (fixtureLabelY).
  */
-function GearModel({ assetId, category, mount, topRow, selected, attention, pointer, onSelect }: {
+function GearModel({ assetId, category, mount, topRow, selected, attention, tagSide, pointer, onSelect }: {
   assetId: string;
   category: Category;
   mount: Mount;
@@ -65,6 +67,8 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   topRow: boolean;
   selected: boolean;
   attention: boolean;
+  /** Side of the attention diamond its tag takes. */
+  tagSide: 'left' | 'right';
   /** A fine pointer that can hover (desktop); queried once for the whole scene. */
   pointer: boolean;
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
@@ -82,7 +86,6 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const size = boundsFor(category, mount);
   const hanging = hangsDown(category, mount);
   const top = hanging ? 0 : size[1];
-  const markerBelow = hanging && !topRow;
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
   useEffect(() => invalidate(), [invalidate, tipShown, tipLeaving]);
@@ -99,14 +102,14 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
       {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
       {shownTip && canTip && <GearTip assetId={assetId} height={top} instant={shownTip.instant} leaving={tipLeaving} />}
       {attention && (
-        <group position={[0, markerBelow ? -size[1] - 0.16 : top + 0.16, 0]}>
+        <group position={[0, attentionMarkerOffset(category, mount, topRow), 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
             <octahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color={COLORS.accent} />
           </mesh>
           {labelsReady && (
-            <Html position={[0, markerBelow ? -0.14 : 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
-              <div className="scene-label scene-label--attention">{statusLabel('NEEDS_ATTENTION')}</div>
+            <Html pointerEvents="none" zIndexRange={[20, 0]}>
+              <div className={`scene-label scene-label--attention scene-label--beside-${tagSide}`}>{statusLabel('NEEDS_ATTENTION')}</div>
             </Html>
           )}
         </group>
@@ -119,6 +122,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
   const found = assetInSlot(data, slot.id);
   // Archived assets have no home slot, so they never match; the guard keeps them off the scene regardless.
   const asset = found?.status === 'ARCHIVED' ? undefined : found;
@@ -138,6 +142,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
           topRow={slot.level === FIXTURE_TYPES[fixture.type].levels}
           selected={assetSelected}
           attention={asset.status === 'NEEDS_ATTENTION'}
+          tagSide={attentionTagSide(fixture.rotation, shownQuarter)}
           pointer={pointer}
           onSelect={pick(select, { kind: 'asset', id: asset.id })}
         />
@@ -217,8 +222,8 @@ function World() {
 }
 
 function SavedWorld() {
-  const fixtures = useGearStore((s) => s.data.fixtures);
-  const slots = useGearStore((s) => s.data.slots);
+  const data = useGearStore((s) => s.data);
+  const { fixtures, slots } = data;
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
   const pointer = useMediaQuery(POINTER_QUERY);
@@ -231,6 +236,7 @@ function SavedWorld() {
           <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
+            attentionMarkers={attentionMarkers(data, f)}
             onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (
@@ -241,6 +247,27 @@ function SavedWorld() {
     </>
   );
 }
+
+/**
+ * Studio light: a soft sky/floor fill instead of a flat ambient, plus a local environment of soft boxes (no HDR file:
+ * CSP allows no remote fetch) that gives the gear's metal and glass highlights. Rendered once (frames=1).
+ */
+const SceneLighting = memo(function SceneLighting() {
+  return (
+    <>
+      <ambientLight intensity={0.35} />
+      <hemisphereLight args={["#ffffff", "#a9aca5", 0.75]} />
+      <Environment frames={1} resolution={64} environmentIntensity={0.35}>
+        <Lightformer form="rect" intensity={2.5} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+        <Lightformer form="rect" intensity={1.2} position={[6, 3, 6]} scale={[6, 3, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.6} position={[-6, 2, -2]} scale={[4, 3, 1]} target={[0, 0, 0]} />
+      </Environment>
+    </>
+  );
+});
+
+/** Postprocessing (ambient occlusion) is a separate ~140 KB chunk: the scene shows first, depth arrives a moment later. */
+const SceneEffects = lazy(() => import('./SceneEffects').then((m) => ({ default: m.SceneEffects })));
 
 export function Scene() {
   const select = useGearStore((s) => s.select);
@@ -262,18 +289,19 @@ export function Scene() {
         orthographic
         shadows
         frameloop="demand"
-        flat
         dpr={[1, 2]}
+        gl={{ toneMapping: NeutralToneMapping }}
         camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
         onCreated={() => setLabelsReady(true)}
         onPointerMissed={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
       >
         <color attach="background" args={[COLORS.bg]} />
-        <ambientLight intensity={1.6} />
+        <SceneLighting />
         <group ref={lightRig}>
           <directionalLight
             position={KEY_LIGHT}
-            intensity={1.8}
+            intensity={1.5}
+            color="#fffbf6"
             castShadow
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0005}
@@ -292,6 +320,9 @@ export function Scene() {
         <LabelsReady.Provider value={labelsReady}>
           <World />
         </LabelsReady.Provider>
+        <Suspense fallback={null}>
+          <SceneEffects />
+        </Suspense>
         <CameraRig
           ref={rig}
           onTurn={(angle) => {
