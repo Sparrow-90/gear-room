@@ -1,10 +1,17 @@
 /* Styles shared by AssetCard, ActionDialog, StatusBadge and Barcode (each imports this file). */
-/* Status tag: colour carries the state at a glance, the text keeps it readable without colour. Orange stays for actions. */
-.status-badge { display: inline-block; padding: 2px 8px; font-weight: 700; color: var(--ink); }
-.status-badge[data-status='AVAILABLE'] { background: var(--status-available); }
-.status-badge[data-status='CHECKED_OUT'] { background: var(--status-checked-out); }
-.status-badge[data-status='NEEDS_ATTENTION'] { background: var(--status-attention); color: #fff; }
-.status-badge[data-status='ARCHIVED'] { background: var(--status-archived); color: var(--status-archived-ink); font-weight: 400; }
+/* Status chip (tokens.css): a decorative dot plus the text, which carries the state without colour. Ink and accent mark
+   the states that need a person (out, attention), as the scene's attention tag does; archived is a quiet dashed outline.
+   Every chip has a 1 px border (transparent where the ground is enough), so all four are the same size. */
+.status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid transparent; font-weight: 700; font-size: 12px; line-height: 1; white-space: nowrap; color: var(--ink); }
+.status-badge::before { content: ''; flex: none; width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; background: currentColor; }
+.status-badge[data-status='AVAILABLE'] { background: var(--paper); border-color: var(--ink); }
+.status-badge[data-status='AVAILABLE']::before { background: var(--ok); }
+.status-badge[data-status='CHECKED_OUT'] { background: var(--ink); color: #fff; }
+.status-badge[data-status='NEEDS_ATTENTION'] { background: var(--accent); color: var(--accent-ink); }
+.status-badge[data-status='ARCHIVED'] { background: var(--panel); border: 1px dashed var(--muted); color: var(--status-archived-ink); }
+.status-badge[data-status='ARCHIVED']::before { background: transparent; border: 1px solid currentColor; }
+/* On an accent ground (the selected list row) the attention chip keeps its edge. */
+[aria-current='true'] .status-badge[data-status='NEEDS_ATTENTION'] { border-color: var(--ink); }
 .barcode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--ink); }
 .barcode svg { max-width: 100%; }
 .barcode__value { letter-spacing: 0.12em; font-size: 11px; }

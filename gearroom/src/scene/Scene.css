@@ -54,7 +54,7 @@
 .gear-tip__name { font-size: 13px; font-weight: 700; }
 .gear-tip__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .gear-tip__status { font-weight: 700; border: var(--line); padding: 0 5px; background: var(--bg); }
-.gear-tip__status--out { background: var(--accent); color: var(--accent-ink); }
+.gear-tip__status--out { background: var(--ink); color: #fff; } /* as the „Pobrany” chip (shared.css); accent means attention */
 
 .gear-tip[data-placement='top'] { left: 0; bottom: 8px; translate: -50% 0; transform-origin: 50% 100%; }
 .gear-tip[data-placement='top']::after { left: calc(50% - 6px); bottom: -7px; border-right: var(--line); border-bottom: var(--line); }
