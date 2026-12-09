@@ -8,6 +8,7 @@ import monoLatinExt from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-
 import type { Fixture, FixtureType } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
 import { FixtureBody } from './FixtureBodies';
+import { fixtureDisplayLabel, fixtureLabelY } from './fixtureLabel';
 import { Highlight } from './Highlight';
 import { LABEL_CHARACTERS } from './labelCharacters';
 import { COLORS, degToRad, fixtureBounds } from './layout';
@@ -21,12 +22,6 @@ type GroupProps = ThreeElements['group'];
 /** Pointer handlers forwarded to the fixture's root group (the build layer uses down/move/up for dragging). */
 export type FixtureHandlers = Pick<GroupProps, 'onClick' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'>;
 
-/**
- * Extra lift of a fixture's label above its height. A wall-mounted fixture's label stands on the front edge of the
- * footprint while the bar (hanger) or board (pegboard) lies further back, so in the isometric view the fixture would
- * otherwise run across the text. The box's label sits above its back wall, clear of the stands reaching above it.
- */
-const LABEL_LIFT: Partial<Record<FixtureType, number>> = { hanger: 0.12, pegboard: 0.16, stand_box: 0.26 };
 /** Fixtures whose label sits on the back edge of the footprint (above the back wall) instead of the front edge. */
 const LABEL_AT_BACK: ReadonlySet<FixtureType> = new Set(['stand_box']);
 
@@ -38,11 +33,13 @@ const blend = (base: string, tint: string) => `#${new Color(base).lerp(new Color
  * A fixture of any type, placed and rotated in the room, with its label above it.
  * Draws only the bare fixture: assets on its slots are rendered by the caller.
  * `tint` is blended into the body colours (e.g. a layout issue); `selected` draws the accent outline.
+ * `attentionMarker` is the height of the highest attention diamond on the fixture's gear: the label rises above it.
  */
-export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
+export function Fixture3D({ fixture, selected = false, tint, attentionMarker, ...handlers }: {
   fixture: Fixture;
   selected?: boolean;
   tint?: string;
+  attentionMarker?: number;
 } & FixtureHandlers) {
   const [hovered, setHovered] = useState(false);
   const interactive = Object.values(handlers).some(Boolean);
@@ -73,7 +70,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
         <Text
           font={monoLatin}
           characters={LABEL_CHARACTERS}
-          position={[flip ? w / 2 : -w / 2, h + 0.06 + (LABEL_LIFT[fixture.type] ?? 0), flip ? -labelZ : labelZ]}
+          position={[flip ? w / 2 : -w / 2, fixtureLabelY(fixture.type, attentionMarker), flip ? -labelZ : labelZ]}
           rotation={[0, flip ? Math.PI : 0, 0]}
           anchorX="left"
           anchorY="bottom"
@@ -81,7 +78,7 @@ export function Fixture3D({ fixture, selected = false, tint, ...handlers }: {
           letterSpacing={0.08}
           color={COLORS.ink}
         >
-          {fixture.label}
+          {fixtureDisplayLabel(fixture.label)}
         </Text>
       </Suspense>
 

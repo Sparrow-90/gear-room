@@ -12,6 +12,9 @@
   user-select: none;
 }
 .scene-label--attention { background: var(--accent); color: var(--accent-ink); }
+/* Beside its anchor (drei <Html> without `center`: the origin is the box's top left), centred vertically on it: the
+ * attention tag stays at the diamond's height, clear of the fixture label above (fixtureLabelY). */
+.scene-label--beside { transform: translate(12px, -50%); }
 
 /*
  * Hover tooltip. The anchor is the drei <Html> origin (top centre of the gear); the box sits 8 px off it on the side
@@ -84,10 +87,14 @@
   border-left: var(--line);
   padding: 8px 12px;
   min-width: 36px;
+  min-height: 36px;
   cursor: pointer;
   transition: transform var(--d-press) var(--ease-out);
 }
 .scene-controls__btn:first-child { border-left: 0; }
+/* Icon buttons (turn, zoom): one stroke weight, square caps, drawn in the text colour. */
+.scene-controls__btn--icon { display: grid; place-items: center; width: 38px; padding: 0; }
+.scene-controls__icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
 .scene-controls__btn:active:not(:disabled) { transform: scale(0.97); }
 .scene-controls__btn:focus-visible { background: var(--bg); }
 /* Build mode entry: dark; save: accent. Focus is an outline so the fill (and its meaning) stays. */

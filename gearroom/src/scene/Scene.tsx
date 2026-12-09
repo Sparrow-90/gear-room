@@ -10,6 +10,7 @@ import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
+import { attentionMarkerOffset, highestAttentionMarker } from './fixtureLabel';
 import { NearWallFade } from './NearWallFade';
 import { fadesOnNearWall } from './fadeMaterials';
 import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
@@ -53,9 +54,9 @@ function GearTip({ assetId, height, instant, leaving }: { assetId: string; heigh
 
 /**
  * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook or peg slot)
- * extends down from the slot point, so its outline sits below it and the tooltip at its top. Its attention marker sits
- * above the slot point on the top row (nothing hangs above it), below the model on lower rows (above it hangs the row
- * above's gear).
+ * extends down from the slot point, so its outline sits below it and the tooltip at its top. Its attention marker
+ * (see attentionMarkerOffset) carries the „Wymaga uwagi” tag beside it, centred on the diamond, so the tag stays below
+ * the fixture label, which rises above the highest marker (fixtureLabelY).
  */
 function GearModel({ assetId, category, mount, topRow, selected, attention, pointer, onSelect }: {
   assetId: string;
@@ -82,7 +83,6 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   const size = boundsFor(category, mount);
   const hanging = hangsDown(category, mount);
   const top = hanging ? 0 : size[1];
-  const markerBelow = hanging && !topRow;
 
   // frameloop="demand": render a frame so drei's <Html> positions (or drops) the tooltip.
   useEffect(() => invalidate(), [invalidate, tipShown, tipLeaving]);
@@ -99,14 +99,14 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
       {selected && <Highlight size={size} position={[0, top - size[1] / 2, 0]} />}
       {shownTip && canTip && <GearTip assetId={assetId} height={top} instant={shownTip.instant} leaving={tipLeaving} />}
       {attention && (
-        <group position={[0, markerBelow ? -size[1] - 0.16 : top + 0.16, 0]}>
+        <group position={[0, attentionMarkerOffset(category, mount, topRow), 0]}>
           <mesh scale={[0.07, 0.1, 0.07]} raycast={() => null}>
             <octahedronGeometry args={[1, 0]} />
             <meshBasicMaterial color={COLORS.accent} />
           </mesh>
           {labelsReady && (
-            <Html position={[0, markerBelow ? -0.14 : 0.14, 0]} center pointerEvents="none" zIndexRange={[20, 0]}>
-              <div className="scene-label scene-label--attention">{statusLabel('NEEDS_ATTENTION')}</div>
+            <Html pointerEvents="none" zIndexRange={[20, 0]}>
+              <div className="scene-label scene-label--attention scene-label--beside">{statusLabel('NEEDS_ATTENTION')}</div>
             </Html>
           )}
         </group>
@@ -217,8 +217,8 @@ function World() {
 }
 
 function SavedWorld() {
-  const fixtures = useGearStore((s) => s.data.fixtures);
-  const slots = useGearStore((s) => s.data.slots);
+  const data = useGearStore((s) => s.data);
+  const { fixtures, slots } = data;
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
   const pointer = useMediaQuery(POINTER_QUERY);
@@ -231,6 +231,7 @@ function SavedWorld() {
           <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
+            attentionMarker={highestAttentionMarker(data, f)}
             onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (

@@ -83,11 +83,23 @@ describe('SceneControls — poza trybem budowy', () => {
   });
 });
 
+describe('SceneControls — ikony', () => {
+  it('obrót i zoom to ikony SVG ukryte przed czytnikiem, z nazwą i podpowiedzią', () => {
+    render(<SceneControls rig={rig} />);
+    for (const name of ['Obróć widok w lewo', 'Obróć widok w prawo', 'Przybliż', 'Oddal']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('title', name);
+      expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(button).toHaveTextContent(/^$/);
+    }
+  });
+});
+
 describe('SceneControls — obrót widoku', () => {
   const left = () => screen.getByRole('button', { name: 'Obróć widok w lewo' });
   const right = () => screen.getByRole('button', { name: 'Obróć widok w prawo' });
 
-  it('⟳ i ⟲ zmieniają ćwiartkę; „Widok domyślny” wraca do 0', async () => {
+  it('obrót w prawo i w lewo zmienia ćwiartkę; „Widok domyślny” wraca do 0', async () => {
     const user = userEvent.setup();
     render(<SceneControls rig={rig} />);
     expect(st().viewQuarter).toBe(0);
@@ -104,7 +116,7 @@ describe('SceneControls — obrót widoku', () => {
     expect(st().viewQuarter).toBe(0);
   });
 
-  it('Enter/Spacja na ⟲/⟳ (klik z detail 0) to akcja z klawiatury: obrót bez animacji', () => {
+  it('Enter/Spacja na przycisku obrotu (klik z detail 0) to akcja z klawiatury: obrót bez animacji', () => {
     resetInputModality();
     render(<SceneControls rig={rig} />);
     fireEvent.click(right(), { detail: 1 });
