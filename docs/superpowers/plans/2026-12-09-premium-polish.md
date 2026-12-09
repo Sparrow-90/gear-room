@@ -12,7 +12,6 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 | Przed | Po | Dlaczego |
 | --- | --- | --- |
 | Scena: `<Canvas flat>` i `ambientLight 1.6` (`src/scene/Scene.tsx:261-272`), czyli brak tone mappingu i płaskie światło. Wygląda jak eksport z CAD-a. | Tone mapping (AgX/ACES), słabsze ambient + `hemisphereLight`, lokalne `Environment` z drei `Lightformer` (bez HDR z CDN, przez CSP), delikatna okluzja otoczenia (N8AO) z wyłączeniem na słabych urządzeniach (`PerformanceMonitor`) | Głębia i materiał robią najwięcej dla wrażenia „premium”. To pierwsze, co widać. |
-| Moduły skupione w rogu, ~60% kadru to pusta podłoga i ściana | Domyślny widok kadruje zajęty obszar pokoju (bounds modułów) | Treść jest bohaterem, a nie pusta podłoga |
 | Etykiety modułów raz „REGAŁ A”, raz „Walizka C”, „Stół D” | Jedna konwencja: wersaliki mono, jak na metkach | Spójność. Teraz wygląda to na przypadek. |
 | Plakietka „Wymaga uwagi” nachodzi na etykietę „Tablica B” | Plakietka odsunięta albo etykieta modułu chowa się pod nią | Kolizja wygląda na błąd |
 | Pasek kamery: glify ⟲ ⟳ + - | Ikony SVG o jednej grubości kreski i podpowiedzi (tooltipy) | Glify z fontu są nierówne i niejasne |
@@ -28,6 +27,8 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 
 Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker.tsx`), bo niosą informację. Najwyżej dopracujemy grubość i kolor kreski.
 
+**Akcept makiety (2026-12-09):** zatwierdzone wszystko oprócz kadrowania widoku na treść, więc domyślny widok kamery zostaje bez zmian.
+
 ## Sposób pracy
 - Każda fala ma osobną gałąź i osobny PR. Commit po każdym kroku, push, PR i scalenie tylko na prośbę.
 - Wykonanie: subagenci (implementer + recenzent na zadanie), pasek postępu w `.claude/progress.txt`.
@@ -40,10 +41,9 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 **Fala 1: scena 3D** (`src/scene/Scene.tsx`, `Room.tsx`, `CameraRig.tsx`, `SceneControls.tsx`, etykiety w `Fixture3D.tsx` / `labelCharacters.ts`)
 1. Światło i tone mapping: usunąć `flat`, AgX, hemisphere + key light, lokalne `Environment` z `Lightformer`. Strojenie kolorów `COLORS` w `layout.ts`, żeby zachować paletę po tone mappingu.
 2. N8AO (nowa zależność `@react-three/postprocessing` lub `n8ao`, sprawdzić rozmiar bundla) z `PerformanceMonitor`, który wyłącza ją na słabym sprzęcie.
-3. Kadrowanie domyślnego widoku do bounds modułów (`CameraRig`).
-4. Jedna konwencja etykiet (wersaliki) i odsunięcie plakietki „Wymaga uwagi”.
-5. Ikony SVG w `SceneControls`.
-6. Regeneracja miniatur `npm run thumbs` (inne światło).
+3. Jedna konwencja etykiet (wersaliki) i odsunięcie plakietki „Wymaga uwagi”.
+4. Ikony SVG w `SceneControls`.
+5. Regeneracja miniatur `npm run thumbs` (inne światło).
 
 **Fala 2: panel i karta** (`SidePanel.tsx`, `AssetCard.tsx`, `StatusBadge.tsx`, `tokens.css`)
 1. Tokeny statusów (nowy system, kontrast w komentarzach jak dotąd).
@@ -62,7 +62,7 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 4. Przegląd fokusu klawiatury i `:active` na wszystkich przyciskach.
 
 ## Weryfikacja (każda fala)
-- `npx tsc --noEmit`, `npx vitest run`, `npm run lint`. Nowe i zmienione testy dla logiki (formatowanie czasu względnego, grupowanie dni, liczniki panelu, kadrowanie kamery).
+- `npx tsc --noEmit`, `npx vitest run`, `npm run lint`. Nowe i zmienione testy dla logiki (formatowanie czasu względnego, grupowanie dni, liczniki panelu).
 - e2e z `e2e/*.e2e.mjs` na lokalnym Supabase (`npm run db:start`, `npx supabase db reset`).
 - Zrzuty przed i po: `scripts/readme-shots.mjs`, porównanie w tabeli Przed / Po / Dlaczego. Na koniec odświeżyć `docs/screenshots`.
 - Scena: FPS na zwykłym laptopie i w trybie słabego GPU (swiftshader), rozmiar bundla przed i po.
