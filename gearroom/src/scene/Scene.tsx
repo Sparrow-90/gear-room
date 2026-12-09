@@ -1,6 +1,6 @@
 import { ContactShadows, Environment, Html, Lightformer, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { type Group, NeutralToneMapping } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
@@ -252,7 +252,7 @@ function SavedWorld() {
  * Studio light: a soft sky/floor fill instead of a flat ambient, plus a local environment of soft boxes (no HDR file:
  * CSP allows no remote fetch) that gives the gear's metal and glass highlights. Rendered once (frames=1).
  */
-function SceneLighting() {
+const SceneLighting = memo(function SceneLighting() {
   return (
     <>
       <ambientLight intensity={0.35} />
@@ -264,7 +264,7 @@ function SceneLighting() {
       </Environment>
     </>
   );
-}
+});
 
 /** Postprocessing (ambient occlusion) is a separate ~140 KB chunk: the scene shows first, depth arrives a moment later. */
 const SceneEffects = lazy(() => import('./SceneEffects').then((m) => ({ default: m.SceneEffects })));
