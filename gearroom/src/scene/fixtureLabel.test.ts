@@ -7,11 +7,11 @@ import {
   attentionMarkerOffset,
   fixtureDisplayLabel,
   fixtureLabelY,
-  highestAttentionMarker,
-  LABEL_CLEARANCE_MIN,
-  MARKER_HALF_HEIGHT,
+  attentionMarkers,
+  attentionTagSide,
+  labelBand,
+  MARKER_REACH,
 } from './fixtureLabel';
-import { fixtureBounds } from './layout';
 import { LABEL_CHARACTERS } from './labelCharacters';
 
 describe('fixtureDisplayLabel', () => {
@@ -37,27 +37,38 @@ describe('fixtureLabelY', () => {
     expect(fixtureLabelY('hanger')).toBeCloseTo(2.0 + 0.06 + 0.12);
   });
 
-  it('niski znacznik nie zmienia położenia etykiety', () => {
-    expect(fixtureLabelY('shelf', 0.5)).toBeCloseTo(fixtureLabelY('shelf'));
+  it('znacznik z dala od etykiety (pod nią albo wysoko nad nią) nie przesuwa etykiety', () => {
+    expect(fixtureLabelY('shelf', [0.5])).toBeCloseTo(fixtureLabelY('shelf'));
+    const lamp = FIXTURE_TYPES.table.levelHeights[0] + attentionMarkerOffset('light', 'shelf', true);
+    expect(fixtureLabelY('table', [lamp])).toBeCloseTo(fixtureLabelY('table'));
   });
 
-  it('etykieta każdego typu staje nad znacznikiem uwagi na najwyższym poziomie, dla każdej kategorii', () => {
+  it('znacznik na górnym rzędzie tablicy i wieszaka unosi etykietę', () => {
+    const peg = FIXTURE_TYPES.pegboard.levelHeights[1] + attentionMarkerOffset('headphones', 'peg', true);
+    expect(fixtureLabelY('pegboard', [peg])).toBeGreaterThan(fixtureLabelY('pegboard'));
+    const hook = FIXTURE_TYPES.hanger.levelHeights[0] + attentionMarkerOffset('light_stand', 'hook', true);
+    expect(fixtureLabelY('hanger', [hook])).toBeGreaterThan(fixtureLabelY('hanger'));
+  });
+
+  it('kilka znaczników: etykieta omija każdy, a nie tylko najwyższy', () => {
+    const lamp = FIXTURE_TYPES.table.levelHeights[0] + attentionMarkerOffset('light', 'shelf', true);
+    const low = fixtureLabelY('table') - 0.05;
+    const [lo, hi] = labelBand('table', fixtureLabelY('table', [lamp, low]));
+    for (const m of [lamp, low]) expect(m + MARKER_REACH <= lo || m - MARKER_REACH >= hi).toBe(true);
+  });
+
+  it('dla każdego typu i kategorii znacznik z plakietką nie zachodzi na etykietę', () => {
     for (const type of Object.keys(FIXTURE_TYPES) as FixtureType[]) {
       const { levelHeights, levels, mount } = FIXTURE_TYPES[type];
-      for (const { value: category } of CATEGORIES) {
-        const marker = levelHeights[levels - 1] + attentionMarkerOffset(category, mount, true);
-        const gap = fixtureLabelY(type, marker) - (marker + MARKER_HALF_HEIGHT);
-        expect(gap, `${type}/${category}`).toBeGreaterThanOrEqual(LABEL_CLEARANCE_MIN);
+      for (let level = 1; level <= levels; level++) {
+        for (const { value: category } of CATEGORIES) {
+          const marker = levelHeights[level - 1] + attentionMarkerOffset(category, mount, level === levels);
+          const [lo, hi] = labelBand(type, fixtureLabelY(type, [marker]));
+          const clear = marker + MARKER_REACH <= lo || marker - MARKER_REACH >= hi;
+          expect(clear, `${type}/${level}/${category}`).toBe(true);
+        }
       }
     }
-  });
-
-  it('odstęp rośnie z głębokością modułu (etykieta na krawędzi bliżej kamery wypada niżej na ekranie)', () => {
-    const marker = 2;
-    const [, , dShelf] = fixtureBounds('shelf');
-    const [, , dPeg] = fixtureBounds('pegboard');
-    expect(dShelf).toBeGreaterThan(dPeg);
-    expect(fixtureLabelY('shelf', marker)).toBeGreaterThan(fixtureLabelY('pegboard', marker));
   });
 });
 
@@ -72,7 +83,7 @@ describe('attentionMarkerOffset', () => {
   });
 });
 
-describe('highestAttentionMarker', () => {
+describe('attentionMarkers', () => {
   const withPegboard = (status: Asset['status'], slotId: string): { data: GearState; peg: Fixture } => {
     const seed = createSeed();
     const peg: Fixture = { id: 'F-C', type: 'pegboard', prefix: 'C', label: 'Tablica C', x: -3, z: -2.9, rotation: 0 };
@@ -85,16 +96,38 @@ describe('highestAttentionMarker', () => {
 
   it('brak sprzętu wymagającego uwagi: brak znacznika', () => {
     const { data, peg } = withPegboard('AVAILABLE', 'C-2-1');
-    expect(highestAttentionMarker(data, peg)).toBeUndefined();
+    expect(attentionMarkers(data, peg)).toEqual([]);
   });
 
   it('sprzęt wymagający uwagi na górnym rzędzie tablicy: wysokość jego znacznika', () => {
     const { data, peg } = withPegboard('NEEDS_ATTENTION', 'C-2-1');
-    expect(highestAttentionMarker(data, peg)).toBeCloseTo(1.76 + 0.16);
+    const [y, ...rest] = attentionMarkers(data, peg);
+    expect(y).toBeCloseTo(1.76 + 0.16);
+    expect(rest).toEqual([]);
   });
 
   it('liczy tylko sprzęt z tego modułu', () => {
     const { data } = withPegboard('NEEDS_ATTENTION', 'C-2-1');
-    expect(highestAttentionMarker(data, data.fixtures[0])).toBeUndefined();
+    expect(attentionMarkers(data, data.fixtures[0])).toEqual([]);
+  });
+});
+
+describe('attentionTagSide', () => {
+  it('plakietka staje po stronie, w którą etykieta wznosi się na ekranie', () => {
+    // Domyślny widok: moduł na tylnej ścianie (0°) ma etykietę opadającą w prawo, więc plakietka idzie w lewo.
+    expect(attentionTagSide(0, 0)).toBe('left');
+    // Moduł na lewej ścianie (90°) w tym samym widoku: etykieta wznosi się w prawo.
+    expect(attentionTagSide(90, 0)).toBe('right');
+  });
+
+  it('po obrocie widoku strona się zmienia razem z nachyleniem etykiety', () => {
+    expect(attentionTagSide(0, 1)).toBe('right');
+    expect(attentionTagSide(90, 1)).toBe('left');
+  });
+
+  it('etykieta odwrócona (moduł tyłem do kamery) też', () => {
+    // Tylna ściana w ćwiartce 2: etykieta czytana z tyłu, opada w prawo jak w ćwiartce 0.
+    expect(attentionTagSide(0, 2)).toBe('left');
+    expect(attentionTagSide(180, 0)).toBe('left');
   });
 });

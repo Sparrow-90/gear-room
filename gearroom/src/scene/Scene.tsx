@@ -10,7 +10,7 @@ import { BuildLayer } from './BuildLayer';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { Highlight } from './Highlight';
 import { Fixture3D } from './Fixture3D';
-import { attentionMarkerOffset, highestAttentionMarker } from './fixtureLabel';
+import { attentionMarkerOffset, attentionMarkers, attentionTagSide } from './fixtureLabel';
 import { NearWallFade } from './NearWallFade';
 import { fadesOnNearWall } from './fadeMaterials';
 import { COLORS, DEFAULT_CAMERA, degToRad, emptySlotSize, ROOM, slotPosition } from './layout';
@@ -55,10 +55,11 @@ function GearTip({ assetId, height, instant, leaving }: { assetId: string; heigh
 /**
  * Mounted only outside build mode (SavedWorld), so no tooltip ever shows while building. A hanging model (hook or peg slot)
  * extends down from the slot point, so its outline sits below it and the tooltip at its top. Its attention marker
- * (see attentionMarkerOffset) carries the „Wymaga uwagi” tag beside it, centred on the diamond, so the tag stays below
- * the fixture label, which rises above the highest marker (fixtureLabelY).
+ * (see attentionMarkerOffset) carries the „Wymaga uwagi” tag beside it, centred on the diamond and on the side where
+ * the fixture label rises (attentionTagSide), so the tag stays clear of the label, which keeps clear of the markers
+ * (fixtureLabelY).
  */
-function GearModel({ assetId, category, mount, topRow, selected, attention, pointer, onSelect }: {
+function GearModel({ assetId, category, mount, topRow, selected, attention, tagSide, pointer, onSelect }: {
   assetId: string;
   category: Category;
   mount: Mount;
@@ -66,6 +67,8 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
   topRow: boolean;
   selected: boolean;
   attention: boolean;
+  /** Side of the attention diamond its tag takes. */
+  tagSide: 'left' | 'right';
   /** A fine pointer that can hover (desktop); queried once for the whole scene. */
   pointer: boolean;
   onSelect: (e: ThreeEvent<MouseEvent>) => void;
@@ -106,7 +109,7 @@ function GearModel({ assetId, category, mount, topRow, selected, attention, poin
           </mesh>
           {labelsReady && (
             <Html pointerEvents="none" zIndexRange={[20, 0]}>
-              <div className="scene-label scene-label--attention scene-label--beside">{statusLabel('NEEDS_ATTENTION')}</div>
+              <div className={`scene-label scene-label--attention scene-label--beside-${tagSide}`}>{statusLabel('NEEDS_ATTENTION')}</div>
             </Html>
           )}
         </group>
@@ -119,6 +122,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
   const data = useGearStore((s) => s.data);
   const selection = useGearStore((s) => s.selection);
   const select = useGearStore((s) => s.select);
+  const shownQuarter = useGearStore((s) => s.shownQuarter);
   const found = assetInSlot(data, slot.id);
   // Archived assets have no home slot, so they never match; the guard keeps them off the scene regardless.
   const asset = found?.status === 'ARCHIVED' ? undefined : found;
@@ -138,6 +142,7 @@ function SlotContent({ fixture, slot, pointer }: { fixture: Fixture; slot: Slot;
           topRow={slot.level === FIXTURE_TYPES[fixture.type].levels}
           selected={assetSelected}
           attention={asset.status === 'NEEDS_ATTENTION'}
+          tagSide={attentionTagSide(fixture.rotation, shownQuarter)}
           pointer={pointer}
           onSelect={pick(select, { kind: 'asset', id: asset.id })}
         />
@@ -231,7 +236,7 @@ function SavedWorld() {
           <Fixture3D
             fixture={f}
             selected={selection?.kind === 'fixture' && selection.id === f.id}
-            attentionMarker={highestAttentionMarker(data, f)}
+            attentionMarkers={attentionMarkers(data, f)}
             onClick={pick(select, { kind: 'fixture', id: f.id })}
           />
           {slots.filter((s) => s.fixtureId === f.id).map((s) => (

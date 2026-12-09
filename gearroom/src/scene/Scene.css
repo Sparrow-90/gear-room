@@ -13,8 +13,9 @@
 }
 .scene-label--attention { background: var(--accent); color: var(--accent-ink); }
 /* Beside its anchor (drei <Html> without `center`: the origin is the box's top left), centred vertically on it: the
- * attention tag stays at the diamond's height, clear of the fixture label above (fixtureLabelY). */
-.scene-label--beside { transform: translate(12px, -50%); }
+ * attention tag stays at the diamond's height, on the side where the fixture label rises (attentionTagSide). */
+.scene-label--beside-right { transform: translate(12px, -50%); }
+.scene-label--beside-left { transform: translate(calc(-100% - 12px), -50%); }
 
 /*
  * Hover tooltip. The anchor is the drei <Html> origin (top centre of the gear); the box sits 8 px off it on the side
