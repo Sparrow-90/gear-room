@@ -54,6 +54,14 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 2. Panel „Stan magazynu” z danych ze store (`useGearStore`), z ponownym użyciem `eventLabels.ts`, `formatTime.ts`, `actorName.ts`.
 3. Karta: polskie etykiety, czas względny (rozszerzyć `formatTime.ts`), miniatura kategorii. Miniatury kategorii generować jak miniatury modułów: rozszerzyć `scripts/thumbs.mjs` i `src/gallery/Thumb.tsx` o `?thumb=category:<x>` i zapisywać do `public/gear/<category>.png`.
 
+**Fala 2b: obecność osób (online / offline)** (decyzja z 2026-12-09, osobna gałąź i PR po scaleniu Fali 2)
+Dziś kropka przy awatarze i „na żywo” w panelu to tylko stan połączenia tej przeglądarki. Mateusz chce widzieć, kto z zespołu jest teraz w aplikacji. Słowa: **online / offline**, a nie „dostępny”, bo to status sprzętu.
+1. **Bezpieczeństwo:** Presence na publicznym kanale nie jest chronione przez RLS (każdy z kluczem anon i UUID studia mógłby czytać obecność albo ją podszyć). Dlatego osobny **prywatny** kanał `presence:{workspaceId}` (`config: { private: true }`) + migracja z polityką RLS na `realtime.messages`: SELECT i INSERT tylko dla członków tego workspace (wzór z istniejących polityk członkostwa). Track wysyła wyłącznie `user_id`. Imię i awatar klient bierze z już wczytanych danych, nie z payloadu.
+2. `src/data/presence.ts` (subskrypcja + backoff jak w `realtime.ts`, z testami), w store `onlineUserIds`. W trybie demo brak obecności.
+3. `Avatar` dostaje opcjonalną kropkę: zielona = online, pusta szara = offline, nazwa dostępna „online/offline”. Miejsca: panel „Kto ma sprzęt”, wiersze Zespołu, karta osoby. W górnym pasku kropka przy własnym awatarze dalej pokazuje stan połączenia, ale z podpisem online / offline / łączenie. W nagłówku panelu znika „· na żywo”. Przy braku połączenia pojawia się wyraźne ostrzeżenie.
+4. Migracja trafi do chmury przy wdrożeniu. Opisane w PR, z krokami w `docs/UTRZYMANIE.md`.
+5. Testy: jednostkowe (presence, store, Avatar) + e2e dwóch kont (drugie konto widzi pierwsze jako online, po wylogowaniu jako offline; osoba z innego studia nie może dołączyć do kanału).
+
 **Fala 3: lista, aktywność, zespół** (`ListView.tsx`, `ActivityLog.tsx`, `TeamView.tsx`, `team/TeamCards.css`)
 1. Lista: miniatura, bez kolumny „Kategoria”, przyklejone nagłówki, hover i zaznaczenie.
 2. Aktywność: zdania z nazwą sprzętu, grupy dni, czas względny.
