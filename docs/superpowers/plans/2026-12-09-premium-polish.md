@@ -19,7 +19,7 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 | Karta: etykiety HOLDER / SINCE / SLOT obok polskich (`src/ui/AssetCard.tsx:107-110`) | STATUS / MIEJSCE / TRZYMA / OD, czas względny („od 2 dni”), miniatura 3D kategorii w nagłówku | Mieszanie języków wygląda niechlujnie. Miniatura daje sygnaturę. |
 | Statusy jako pastelowa zieleń i błękit, gryzą się z paletą | Jeden system statusów w tokenach: chip w kolorze palety z kropką, kontrast WCAG AA (ten sam w karcie, liście, zespole) | Spójny język kolorów |
 | Lista: kolumna „Kategoria” powtarza nagłówek grupy, brak miniatur | Miniatura kategorii w wierszu, bez zbędnej kolumny, przyklejone nagłówki grup, czytelny hover i zaznaczenie | Mniej szumu, szybsze skanowanie wzrokiem |
-| Aktywność: „7.12.2026, 22:40 · Albert · Pobranie · GR-0008” × N | Zdania: „Albert pobrał **Sony FX3**”, grupy „Dziś / Wczoraj / data”, czas względny, kod jako drobny dopisek | Kod GR-0008 nic nie mówi człowiekowi |
+| Aktywność: „7.12.2026, 22:40 · Albert · Pobranie · GR-0008” × N | Zdania (neutralnie): „Albert · pobranie · **Sony FX3**”, grupy „Dziś / Wczoraj / data”, czas względny, kod jako drobny dopisek | Kod GR-0008 nic nie mówi człowiekowi |
 | Zespół: treść kończy się na 964 px, pod 3 wierszami pusto | Szerokość wyrównana do kolumny, w wierszu podgląd trzymanego sprzętu (miniatury) | Lepsze wykorzystanie miejsca |
 | Akcje (pobierz / zwróć) bez potwierdzenia | Toast „Zwrócono Sony FX3” (z „Cofnij”, jeśli domena na to pozwala) | Informacja zwrotna po akcji |
 | Wyszukiwarka wygląda jak napis | Wyraźne pole + ⌘K (paleta: sprzęt, osoby, widoki) | Szybkość dla zaawansowanych |
@@ -28,6 +28,10 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker.tsx`), bo niosą informację. Najwyżej dopracujemy grubość i kolor kreski.
 
 **Akcept makiety (2026-12-09):** zatwierdzone wszystko oprócz kadrowania widoku na treść, więc domyślny widok kamery zostaje bez zmian.
+
+**Decyzje z Fali 2 (2026-12-09):**
+- Zdarzenia neutralnie, rzeczownikami: „Albert · pobranie · Rode NTG5”. Bez form rodzajowych („pobrał”), bo aplikacja nie zna płci. Dotyczy też Aktywności w Fali 3.
+- Pomarańczowy znaczy tylko „wymaga uwagi”. „Pobrany” i liczniki trzymanego sprzętu są czarne, także w dymku w scenie i w Zespole.
 
 ## Sposób pracy
 - Każda fala ma osobną gałąź i osobny PR. Commit po każdym kroku, push, PR i scalenie tylko na prośbę.
