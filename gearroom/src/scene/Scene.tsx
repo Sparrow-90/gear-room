@@ -1,7 +1,7 @@
-import { ContactShadows, Html, useCursor } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Lightformer, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useContext, useEffect, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { type Group, NeutralToneMapping } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
 import type { Category, Fixture, Mount, Slot } from '../domain/types';
@@ -242,6 +242,27 @@ function SavedWorld() {
   );
 }
 
+/**
+ * Studio light: a soft sky/floor fill instead of a flat ambient, plus a local environment of soft boxes (no HDR file:
+ * CSP allows no remote fetch) that gives the gear's metal and glass highlights. Rendered once (frames=1).
+ */
+function SceneLighting() {
+  return (
+    <>
+      <ambientLight intensity={0.35} />
+      <hemisphereLight args={["#ffffff", "#a9aca5", 0.75]} />
+      <Environment frames={1} resolution={64} environmentIntensity={0.35}>
+        <Lightformer form="rect" intensity={2.5} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+        <Lightformer form="rect" intensity={1.2} position={[6, 3, 6]} scale={[6, 3, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.6} position={[-6, 2, -2]} scale={[4, 3, 1]} target={[0, 0, 0]} />
+      </Environment>
+    </>
+  );
+}
+
+/** Postprocessing (ambient occlusion) is a separate ~140 KB chunk: the scene shows first, depth arrives a moment later. */
+const SceneEffects = lazy(() => import('./SceneEffects').then((m) => ({ default: m.SceneEffects })));
+
 export function Scene() {
   const select = useGearStore((s) => s.select);
   const building = useGearStore((s) => s.build != null);
@@ -262,18 +283,19 @@ export function Scene() {
         orthographic
         shadows
         frameloop="demand"
-        flat
         dpr={[1, 2]}
+        gl={{ toneMapping: NeutralToneMapping }}
         camera={{ position: DEFAULT_CAMERA.position, zoom: DEFAULT_CAMERA.zoom, near: 0.1, far: 100 }}
         onCreated={() => setLabelsReady(true)}
         onPointerMissed={() => (building ? useGearStore.getState().selectDraftFixture(null) : select(null))}
       >
         <color attach="background" args={[COLORS.bg]} />
-        <ambientLight intensity={1.6} />
+        <SceneLighting />
         <group ref={lightRig}>
           <directionalLight
             position={KEY_LIGHT}
-            intensity={1.8}
+            intensity={1.5}
+            color="#fffbf6"
             castShadow
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0005}
@@ -292,6 +314,9 @@ export function Scene() {
         <LabelsReady.Provider value={labelsReady}>
           <World />
         </LabelsReady.Provider>
+        <Suspense fallback={null}>
+          <SceneEffects />
+        </Suspense>
         <CameraRig
           ref={rig}
           onTurn={(angle) => {
