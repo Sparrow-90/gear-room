@@ -13,7 +13,7 @@ export function SceneEffects() {
   useEffect(() => invalidate(), [invalidate]);
   return (
     <EffectComposer multisampling={4}>
-      <N8AO aoRadius={0.5} distanceFalloff={1} intensity={3} color="#1a1c18" halfRes quality="medium" />
+      <N8AO aoRadius={0.3} distanceFalloff={0.5} intensity={1.6} color="#1a1c18" halfRes quality="medium" />
       <ToneMapping mode={ToneMappingMode.NEUTRAL} />
     </EffectComposer>
   );
