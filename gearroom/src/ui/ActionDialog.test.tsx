@@ -434,14 +434,14 @@ describe('ActionDialog — akcja asynchroniczna (online)', () => {
 });
 
 describe('ActionDialog — były członek', () => {
-  it('zwrot: TRZYMA osoby spoza listy członków to „Były członek zespołu”', async () => {
+  it('zwrot: TRZYMA osoby spoza listy członków to „Były uczestnik zespołu”', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001');
     act(() => {
       useGearStore.getState().setCurrentUser('u-admin');
       useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } }));
     });
     render(<ActionDialog action="return" assetId="GR-0001" onClose={() => {}} onDone={() => {}} />);
-    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były członek zespołu');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były uczestnik zespołu');
   });
 });
 

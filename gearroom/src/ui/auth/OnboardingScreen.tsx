@@ -8,6 +8,7 @@ import '../shared.css'
 import './AuthScreen.css'
 import { DeleteAccountDialog } from '../DeleteAccountDialog'
 import { AuthBrand } from './AuthScreen'
+import { ROLE_LABEL } from '../team/teamShared'
 
 interface Invitation {
   id: string
@@ -135,7 +136,7 @@ export function OnboardingScreen() {
               <ul className="auth-invites">
                 {invitations.map((inv) => (
                   <li key={inv.id} className="auth-invites__item">
-                    <span>{inv.workspace_name} · {inv.role === 'admin' ? 'admin' : 'członek'}</span>
+                    <span>{inv.workspace_name} · {ROLE_LABEL[inv.role === 'admin' ? 'admin' : 'member']}</span>
                     <button
                       type="button"
                       className="btn btn--primary"

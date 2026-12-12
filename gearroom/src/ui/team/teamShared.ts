@@ -1,7 +1,7 @@
 import type { Role } from '../../domain/types';
 import { errorMessage, useGearStore, type StoreError } from '../../store/useGearStore';
 
-export const ROLE_LABEL: Record<Role, string> = { admin: 'admin', member: 'członek' };
+export const ROLE_LABEL: Record<Role, string> = { admin: 'admin', member: 'uczestnik' };
 export const REMOVE = 'Usuń z zespołu';
 export const BAD_EMAIL = 'Podaj poprawny adres e-mail.';
 

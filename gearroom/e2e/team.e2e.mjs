@@ -210,7 +210,7 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
   await ctxPage.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   await ctxPage.goto(await mailLink(NEW_EMAIL, 'confirm'))
   await ctxPage.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
-  await ctxPage.getByText(/Studio A · członek/).waitFor({ timeout: 10000 })
+  await ctxPage.getByText(/Studio A · uczestnik/).waitFor({ timeout: 10000 })
   await ctxPage.getByRole('button', { name: 'Dołącz do Studio A' }).click()
   await ctxPage.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 

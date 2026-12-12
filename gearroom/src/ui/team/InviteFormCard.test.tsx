@@ -26,7 +26,7 @@ afterEach(() => {
 const email = () => screen.getByRole('textbox', { name: 'E-mail' });
 
 describe('InviteFormCard', () => {
-  it('nagłówek z fokusem, rola domyślnie członek', () => {
+  it('nagłówek z fokusem, rola domyślnie uczestnik', () => {
     render(<InviteFormCard />);
     expect(screen.getByRole('heading', { level: 2, name: 'Zaproś osobę' })).toHaveFocus();
     expect(screen.getByRole('combobox', { name: 'Rola' })).toHaveValue('member');

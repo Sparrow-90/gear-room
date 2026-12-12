@@ -42,6 +42,13 @@ describe('TopBar — demo', () => {
     const { container } = render(<TopBar />);
     expect(container.querySelector('.avatar')).toBeNull();
   });
+
+  it('przełącznik użytkownika podaje rolę: admin albo uczestnik', () => {
+    stubMatchMedia(false);
+    render(<TopBar />);
+    const options = within(screen.getByRole('combobox', { name: 'Użytkownik' })).getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(expect.arrayContaining(['Ola · admin', 'Kuba · uczestnik']));
+  });
 });
 
 describe('TopBar — tryb z kontem', () => {

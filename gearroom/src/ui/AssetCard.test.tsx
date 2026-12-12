@@ -402,11 +402,11 @@ describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
 });
 
 describe('AssetCard — były członek', () => {
-  it('TRZYMA osoby spoza listy członków to „Były członek zespołu”', async () => {
+  it('TRZYMA osoby spoza listy członków to „Były uczestnik zespołu”', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były członek zespołu');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były uczestnik zespołu');
   });
 });
 

@@ -123,7 +123,7 @@ describe('WarehouseOverview — kto ma sprzęt', () => {
       useGearStore.setState({ view: 'explore' });
     });
     render(<WarehouseOverview />);
-    await user.click(screen.getByRole('button', { name: /Były członek zespołu/ }));
+    await user.click(screen.getByRole('button', { name: /Były uczestnik zespołu/ }));
     expect(useGearStore.getState().view).toBe('explore');
     expect(useGearStore.getState().selection).toEqual({ kind: 'asset', id: 'GR-0001' });
   });

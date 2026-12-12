@@ -52,7 +52,7 @@ describe('PersonCard — nagłówek, rola, MA TERAZ', () => {
     render(<PersonCard userId={PIO.id} />);
     expect(screen.getByRole('heading', { level: 2, name: PIO.name })).toBeInTheDocument();
     expect(screen.getByText(PIO.email!)).toBeInTheDocument();
-    expect(screen.getByText('Rola').nextSibling).toHaveTextContent('członek');
+    expect(screen.getByText('Rola').nextSibling).toHaveTextContent('uczestnik');
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Usuń z zespołu' })).not.toBeInTheDocument();
     await screen.findByText('Brak pobrań.');
