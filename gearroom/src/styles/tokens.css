@@ -24,6 +24,8 @@
   --avatar-5: #8fa6c4;
   --avatar-6: #b49bb8;
   --line: 1px solid #000;
+  /* Widest a text view (AKTYWNOŚĆ, ZESPÓŁ) grows in the main column; the list table takes the full width. */
+  --view-max: 1120px;
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
