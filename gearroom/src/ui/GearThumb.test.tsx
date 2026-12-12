@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -31,5 +31,16 @@ describe('GearThumb', () => {
 
   it.each(CATEGORIES.map((c) => c.value))('%s: plik public/gear/%s.png istnieje', (c) => {
     expect(existsSync(join(process.cwd(), 'public', srcOf(c)))).toBe(true);
+  });
+
+  it('obrazek się nie wczytał: zostaje pusty kafelek tej samej wielkości, bez ikony zepsutego obrazka', () => {
+    const { container } = render(<GearThumb category="camera" size={96} round />);
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).toBeNull();
+    const tile = container.querySelector('.gear-thumb') as HTMLElement;
+    expect(tile).toHaveClass('gear-thumb--round');
+    expect(tile).toHaveAttribute('aria-hidden', 'true');
+    expect(tile.style.width).toBe('96px');
+    expect(tile.style.height).toBe('96px');
   });
 });

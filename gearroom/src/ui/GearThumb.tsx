@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CATEGORIES } from '../domain/categories';
 import './GearThumb.css';
 
@@ -9,12 +10,20 @@ const gearThumbSrc = (category: string) =>
 
 /**
  * Decorative thumbnail of a piece of gear (its category's 3D model) on a paper tile: the name is always next to it.
- * `round`: a circle, for the overlapping stacks in the side panel.
+ * `round`: a circle, for the overlapping stacks in the side panel. An image that fails to load leaves the empty tile
+ * (no broken-image icon). Keyed by `src` so a new category gets a fresh try.
  */
-export function GearThumb({ category, size, round = false }: { category: string; size: number; round?: boolean }) {
+export function GearThumb(props: { category: string; size: number; round?: boolean }) {
+  return <Thumb key={gearThumbSrc(props.category)} {...props} />;
+}
+
+function Thumb({ category, size, round = false }: { category: string; size: number; round?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  const className = round ? 'gear-thumb gear-thumb--round' : 'gear-thumb';
+  if (broken) return <span className={className} style={{ width: size, height: size }} aria-hidden="true" />;
   return (
     <img
-      className={round ? 'gear-thumb gear-thumb--round' : 'gear-thumb'}
+      className={className}
       src={gearThumbSrc(category)}
       alt=""
       width={size}
@@ -22,6 +31,7 @@ export function GearThumb({ category, size, round = false }: { category: string;
       loading="lazy"
       decoding="async"
       draggable={false}
+      onError={() => setBroken(true)}
     />
   );
 }
