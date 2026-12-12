@@ -26,6 +26,9 @@ button.activity__row:focus-visible, .activity__more:focus-visible, .activity__ru
 @media (hover: hover) {
   .activity__more:hover { background: var(--ink); color: var(--panel); }
 }
+.activity__more-icon { display: inline-block; margin-left: 2px; text-decoration: none; transition: transform var(--d-press) var(--ease-out); }
+.activity__more[aria-expanded='true'] .activity__more-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .activity__more-icon { transition: none; } }
 .activity__run { list-style: none; margin: 2px 0 0; padding: 0; border-left: 2px solid var(--ink); }
 .activity__run[hidden] { display: none; }
 .activity__run-entry { display: block; width: 100%; box-sizing: border-box; padding: 3px 8px; font: inherit; color: var(--ink); text-align: left; background: transparent; border: 0; cursor: pointer; overflow-wrap: anywhere; }

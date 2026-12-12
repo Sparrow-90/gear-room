@@ -19,6 +19,8 @@ const parse = (iso: string): Date | null => {
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 /** Local calendar day as a key (never sliced from the ISO text, which is UTC). */
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+/** The viewer's local calendar day of `now` as a key: changes when the day turns (memo dependency). */
+export const localDayKey = (now: Date) => dayKey(now);
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** „5 grudnia”, with the year when it is not the current one: „5 grudnia 2025”. */

@@ -101,7 +101,9 @@ describe('ActivityLog — zdania, dni, czas', () => {
   it('days get headers: Dziś, Wczoraj, then a date with a genitive month', () => {
     load([evAt('1', at(12, 14)), evAt('2', at(11, 22, 40)), evAt('3', at(5, 9))]);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Dziś', 'Wczoraj', '5 grudnia']);
-    expect(screen.getByRole('region', { name: 'Wczoraj' })).toBeInTheDocument();
+    // Day groups are headed sections, not landmarks.
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getByRole('heading', { level: 3, name: 'Wczoraj' }).nextElementSibling?.tagName).toBe('UL');
   });
 
   it('today relative, older days the clock time; the full date for screen readers and in the title', () => {
@@ -121,6 +123,14 @@ describe('ActivityLog — zdania, dni, czas', () => {
     expect(takeCardFocus('asset:GR-0001')).toBe(true);
   });
 
+  it('an unreadable timestamp: no <time> and no hidden date text', () => {
+    load([evAt('1', 'nonsense')]);
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Bez daty');
+    const item = screen.getByRole('listitem');
+    expect(item.querySelector('time')).toBeNull();
+    expect(item).not.toHaveTextContent('—');
+  });
+
   it('an event without gear (layout saved, deleted gear) is plain text, not a button', () => {
     load([evAt('1', at(12, 14), { assetId: undefined, action: 'LAYOUT_SAVED' }), evAt('2', at(12, 13), { assetId: 'GR-9999' })]);
     const [layout, gone] = screen.getAllByRole('listitem');
@@ -129,19 +139,21 @@ describe('ActivityLog — zdania, dni, czas', () => {
     expect(within(gone).queryByRole('button')).toBeNull();
   });
 
-  it('a run of the same event by one person folds into „N szt.” with „pokaż”', async () => {
+  it('a run of the same event by one person folds into „N szt.” with „lista”', async () => {
     const user = userEvent.setup();
     const ids = ['GR-0001', 'GR-0002', 'GR-0003'];
     load(ids.map((assetId, i) => evAt(`${i + 1}`, at(11, 22, 31 - i), { assetId, action: 'ASSET_CREATED', actorId: 'u-admin' })));
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent(/· dodanie sprzętu · 3 szt\./);
-    const more = within(rows[0]).getByRole('button', { name: /^pokaż/ });
-    expect(more).toHaveAccessibleName('pokaż: dodanie sprzętu, 3 szt.');
+    const more = within(rows[0]).getByRole('button', { name: /^lista/ });
+    // Constant name starting with the visible word, naming the run; aria-expanded carries the state.
+    expect(more).toHaveAccessibleName('lista: Ola · dodanie sprzętu, 3 szt.');
+    expect(document.getElementById(more.getAttribute('aria-controls') as string)?.children).toHaveLength(0);
     expect(more).toHaveAttribute('aria-expanded', 'false');
     await user.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'true');
-    expect(more).toHaveTextContent('ukryj');
+    expect(more).toHaveAccessibleName('lista: Ola · dodanie sprzętu, 3 szt.');
     const list = document.getElementById(more.getAttribute('aria-controls') as string) as HTMLElement;
     const entries = within(list).getAllByRole('button');
     expect(entries.map((b) => b.textContent)).toEqual(['Sony FX3 GR-0001', 'Sony FE 24-70 GM II GR-0002', 'Rode NTG5 GR-0003']);
@@ -153,11 +165,11 @@ describe('ActivityLog — zdania, dni, czas', () => {
     const user = userEvent.setup();
     const base = ['GR-0001', 'GR-0002', 'GR-0003'].map((assetId, i) => evAt(`${i + 1}`, at(12, 10, 30 - i), { assetId, action: 'RETURN' }));
     load(base);
-    await user.click(screen.getByRole('button', { name: /^pokaż/ }));
+    await user.click(screen.getByRole('button', { name: /^lista/ }));
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, events: [...s.data.events, evAt('9', at(12, 10, 40), { assetId: 'GR-0004', action: 'RETURN' })] } })));
     const rows = document.querySelectorAll('.activity__item');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('4 szt.');
-    expect(screen.getByRole('button', { name: /^ukryj/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^lista/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });
