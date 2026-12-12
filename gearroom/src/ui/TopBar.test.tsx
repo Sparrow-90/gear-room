@@ -186,15 +186,15 @@ describe('TopBar — stan połączenia', () => {
   afterEach(() => useAuthStore.getState().reset());
 
   it('exports the labels', () => {
-    expect(LIVE_LABEL).toEqual({ live: 'Na żywo', connecting: 'Łączenie…', offline: 'Brak połączenia' });
+    expect(LIVE_LABEL).toEqual({ live: 'Online', connecting: 'Łączenie…', offline: 'Offline' });
   });
 
-  it('shows a 32 px avatar with a status dot labelled "Na żywo" and no live text', () => {
+  it('shows a 32 px avatar with a status dot labelled "Online" and no live text', () => {
     goOnline('live');
     const { container } = render(<TopBar />);
-    const dot = screen.getByRole('img', { name: 'Na żywo' });
+    const dot = screen.getByRole('img', { name: 'Online' });
     expect(dot).toHaveAttribute('data-live', 'live');
-    expect(screen.queryByText('Na żywo')).toBeNull();
+    expect(screen.queryByText('Online')).toBeNull();
     expect(screen.getByRole('button', { name: 'Konto' }).querySelector('.avatar')).toHaveClass('avatar--32');
     // The dot is a sibling of the profile button inside the user group.
     expect(dot.parentElement).toBe(container.querySelector('.topbar__user-group'));
@@ -232,26 +232,26 @@ describe('TopBar — stan połączenia', () => {
       data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin', position: 'Kierowniczka planu' }] },
     })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nKonto · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot · Kierowniczka planu\nKonto · Online');
   });
 
   it('dymek bez stanowiska: samo imię', () => {
     goOnline('live');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, users: [{ id: 'p1', name: 'Ala Kot', role: 'admin' }] } })));
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot\nKonto · Na żywo');
+    expect(screen.getByRole('button', { name: 'Konto' })).toHaveAttribute('title', 'Ala Kot\nKonto · Online');
   });
 
   it('marks the offline dot with a distinct shape', () => {
     goOnline('offline');
     render(<TopBar />);
-    expect(screen.getByRole('img', { name: 'Brak połączenia' })).toHaveAttribute('data-live', 'offline');
+    expect(screen.getByRole('img', { name: 'Offline' })).toHaveAttribute('data-live', 'offline');
   });
 
   it('keeps the dot outside the profile button, so it stays exposed when that button is disabled', () => {
     goOnline('live');
     render(<TopBar />);
-    expect(screen.getByRole('button', { name: 'Konto' })).not.toContainElement(screen.getByRole('img', { name: 'Na żywo' }));
+    expect(screen.getByRole('button', { name: 'Konto' })).not.toContainElement(screen.getByRole('img', { name: 'Online' }));
   });
 
   it('updates the dot when the store status changes', () => {
@@ -259,7 +259,7 @@ describe('TopBar — stan połączenia', () => {
     render(<TopBar />);
     expect(screen.getByRole('img', { name: 'Łączenie…' })).toBeInTheDocument();
     act(() => useGearStore.setState({ live: 'live' }));
-    expect(screen.getByRole('img', { name: 'Na żywo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Online' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Łączenie…' })).toBeNull();
   });
 
@@ -293,7 +293,7 @@ describe('TopBar — menu pod avatarem', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger()).toHaveAttribute('title', 'Ala\nKonto · Na żywo');
+    expect(trigger()).toHaveAttribute('title', 'Ala\nKonto · Online');
   });
 
   it('opens on click: items in order, the first focused, no Wyloguj in the bar', async () => {
