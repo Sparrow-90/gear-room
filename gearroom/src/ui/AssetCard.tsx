@@ -7,9 +7,14 @@ import { errorMessage, useGearStore } from '../store/useGearStore';
 import { Barcode } from './Barcode';
 import { Avatar } from './Avatar';
 import { actorName } from './actorName';
-import { noteEventLabel } from './eventLabels';
 import { EventNote } from './EventNote';
-import { formatTime } from './formatTime';
+import { formatAgo, formatRelative, formatShortTime, formatTime } from './formatTime';
+import { GearThumb } from './GearThumb';
+import { takeCardFocus } from './cardFocus';
+import { byTimeDesc } from './compareTime';
+import { eventSentence } from './stockOverview';
+import { useNow } from './useNow';
+import { fixtureDisplayLabel } from '../scene/fixtureLabel';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { AssetFormDialog } from './AssetFormDialog';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -46,15 +51,23 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const resolveOp = useRef<{ issueId: string; id: string } | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const now = useNow();
 
   useEffect(() => {
     if (success) statusRef.current?.focus();
   }, [success]);
+  // Opened from a control that went away with the selection (see cardFocus): land on the card, not on <body>.
+  useEffect(() => {
+    if (takeCardFocus(`asset:${assetId}`)) headingRef.current?.focus({ preventScroll: true });
+  }, [assetId]);
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
 
-  const { asset, homeSlot, loan, issue } = view;
+  const { asset, homeSlot, fixture, loan, issue } = view;
+  // MIEJSCE: the home fixture as the scene labels it, then the slot („REGAŁ A · A·2·1”).
+  const place = homeSlot ? [fixture && fixtureDisplayLabel(fixture.label), homeSlot.label].filter(Boolean).join(' · ') : '—';
   const user = data.users.find((u) => u.id === currentUserId);
   const isAdmin = user?.role === 'admin';
   const canReturn = asset.status === 'CHECKED_OUT' && !!loan && (isAdmin || loan.borrowerId != null && loan.borrowerId === currentUserId);
@@ -65,7 +78,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const canArchive = canEdit && asset.status !== 'CHECKED_OUT';
   const events: ActivityEvent[] = data.events
     .filter((e) => e.assetId === assetId)
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .sort(byTimeDesc)
     .slice(0, 5);
 
   const primary: { action: DialogAction; label: string } | null = asset.status === 'AVAILABLE'
@@ -96,8 +109,9 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
     <>
       <section className="asset-card" aria-label={`Karta ${asset.assetCode}`}>
         <header className="asset-card__head">
-          <div>
-            <h2 className="asset-card__name">{asset.name}</h2>
+          <GearThumb category={asset.category} size={96} />
+          <div className="asset-card__title">
+            <h2 ref={headingRef} tabIndex={-1} className="asset-card__name">{asset.name}</h2>
             <p className="asset-card__category">{categoryLabel(asset.category)}{asset.serial ? ` · SN ${asset.serial}` : ''}</p>
           </div>
           <span className="asset-card__code">{asset.assetCode}</span>
@@ -105,12 +119,24 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
 
         <dl className="asset-card__grid">
           <div><dt>STATUS</dt><dd><Swap k={asset.status}><StatusBadge status={asset.status} /></Swap></dd></div>
-          <div><dt>SLOT</dt><dd>{homeSlot?.label ?? '—'}</dd></div>
-          <div><dt>HOLDER</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
-          <div><dt>SINCE</dt><dd>{loan ? formatTime(loan.checkedOutAt) : '—'}</dd></div>
+          <div><dt>MIEJSCE</dt><dd>{place}</dd></div>
+          <div><dt>TRZYMA</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
+          <div>
+            <dt>OD</dt>
+            <dd>
+              {loan ? (
+                <>
+                  <time dateTime={loan.checkedOutAt}>{formatRelative(loan.checkedOutAt, now)}</time>
+                  <span className="asset-card__abs" title={formatTime(loan.checkedOutAt)}> · {formatShortTime(loan.checkedOutAt, now)}</span>
+                </>
+              ) : '—'}
+            </dd>
+          </div>
         </dl>
 
-        <Barcode value={asset.assetCode} />
+        <div className="asset-card__barcode">
+          <Barcode value={asset.assetCode} height={48} />
+        </div>
 
         <div className="asset-card__actions">
           {!dialog && !editing && !editingNote && lastError && <p role="alert" className="asset-card__error">{errorMessage[lastError]}</p>}
@@ -222,21 +248,23 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
 
         <ListMotion rootRef={logRef} items={events} currentUserId={currentUserId}>
         <div className="asset-card__log" ref={logRef}>
-          <h3>OSTATNIE ZDARZENIA</h3>
+          <h3>HISTORIA</h3>
           {events.length === 0 ? (
             <p className="asset-card__empty">Brak zdarzeń.</p>
           ) : (
             <ul>
               {events.map((e) => {
-                const actor = actorName(data, e.actorId);
+                const { actor, what } = eventSentence(data, e);
                 return (
                   <li key={e.id} data-motion-id={e.id}>
-                    <span>{formatTime(e.occurredAt)}</span>
-                    <span>{noteEventLabel(e)}</span>
-                    <span className="asset-card__actor">
-                      <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
-                      {actor}
+                    <span className="asset-card__ev">
+                      <span className="asset-card__actor">
+                        <Avatar id={e.actorId} name={actor} size={24} avatarKey={data.users.find((u) => u.id === e.actorId)?.avatarKey} />
+                        <b>{actor}</b>
+                      </span>
+                      {` · ${what}`}
                     </span>
+                    <time dateTime={e.occurredAt} title={formatTime(e.occurredAt)}>{formatAgo(e.occurredAt, now)}</time>
                     <EventNote event={e} />
                   </li>
                 );

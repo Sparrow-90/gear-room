@@ -1,0 +1,46 @@
+/* „Stan magazynu” (mockup 2026-12-09 premium, side panel). */
+.overview { display: flex; flex-direction: column; gap: 18px; font-family: var(--font-mono); color: var(--ink); }
+.overview__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.overview__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 110%; font-size: 18px; line-height: 1; }
+.overview__where { font-size: 11px; color: var(--muted); }
+.overview__live { display: inline-flex; align-items: center; gap: 5px; }
+.overview__live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.overview__live-dot[data-live='connecting'] { background: var(--muted); }
+.overview__live-dot[data-live='offline'] { background: var(--danger-ink); border-radius: 0; } /* square: not colour alone */
+
+.overview__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: var(--line); }
+.overview__stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px; border-left: var(--line); }
+.overview__stat:first-child { border-left: 0; }
+.overview__stat[data-warn] { background: var(--accent); color: var(--accent-ink); }
+.overview__stat dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 105%; font-size: 32px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.overview__stat dt { font-size: 11px; margin-top: 4px; }
+.overview__meter { display: flex; height: 6px; margin-top: 8px; border: var(--line); background: var(--paper); }
+.overview__meter i { display: block; flex-basis: 0; }
+.overview__meter [data-part='available'] { background: var(--ok); }
+.overview__meter [data-part='out'] { background: var(--ink); }
+.overview__meter [data-part='attention'] { background: var(--accent); }
+
+.overview__label { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.overview__calm { margin: 0; padding: 8px 0; border-top: var(--line); font-size: 12px; color: var(--muted); }
+.overview__who, .overview__events { list-style: none; margin: 0; padding: 0; }
+.overview__who { border-top: var(--line); }
+.overview__row, .overview__ev { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); text-align: left; background: transparent; border: 0; border-bottom: var(--line-soft); }
+button.overview__row, button.overview__ev { cursor: pointer; }
+button.overview__row:hover, button.overview__ev:hover { background: var(--bg); }
+button.overview__row:focus-visible, button.overview__ev:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.overview__row { padding: 8px 4px; font-size: 13px; }
+.overview__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview__thumbs { display: flex; align-items: center; flex: none; }
+.overview__thumbs > * + * { margin-left: -6px; }
+.overview__more { display: grid; place-items: center; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 4px; border: var(--line-soft); border-radius: 15px; background: var(--panel); font-size: 11px; font-weight: 700; }
+.overview__since { margin-left: auto; flex: none; font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.overview__ev { align-items: baseline; padding: 6px 4px; font-size: 12px; }
+.overview__line { min-width: 0; overflow-wrap: anywhere; }
+.overview__ev time { margin-left: auto; flex: none; color: var(--muted); white-space: nowrap; }
+.overview__empty { border: var(--line); background: var(--paper); padding: 12px 14px; font-size: 12px; }
+.overview__empty p { margin: 0; }
+.overview__empty p + p { margin-top: 6px; color: var(--muted); }
+.overview__empty .overview__cta { margin-top: 10px; }
+/* In the phone sheet the sheet's own title says „Stan magazynu”. */
+.bottom-sheet .overview__title { display: none; }
+.bottom-sheet .overview__head:not(:has(.overview__where)) { display: none; }

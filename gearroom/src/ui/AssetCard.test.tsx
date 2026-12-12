@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { formatTime } from './formatTime';
@@ -193,11 +193,39 @@ describe('AssetCard', () => {
     expect(screen.getByText(/Rysa na obudowie/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Zamknij zgłoszenie' })).not.toBeInTheDocument();
   });
-  it('shows loan and event times in local time, like the activity log', async () => {
+  it('OD: czas względny i data lokalna; historia: „… temu” z datą w podpowiedzi', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const checkedOut = new Date(2026, 11, 7, 22, 40);
+      vi.setSystemTime(checkedOut);
+      expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+      vi.setSystemTime(new Date(2026, 11, 9, 14, 30));
+      const at = useGearStore.getState().data.loans.at(-1)!.checkedOutAt;
+      render(<AssetCard assetId="GR-0001" />);
+      const since = screen.getByText('OD').nextElementSibling!;
+      expect(since).toHaveTextContent('2 dni · 7.12, 22:40');
+      const log = screen.getByRole('heading', { name: 'HISTORIA' }).parentElement!;
+      const time = within(log).getByText('2 dni temu');
+      expect(time).toHaveAttribute('title', formatTime(at));
+      expect(time).toHaveAttribute('datetime', at);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('nagłówek: miniatura kategorii; MIEJSCE: regał jak w scenie i miejsce', () => {
+    const { container } = render(<AssetCard assetId="GR-0001" />);
+    expect(container.querySelector('.asset-card__head img.gear-thumb')).toHaveAttribute('src', '/gear/camera.png');
+    expect(screen.getByText('MIEJSCE').nextElementSibling).toHaveTextContent('REGAŁ A · A·2·1');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('—');
+    expect(screen.getByText('OD').nextElementSibling).toHaveTextContent('—');
+  });
+
+  it('historia: osoba · co (rzeczownik, bez form rodzajowych)', async () => {
     expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
-    const at = useGearStore.getState().data.loans.at(-1)!.checkedOutAt;
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.getAllByText(formatTime(at)).length).toBe(2); // SINCE + recent events
+    const log = screen.getByRole('heading', { name: 'HISTORIA' }).parentElement!;
+    expect(within(log).getByRole('listitem')).toHaveTextContent(/Kuba · pobranie/);
   });
   it('returns focus to the opener on cancel and to the status message after success', async () => {
     const user = userEvent.setup();
@@ -364,20 +392,20 @@ describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
 });
 
 describe('AssetCard — były członek', () => {
-  it('HOLDER osoby spoza listy członków to „Były członek zespołu”', async () => {
+  it('TRZYMA osoby spoza listy członków to „Były członek zespołu”', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.getByText('HOLDER').nextElementSibling).toHaveTextContent('Były członek zespołu');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były członek zespołu');
   });
 });
 
 describe('AssetCard — usunięty użytkownik', () => {
-  it('pożyczka z borrowerId null: HOLDER i autor notatki to „Usunięty użytkownik”, bez wyjątku', async () => {
+  it('pożyczka z borrowerId null: TRZYMA i autor notatki to „Usunięty użytkownik”, bez wyjątku', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001', { note: 'dla Kasi' });
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: null, noteUpdatedBy: null })) } })));
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.getByText('HOLDER').nextElementSibling).toHaveTextContent('Usunięty użytkownik');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Usunięty użytkownik');
     expect(screen.getByText(/zmieniona/)).toHaveTextContent('Usunięty użytkownik');
   });
 });
@@ -499,8 +527,8 @@ describe('AssetCard — historia notatek', () => {
     });
     const { container } = render(<AssetCard assetId="GR-0001" />);
     const log = container.querySelector('.asset-card__log') as HTMLElement;
-    expect(log).toHaveTextContent('Zmiana notatki');
-    expect(log).toHaveTextContent('Usunięcie notatki');
+    expect(log).toHaveTextContent('zmiana notatki');
+    expect(log).toHaveTextContent('usunięcie notatki');
     expect(log.querySelectorAll('del')).toHaveLength(2);
     expect(log.querySelectorAll('.note-quote').length).toBe(4);
   });

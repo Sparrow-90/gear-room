@@ -1,13 +1,17 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box3, Vector3, type Group } from 'three';
+import { CATEGORIES } from '../domain/categories';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
-import type { FixtureType } from '../domain/types';
+import type { Category, FixtureType } from '../domain/types';
 import { FixtureBody } from '../scene/FixtureBodies';
 import { COLORS, PEGBOARD } from '../scene/layout';
+import { MODELS, MODELS_BY_NAME } from '../scene/models';
 
-/** Output size (px) of a thumbnail: 2× the 72 px tile image. */
-const OUT = 144;
+/** Output size (px) of a fixture thumbnail: 2× the 72 px tile image. */
+const OUT_FIXTURE = 144;
+/** Output size (px) of a gear (category) thumbnail: 2× the largest place it is shown (the 96 px card header). */
+const OUT_GEAR = 192;
 /** Rendered at this multiple of OUT, then scaled down for smooth edges. */
 const SUPER = 2;
 /** Share of the image the fixture's projected bounds may fill (the rest is an even margin). */
@@ -21,7 +25,7 @@ const COLORS_BODY = { main: COLORS.shelf, back: COLORS.shelfBack, metal: COLORS.
  * Frames the body: the camera looks at its bounds' centre along the iso direction, zoomed so the bounds' projection
  * fills FILL of the square. Then the frame is scaled down to OUT px and published as a data URL on `data-png`.
  */
-function Fit({ onDone }: { onDone: (png: string) => void }) {
+function Fit({ out, onDone, children }: { out: number; onDone: (png: string) => void; children: ReactNode }) {
   const ref = useRef<Group>(null);
   const { camera, gl, size, invalidate } = useThree();
   useEffect(() => {
@@ -41,18 +45,18 @@ function Fit({ onDone }: { onDone: (png: string) => void }) {
       camera.updateProjectionMatrix();
       invalidate();
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        const out = document.createElement('canvas');
-        out.width = OUT;
-        out.height = OUT;
-        const ctx = out.getContext('2d')!;
+        const c = document.createElement('canvas');
+        c.width = out;
+        c.height = out;
+        const ctx = c.getContext('2d')!;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(gl.domElement, 0, 0, OUT, OUT);
-        onDone(out.toDataURL('image/png'));
+        ctx.drawImage(gl.domElement, 0, 0, out, out);
+        onDone(c.toDataURL('image/png'));
       }));
     }, 300);
     return () => clearTimeout(id);
-  }, [camera, gl, size, invalidate, onDone]);
-  return <group ref={ref}><WallPiece type={typeParam()} /><FixtureBody type={typeParam()} colors={COLORS_BODY} /></group>;
+  }, [camera, gl, size, invalidate, onDone, out]);
+  return <group ref={ref}>{children}</group>;
 }
 
 /**
@@ -73,15 +77,41 @@ function WallPiece({ type }: { type: FixtureType }) {
   );
 }
 
-const typeParam = () => new URLSearchParams(location.search).get('thumb') as FixtureType;
+const thumbParam = () => new URLSearchParams(location.search).get('thumb') ?? '';
+const GEAR_PREFIX = 'gear:';
+const isCategory = (c: string): c is Category => CATEGORIES.some((x) => x.value === c);
 
-/** Dev-only page (?thumb=<type>): one fixture body, transparent background, the scene's iso look; `npm run thumbs` saves it. */
+/**
+ * One category's gear model, as it stands in the room: the shelf model, or for gear that never rests on a shelf
+ * (tripod, light stand) its standing model in the box. (`modelFor(c, 'shelf')` would give those two the accessory.)
+ */
+function GearModel({ category }: { category: Category }) {
+  const Model = MODELS_BY_NAME.shelf[category] ?? MODELS_BY_NAME.stand[category] ?? MODELS.accessory;
+  return <Model />;
+}
+
+/**
+ * Dev-only page, saved by `npm run thumbs`: `?thumb=<fixture type>` renders one fixture body, `?thumb=gear:<category>`
+ * one category's gear model; transparent background, the scene's iso look.
+ */
 export function Thumb() {
   const [png, setPng] = useState('');
-  const type = typeParam();
-  if (!(type in FIXTURE_TYPES)) return <p>Nieznany typ: {type}</p>;
+  const param = thumbParam();
+  let out: number;
+  let body: ReactNode;
+  if (param.startsWith(GEAR_PREFIX)) {
+    const category = param.slice(GEAR_PREFIX.length);
+    if (!isCategory(category)) return <p>Nieznana kategoria: {category}</p>;
+    out = OUT_GEAR;
+    body = <GearModel category={category} />;
+  } else {
+    if (!(param in FIXTURE_TYPES)) return <p>Nieznany typ: {param}</p>;
+    const type = param as FixtureType;
+    out = OUT_FIXTURE;
+    body = <><WallPiece type={type} /><FixtureBody type={type} colors={COLORS_BODY} /></>;
+  }
   return (
-    <div style={{ width: OUT, height: OUT }} data-png={png}>
+    <div style={{ width: out, height: out }} data-png={png}>
       <Canvas
         orthographic
         flat
@@ -103,7 +133,7 @@ export function Thumb() {
           shadow-camera-top={3}
           shadow-camera-bottom={-1}
         />
-        <Fit onDone={setPng} />
+        <Fit out={out} onDone={setPng}>{body}</Fit>
       </Canvas>
     </div>
   );

@@ -19,7 +19,7 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 | Karta: etykiety HOLDER / SINCE / SLOT obok polskich (`src/ui/AssetCard.tsx:107-110`) | STATUS / MIEJSCE / TRZYMA / OD, czas względny („od 2 dni”), miniatura 3D kategorii w nagłówku | Mieszanie języków wygląda niechlujnie. Miniatura daje sygnaturę. |
 | Statusy jako pastelowa zieleń i błękit, gryzą się z paletą | Jeden system statusów w tokenach: chip w kolorze palety z kropką, kontrast WCAG AA (ten sam w karcie, liście, zespole) | Spójny język kolorów |
 | Lista: kolumna „Kategoria” powtarza nagłówek grupy, brak miniatur | Miniatura kategorii w wierszu, bez zbędnej kolumny, przyklejone nagłówki grup, czytelny hover i zaznaczenie | Mniej szumu, szybsze skanowanie wzrokiem |
-| Aktywność: „7.12.2026, 22:40 · Albert · Pobranie · GR-0008” × N | Zdania: „Albert pobrał **Sony FX3**”, grupy „Dziś / Wczoraj / data”, czas względny, kod jako drobny dopisek | Kod GR-0008 nic nie mówi człowiekowi |
+| Aktywność: „7.12.2026, 22:40 · Albert · Pobranie · GR-0008” × N | Zdania (neutralnie): „Albert · pobranie · **Sony FX3**”, grupy „Dziś / Wczoraj / data”, czas względny, kod jako drobny dopisek | Kod GR-0008 nic nie mówi człowiekowi |
 | Zespół: treść kończy się na 964 px, pod 3 wierszami pusto | Szerokość wyrównana do kolumny, w wierszu podgląd trzymanego sprzętu (miniatury) | Lepsze wykorzystanie miejsca |
 | Akcje (pobierz / zwróć) bez potwierdzenia | Toast „Zwrócono Sony FX3” (z „Cofnij”, jeśli domena na to pozwala) | Informacja zwrotna po akcji |
 | Wyszukiwarka wygląda jak napis | Wyraźne pole + ⌘K (paleta: sprzęt, osoby, widoki) | Szybkość dla zaawansowanych |
@@ -28,6 +28,10 @@ Diagnoza na podstawie aktualnych zrzutów (`docs/screenshots/*.png`, 7.12) i kod
 Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker.tsx`), bo niosą informację. Najwyżej dopracujemy grubość i kolor kreski.
 
 **Akcept makiety (2026-12-09):** zatwierdzone wszystko oprócz kadrowania widoku na treść, więc domyślny widok kamery zostaje bez zmian.
+
+**Decyzje z Fali 2 (2026-12-09):**
+- Zdarzenia neutralnie, rzeczownikami: „Albert · pobranie · Rode NTG5”. Bez form rodzajowych („pobrał”), bo aplikacja nie zna płci. Dotyczy też Aktywności w Fali 3.
+- Pomarańczowy znaczy tylko „wymaga uwagi”. „Pobrany” i liczniki trzymanego sprzętu są czarne, także w dymku w scenie i w Zespole.
 
 ## Sposób pracy
 - Każda fala ma osobną gałąź i osobny PR. Commit po każdym kroku, push, PR i scalenie tylko na prośbę.
@@ -49,6 +53,14 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 1. Tokeny statusów (nowy system, kontrast w komentarzach jak dotąd).
 2. Panel „Stan magazynu” z danych ze store (`useGearStore`), z ponownym użyciem `eventLabels.ts`, `formatTime.ts`, `actorName.ts`.
 3. Karta: polskie etykiety, czas względny (rozszerzyć `formatTime.ts`), miniatura kategorii. Miniatury kategorii generować jak miniatury modułów: rozszerzyć `scripts/thumbs.mjs` i `src/gallery/Thumb.tsx` o `?thumb=category:<x>` i zapisywać do `public/gear/<category>.png`.
+
+**Fala 2b: obecność osób (online / offline)** (decyzja z 2026-12-09, osobna gałąź i PR po scaleniu Fali 2)
+Dziś kropka przy awatarze i „na żywo” w panelu to tylko stan połączenia tej przeglądarki. Mateusz chce widzieć, kto z zespołu jest teraz w aplikacji. Słowa: **online / offline**, a nie „dostępny”, bo to status sprzętu.
+1. **Bezpieczeństwo:** Presence na publicznym kanale nie jest chronione przez RLS (każdy z kluczem anon i UUID studia mógłby czytać obecność albo ją podszyć). Dlatego osobny **prywatny** kanał `presence:{workspaceId}` (`config: { private: true }`) + migracja z polityką RLS na `realtime.messages`: SELECT i INSERT tylko dla członków tego workspace (wzór z istniejących polityk członkostwa). Track wysyła wyłącznie `user_id`. Imię i awatar klient bierze z już wczytanych danych, nie z payloadu.
+2. `src/data/presence.ts` (subskrypcja + backoff jak w `realtime.ts`, z testami), w store `onlineUserIds`. W trybie demo brak obecności.
+3. `Avatar` dostaje opcjonalną kropkę: zielona = online, pusta szara = offline, nazwa dostępna „online/offline”. Miejsca: panel „Kto ma sprzęt”, wiersze Zespołu, karta osoby. W górnym pasku kropka przy własnym awatarze dalej pokazuje stan połączenia, ale z podpisem online / offline / łączenie. W nagłówku panelu znika „· na żywo”. Przy braku połączenia pojawia się wyraźne ostrzeżenie.
+4. Migracja trafi do chmury przy wdrożeniu. Opisane w PR, z krokami w `docs/UTRZYMANIE.md`.
+5. Testy: jednostkowe (presence, store, Avatar) + e2e dwóch kont (drugie konto widzi pierwsze jako online, po wylogowaniu jako offline; osoba z innego studia nie może dołączyć do kanału).
 
 **Fala 3: lista, aktywność, zespół** (`ListView.tsx`, `ActivityLog.tsx`, `TeamView.tsx`, `team/TeamCards.css`)
 1. Lista: miniatura, bez kolumny „Kategoria”, przyklejone nagłówki, hover i zaznaczenie.

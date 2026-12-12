@@ -10,6 +10,8 @@ interface BottomSheetProps {
    * so crossing the breakpoint keeps the children mounted (an open dialog and its typed text survive).
    */
   docked?: boolean;
+  /** Sheet only: the handle's „Zwiń panel” calls this instead of collapsing to the header (e.g. back to a peek bar). */
+  onCollapse?: () => void;
   children?: ReactNode;
 }
 
@@ -17,9 +19,9 @@ interface BottomSheetProps {
  * Mobile detail panel pinned to the bottom edge: collapsed header (~72 px) or expanded to 70vh.
  * With `docked` it is the desktop side panel and is always shown (`open` only matters for the sheet).
  */
-export function BottomSheet({ open, onClose, title, docked = false, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, docked = false, onCollapse, children }: BottomSheetProps) {
   if (!open && !docked) return null;
-  return <OpenSheet onClose={onClose} title={title} docked={docked}>{children}</OpenSheet>;
+  return <OpenSheet onClose={onClose} title={title} docked={docked} onCollapse={onCollapse}>{children}</OpenSheet>;
 }
 
 /** Escape inside a form field belongs to the field; closing the sheet there would discard the form. */
@@ -28,7 +30,7 @@ function isEditable(target: EventTarget | null): boolean {
   return target.matches('input, textarea, select') || target.isContentEditable;
 }
 
-function OpenSheet({ onClose, title, docked, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {
+function OpenSheet({ onClose, title, docked, onCollapse, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {
   const [expanded, setExpanded] = useState(true);
   const titleId = useId();
   const bodyId = useId();
@@ -82,7 +84,7 @@ function OpenSheet({ onClose, title, docked, children }: Omit<BottomSheetProps, 
             aria-expanded={expanded}
             aria-controls={bodyId}
             aria-label={expanded ? 'Zwiń panel' : 'Rozwiń panel'}
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => (expanded && onCollapse ? onCollapse() : setExpanded((v) => !v))}
           >
             <span className="bottom-sheet__grip" aria-hidden="true" />
           </button>

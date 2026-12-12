@@ -146,9 +146,10 @@ describe('SidePanelContent — zakładka ZESPÓŁ', () => {
     expect(screen.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).toBeInTheDocument();
   });
 
-  it('poza zespołem bez zaznaczenia: podpowiedź sprzętu', () => {
+  it('poza zespołem bez zaznaczenia: stan magazynu', () => {
     render(<SidePanelContent />);
-    expect(screen.getByText('Wybierz sprzęt z listy, wyszukiwarki lub sceny.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Stan magazynu' })).toBeInTheDocument();
+    expect(screen.queryByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).not.toBeInTheDocument();
   });
 
   it.each([
