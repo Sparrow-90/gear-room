@@ -64,7 +64,7 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 **Fala 4: detale i odczucie** (zakres zawężony 2026-12-12)
 Teraz:
 1. Toasty po akcjach: bezosobowe teksty („Pobrano…”, „Zwrócono…”), wjazd 8 px + wyciemnienie w 220 ms, auto-zamknięcie po 4 s z pauzą przy hover i fokusie, `role="status"`. Przy ograniczonym ruchu tylko opacity. Pomarańczowa krawędź tylko przy usterce. Bez „Cofnij”, bo cofnięcie to osobna operacja na serwerze.
-2. Pusty panel boczny w Zespole: „Zespół w skrócie”, czyli liczniki (osoby / mają sprzęt / zaproszenia czekają), „Najdłużej poza magazynem” (3 pozycje, klik otwiera kartę), zaproszenia (tylko admin) i podpowiedź.
+2. Pusty panel boczny w Zespole: „Przegląd zespołu”, czyli liczniki (osoby / mają sprzęt / zaproszenia czekają), „Najdłużej poza magazynem” (3 pozycje, klik otwiera kartę), zaproszenia (tylko admin) i podpowiedź.
 
 Odłożone na później: paleta ⌘K, szkielety ładowania, przegląd fokusu i `:active`, N8AO `transparencyAware` na słabym sprzęcie, wąski selektor w `SavedWorld`, plakietka przy minimalnym zoomie, obecność osób (prywatny kanał + RLS).
 
