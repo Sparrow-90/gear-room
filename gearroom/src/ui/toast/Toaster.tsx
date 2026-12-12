@@ -6,7 +6,13 @@ import './Toaster.css';
 
 /** How often the live region checks that no modal dialog is open (its backdrop makes the page inert). */
 const ANNOUNCE_POLL_MS = 100;
+/** After this many checks (3 s) it stops polling and waits for the open dialog's `close` event instead. */
 const ANNOUNCE_MAX_TRIES = 30;
+/**
+ * The newest announcement already written (module level: it outlives a remount of the Toaster, e.g. by an error
+ * boundary or an App branch switch, which must not read the last toast out again).
+ */
+let lastAnnounced = 0;
 /** Gap between a toast and the phone sheet / peek bar under it. */
 const PHONE_GAP = 8;
 
@@ -29,19 +35,31 @@ export function Toaster() {
   // region is the external system here; a state round-trip would only add renders).
   useEffect(() => {
     const region = liveRef.current;
-    if (!announce || !region) return;
+    if (!announce || !region || announce.n <= lastAnnounced) return;
     region.textContent = '';
     let tries = 0;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let waitingOn: HTMLDialogElement | null = null;
     const write = () => {
-      if (document.querySelector('dialog[open]') && ++tries < ANNOUNCE_MAX_TRIES) {
-        timer = setTimeout(write, ANNOUNCE_POLL_MS);
+      waitingOn = null;
+      const open = document.querySelector<HTMLDialogElement>('dialog[open]');
+      if (open) {
+        // Never into an inert page: poll a little, then wait for that dialog to close.
+        if (++tries < ANNOUNCE_MAX_TRIES) timer = setTimeout(write, ANNOUNCE_POLL_MS);
+        else {
+          waitingOn = open;
+          open.addEventListener('close', write, { once: true });
+        }
         return;
       }
+      lastAnnounced = Math.max(lastAnnounced, announce.n);
       region.textContent = announce.text;
     };
     timer = setTimeout(write, ANNOUNCE_POLL_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      (waitingOn as HTMLDialogElement | null)?.removeEventListener('close', write);
+    };
   }, [announce]);
 
   useEffect(() => {
@@ -88,14 +106,47 @@ export function Toaster() {
     return () => cancelAnimationFrame(frame);
   }, [isMobile, count]);
 
+  // Where focus came from when it entered the stack: closing the last toast returns it there.
+  const returnTo = useRef<HTMLElement | null>(null);
+  const onFocus = (e: FocusEvent) => {
+    holdToasts('focus');
+    const from = e.relatedTarget;
+    if (from instanceof HTMLElement && !stackRef.current?.contains(from)) returnTo.current = from;
+  };
   const onBlur = (e: FocusEvent) => {
     if (!stackRef.current?.contains(e.relatedTarget as Node | null)) releaseToasts('focus');
+  };
+  /** Closes a toast; if it held focus, focus moves to the next toast's close (else the previous), else back out. */
+  const close = (id: number) => {
+    const stack = stackRef.current;
+    const hadFocus = !!stack && stack.contains(document.activeElement);
+    const staying = useToastStore.getState().toasts.filter((t) => !t.leaving);
+    const at = staying.findIndex((t) => t.id === id);
+    dismissToast(id);
+    if (!hadFocus || !stack) return;
+    const neighbour = staying[at + 1] ?? staying[at - 1];
+    const next = neighbour && stack.querySelector<HTMLElement>(`[data-toast-id="${neighbour.id}"] .toast__close`);
+    if (next) {
+      next.focus({ preventScroll: true });
+      return;
+    }
+    const back = returnTo.current;
+    returnTo.current = null;
+    if (back?.isConnected) {
+      back.focus({ preventScroll: true });
+      return;
+    }
+    const main = document.querySelector<HTMLElement>('.app-shell__main');
+    if (main) {
+      if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+    }
   };
   const onKeyDown = (e: KeyboardEvent, id: number) => {
     if (e.key !== 'Escape') return;
     // The sheet closes on a document-level Escape unless it was handled here.
     e.preventDefault();
-    dismissToast(id);
+    close(id);
   };
 
   return (
@@ -108,17 +159,17 @@ export function Toaster() {
         onPointerEnter={() => holdToasts('hover')}
         onPointerMove={() => holdToasts('hover')}
         onPointerLeave={() => releaseToasts('hover')}
-        onFocus={() => holdToasts('focus')}
+        onFocus={onFocus}
         onBlur={onBlur}
       >
         {toasts.map((t) => (
-          <div key={t.id} className="toast" data-tone={t.tone} data-leaving={t.leaving || undefined} onKeyDown={(e) => onKeyDown(e, t.id)}>
+          <div key={t.id} className="toast" data-toast-id={t.id} data-tone={t.tone} data-leaving={t.leaving || undefined} onKeyDown={(e) => onKeyDown(e, t.id)}>
             <span className="toast__text">
               {t.text}
               {t.strong && <b>{t.strong}</b>}
               {t.after}
             </span>
-            <button type="button" className="toast__close" aria-label="Zamknij" onClick={() => dismissToast(t.id)}>
+            <button type="button" className="toast__close" aria-label="Zamknij" onClick={() => close(t.id)}>
               <span aria-hidden="true">×</span>
             </button>
           </div>

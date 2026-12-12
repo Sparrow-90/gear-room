@@ -121,4 +121,61 @@ describe('Toaster', () => {
     act(() => vi.advanceTimersByTime(TOAST_MS));
     expect(toasts(container)[0]).toHaveAttribute('data-leaving');
   });
+
+  it('ponowne zamontowanie nie ogłasza starego toastu jeszcze raz', () => {
+    const first = render(<Toaster />);
+    act(() => showToast({ text: 'Pobrano ', strong: 'Sony FX3' }));
+    act(() => vi.advanceTimersByTime(150));
+    expect(live(first.container)).toHaveTextContent('Pobrano Sony FX3');
+    first.unmount();
+    const again = render(<Toaster />);
+    act(() => vi.advanceTimersByTime(500));
+    expect(live(again.container)).toHaveTextContent('');
+    act(() => showToast({ text: 'Zapisano notatkę' }));
+    act(() => vi.advanceTimersByTime(150));
+    expect(live(again.container)).toHaveTextContent('Zapisano notatkę');
+  });
+
+  it('po limicie prób nie pisze, dopóki okno jest otwarte; pisze po jego zamknięciu (zdarzenie close)', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.showModal();
+    const { container } = render(<Toaster />);
+    act(() => showToast({ text: 'Zapisano układ pokoju' }));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(live(container)).toHaveTextContent('');
+    act(() => dialog.close());
+    expect(live(container)).toHaveTextContent('Zapisano układ pokoju');
+    dialog.remove();
+  });
+
+  it('zamknięcie z klawiatury przenosi fokus na sąsiedni toast, a z ostatniego wraca tam, skąd przyszedł', () => {
+    const before = document.createElement('button');
+    before.textContent = 'Przed';
+    document.body.append(before);
+    render(<Toaster />);
+    act(() => showToast({ text: 'A' }));
+    act(() => showToast({ text: 'B' }));
+    before.focus();
+    const [closeA, closeB] = screen.getAllByRole('button', { name: 'Zamknij' });
+    act(() => closeB.focus());
+    fireEvent.keyDown(closeB, { key: 'Escape' });
+    expect(document.activeElement).toBe(closeA);
+    fireEvent.click(closeA);
+    expect(document.activeElement).toBe(before);
+    before.remove();
+  });
+
+  it('bez elementu do powrotu fokus trafia do głównej kolumny', () => {
+    const main = document.createElement('main');
+    main.className = 'app-shell__main';
+    document.body.append(main);
+    render(<Toaster />);
+    act(() => showToast({ text: 'A' }));
+    const close = screen.getByRole('button', { name: 'Zamknij' });
+    act(() => close.focus());
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(main);
+    main.remove();
+  });
 });
