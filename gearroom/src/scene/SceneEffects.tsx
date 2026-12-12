@@ -6,7 +6,7 @@ import { Color } from 'three';
 import { COLORS } from './layout';
 
 /** The part of N8AOPostPass touched here (n8ao ships no types). */
-interface AoPass { configuration: { gammaCorrection: boolean; transparencyAware: boolean } }
+interface AoPass { configuration: { gammaCorrection: boolean; transparencyAware: boolean }; autoDetectTransparency: boolean }
 
 /** Below its knee, three's Neutral tone mapping subtracts this from every linear channel. */
 const NEUTRAL_OFFSET = 0.04;
@@ -35,7 +35,9 @@ export function SceneEffects() {
   const configureAo = useCallback((pass: AoPass | null) => {
     if (!pass) return;
     pass.configuration.gammaCorrection = false;
-    // Setting it explicitly also turns off the per-frame auto-detection.
+    // n8ao turns its auto-detection off only when the value changes (2.1.1, N8AO.js:2073); `false` is already the
+    // default, so writing it alone would leave detection on (a later transparent object would turn the extra passes on).
+    pass.autoDetectTransparency = false;
     pass.configuration.transparencyAware = false;
     invalidate();
   }, [invalidate]);
