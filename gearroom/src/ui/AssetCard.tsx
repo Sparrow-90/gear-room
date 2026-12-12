@@ -57,10 +57,12 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   useEffect(() => {
     if (success) statusRef.current?.focus();
   }, [success]);
-  // Opened from a control that went away with the selection (see cardFocus): land on the card, not on <body>.
+  // Opened from a control that went away with the selection (see cardFocus): land on the card, not on <body>. Also on
+  // every focusAsset (its nonce), so a request for the card already open is taken now, not left for a later open.
+  const focusNonce = useGearStore((s) => s.focus?.nonce);
   useEffect(() => {
     if (takeCardFocus(`asset:${assetId}`)) headingRef.current?.focus({ preventScroll: true });
-  }, [assetId]);
+  }, [assetId, focusNonce]);
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
