@@ -121,7 +121,7 @@ describe('Katalog end-to-end: wycofanie z karty, lista', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
     const row = screen.getByRole('row', { name: /Rode NTG5/ });
     expect(row).toHaveTextContent('Wycofany');
-    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('—');
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('—');
   });
 });
 

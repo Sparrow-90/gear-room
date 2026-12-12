@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { categoryLabel } from '../domain/categories';
 import { groupByCategory } from '../domain/groupByCategory';
 import { selectAssetView } from '../domain/selectors';
 import { useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
 import { AssetFormDialog } from './AssetFormDialog';
+import { GearThumb } from './GearThumb';
 import { ListMotion } from './motion/ListMotion';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
@@ -48,10 +48,9 @@ export function ListView() {
       <table className="list-table" ref={tableRef}>
         <thead>
           <tr>
-            <th>KOD</th>
-            <th>NAZWA</th>
-            <th className="list-table__opt">KATEGORIA</th>
-            <th>SLOT</th>
+            <th>SPRZĘT</th>
+            <th className="list-table__opt">KOD</th>
+            <th>MIEJSCE</th>
             <th>STATUS</th>
             <th className="list-table__opt">TRZYMA</th>
           </tr>
@@ -59,7 +58,7 @@ export function ListView() {
         {groups.map((g) => (
           <tbody key={g.category}>
             <tr className="list-table__group">
-              <th colSpan={6} scope="rowgroup">
+              <th colSpan={5} scope="rowgroup">
                 {g.label}
                 <span className="visually-hidden">{`, sztuk: ${g.items.length}`}</span>
                 <span className="list-table__count" aria-hidden="true">{g.items.length}</span>
@@ -79,9 +78,13 @@ export function ListView() {
                     if (e.key === 'Enter') pick();
                   }}
                 >
-                  <td>{a.assetCode}</td>
-                  <td className="list-table__name">{a.name}</td>
-                  <td className="list-table__opt">{categoryLabel(a.category)}</td>
+                  <td className="list-table__name">
+                    <span className="list-table__item">
+                      <GearThumb category={a.category} size={36} />
+                      <span>{a.name}</span>
+                    </span>
+                  </td>
+                  <td className="list-table__opt list-table__code">{a.assetCode}</td>
                   <td>{v?.homeSlot?.label ?? '—'}</td>
                   <td><StatusBadge status={a.status} /></td>
                   <td className="list-table__opt">{v?.loan ? actorName(data, v.loan.borrowerId) : '—'}</td>

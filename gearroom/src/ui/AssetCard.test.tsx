@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
+import { requestCardFocus, takeCardFocus } from './cardFocus';
 import { formatTime } from './formatTime';
 
 beforeEach(() => {
@@ -531,5 +532,21 @@ describe('AssetCard — historia notatek', () => {
     expect(log).toHaveTextContent('usunięcie notatki');
     expect(log.querySelectorAll('del')).toHaveLength(2);
     expect(log.querySelectorAll('.note-quote').length).toBe(4);
+  });
+});
+
+describe('AssetCard — fokus na żądanie (cardFocus)', () => {
+  it('a focus request for the card already open is taken at once: heading focused, nothing left pending', () => {
+    act(() => useGearStore.getState().focusAsset('GR-0001'));
+    render(<AssetCard assetId="GR-0001" />);
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).not.toHaveFocus();
+    act(() => {
+      requestCardFocus('asset:GR-0001');
+      useGearStore.getState().focusAsset('GR-0001');
+    });
+    expect(heading).toHaveFocus();
+    // A later open (list row, search) must not find a stale request.
+    expect(takeCardFocus('asset:GR-0001')).toBe(false);
   });
 });

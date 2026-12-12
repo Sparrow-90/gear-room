@@ -1,0 +1,38 @@
+/* AKTYWNOŚĆ (mockup 2026-12-09 premium, „Aktywność”): day groups in one bordered panel, a sentence per row. */
+.activity { padding: 16px; max-width: var(--view-max); font-size: 12px; }
+.activity h2 { margin: 0 0 12px; }
+.activity__empty { font-size: 12px; color: var(--muted); }
+.activity__day { border: var(--line); border-top: 0; background: var(--panel); }
+.activity__day:first-of-type { border-top: var(--line); }
+.activity__day-head { margin: 0; padding: 12px 14px; border-bottom: var(--line); background: var(--bg); font-family: var(--font-display); font-weight: 800; font-stretch: 110%; font-size: 15px; line-height: 1; }
+.activity__list { list-style: none; margin: 0; padding: 0; }
+.activity__item { position: relative; isolation: isolate; border-bottom: var(--line-soft); }
+.activity__item:last-child { border-bottom: 0; }
+/* Accent flash under a live entry by someone else (ListMotion plays the `::before`). */
+.activity__item::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); opacity: 0; pointer-events: none; }
+.activity__row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; box-sizing: border-box; padding: 10px 14px; font: inherit; color: var(--ink); text-align: left; background: transparent; border: 0; }
+/* Text starts level with the middle of the 32 px avatar. */
+.activity__body, .activity__time { padding-top: 7px; }
+button.activity__row { cursor: pointer; }
+@media (hover: hover) {
+  button.activity__row:hover { background: var(--bg); }
+}
+button.activity__row:focus-visible, .activity__more:focus-visible, .activity__run-entry:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.activity__body { display: grid; gap: 4px; min-width: 0; }
+.activity__line { overflow-wrap: anywhere; line-height: 1.5; }
+.activity__code { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.activity__time { color: var(--muted); white-space: nowrap; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.activity__more { font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: 0; padding: 0 2px; text-decoration: underline; cursor: pointer; }
+@media (hover: hover) {
+  .activity__more:hover { background: var(--ink); color: var(--panel); }
+}
+.activity__more-icon { display: inline-block; margin-left: 2px; text-decoration: none; transition: transform var(--d-press) var(--ease-out); }
+.activity__more[aria-expanded='true'] .activity__more-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .activity__more-icon { transition: none; } }
+.activity__run { list-style: none; margin: 2px 0 0; padding: 0; border-left: 2px solid var(--ink); }
+.activity__run[hidden] { display: none; }
+.activity__run-entry { display: block; width: 100%; box-sizing: border-box; padding: 3px 8px; font: inherit; color: var(--ink); text-align: left; background: transparent; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .activity__run-entry:hover { background: var(--bg); }
+}
+.activity__run-entry--gone { color: var(--muted); cursor: default; }

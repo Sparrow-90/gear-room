@@ -1,9 +1,11 @@
 import type { ActivityEvent } from '../domain/types';
+import { hasNote } from './activityFeed';
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
 /** Note texts carried by an event: a checkout note, or the old (struck out) and new text of a note change. */
 export function EventNote({ event }: { event: ActivityEvent }) {
+  if (!hasNote(event)) return null;
   const p = event.payload;
   if (event.action === 'CHECKOUT') {
     const note = text(p?.note);

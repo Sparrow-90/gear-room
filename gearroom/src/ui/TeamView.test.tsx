@@ -110,6 +110,31 @@ describe('TeamView — podsumowanie i lista (członek)', () => {
     expect(within(personRow(PIO.name)).getByText('Sony FX3 · od 2 dni')).toBeInTheDocument();
   });
 
+  it('miniatury trzymanego sprzętu: najdłużej trzymany pierwszy, najwyżej 3 i „+N”; bez sprzętu brak', () => {
+    const loan = (id: string, assetId: string, day: number) => ({ id, assetId, borrowerId: PIO.id, checkedOutAt: `2026-11-2${day}T12:00:00.000Z` });
+    online(PIO.id, [MAT, PIO], [loan('a', 'GR-0003', 5), loan('b', 'GR-0001', 1), loan('c', 'GR-0002', 3), loan('d', 'GR-0004', 7)]);
+    render(<TeamView />);
+    const pio = personRow(PIO.name);
+    const thumbs = pio.querySelector('.team-row__thumbs') as HTMLElement;
+    expect(thumbs).toHaveAttribute('aria-hidden', 'true');
+    const srcs = [...thumbs.querySelectorAll('img')].map((i) => i.getAttribute('src')?.replace(/^.*gear\//, ''));
+    expect(srcs).toEqual(['camera.png', 'lens.png', 'microphone.png']);
+    expect(thumbs).toHaveTextContent('+1');
+    // Thumbnails come before the ink count tag.
+    expect(thumbs.nextElementSibling).toHaveTextContent('4 szt.');
+    expect(personRow(MAT.name).querySelector('.team-row__thumbs')).toBeNull();
+  });
+
+  it('kolejność porównuje chwile, nie tekst ISO (różny zapis serwera i klienta)', () => {
+    online(PIO.id, [MAT, PIO, ALB], [
+      // 13:30 UTC written with a -01:00 offset vs 13:00:00.500 UTC: as text the first sorts earlier, as instants it is later.
+      { id: 'l1', assetId: 'GR-0001', borrowerId: PIO.id, checkedOutAt: '2026-12-01T12:30:00-01:00' },
+      { id: 'l2', assetId: 'GR-0002', borrowerId: ALB.id, checkedOutAt: '2026-12-01T13:00:00.500Z' },
+    ]);
+    render(<TeamView />);
+    expect(rowNames()).toEqual([ALB.name, PIO.name, MAT.name]);
+  });
+
   it('filtr Mają sprzęt pokazuje tylko osoby ze sprzętem', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<TeamView />);

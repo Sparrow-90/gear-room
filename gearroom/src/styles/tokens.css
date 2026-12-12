@@ -9,6 +9,7 @@
   --muted: #555852; /* 5.7:1 on --panel, 4.9:1 on --bg */
   --ok: #2e7d32; /* live status dot (graphic): 4.05:1 on --panel, 3.47:1 on --bg */
   --paper: #eeefeb; /* lightest surface: available chip, thumbnail tiles. --ink on it 16.7:1, --muted 6.3:1 */
+  --paper-hi: #fff; /* brightest ground: the selected list row. --ink on it 19.3:1, --muted 7.2:1 */
   --line-soft: 1px solid #b9bbb5; /* quiet divider / tile edge (decorative, not a boundary that must be seen) */
   /* Asset status chips (shared.css .status-badge), each with a 7 px decorative dot before the text (the text carries the status):
      AVAILABLE  --paper ground, 1px --ink border, --ink text 16.7:1, --ok dot (4.4:1 on --paper).
@@ -24,6 +25,8 @@
   --avatar-5: #8fa6c4;
   --avatar-6: #b49bb8;
   --line: 1px solid #000;
+  /* Widest a text view (AKTYWNOŚĆ, ZESPÓŁ) grows in the main column; the list table takes the full width. */
+  --view-max: 1120px;
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }

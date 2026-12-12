@@ -22,7 +22,7 @@ import { callRpc, type RpcResult } from '../data/rpc';
 import { loadWorkspace } from '../data/loadWorkspace';
 import { loadTeamAdmin, type ActiveInviteLink, type PendingInvitation } from '../data/loadTeamAdmin';
 import { subscribeWorkspace, type ChannelStatus } from '../data/realtime';
-import type { Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
+import type { Category, Fixture, FixtureType, GearState, OpContext, ReturnCondition, Role, RuleError, RuleResult, Slot, User } from '../domain/types';
 import { wallSearchOrder, type Quarter } from '../domain/viewQuarter';
 
 /** `team` exists only online (the tab is hidden in demo). */
@@ -152,7 +152,7 @@ export interface GearStore {
   archiveAsset(assetId: string, operationId?: string): Promise<boolean>;
 }
 
-export interface TeamMember { user: User; loans: { assetId: string; name: string; assetCode: string; since: string; note?: string }[] }
+export interface TeamMember { user: User; loans: { assetId: string; name: string; assetCode: string; category: Category; since: string; note?: string }[] }
 
 /** Members (admins first, then by name) with the gear each currently has checked out. */
 export function teamOf(s: Pick<GearStore, 'data'>): TeamMember[] {
@@ -164,7 +164,7 @@ export function teamOf(s: Pick<GearStore, 'data'>): TeamMember[] {
         .filter((l) => l.borrowerId === user.id && !l.returnedAt)
         .flatMap((l) => {
           const a = assets.find((x) => x.id === l.assetId);
-          return a ? [{ assetId: a.id, name: a.name, assetCode: a.assetCode, since: l.checkedOutAt, ...(l.note !== undefined ? { note: l.note } : {}) }] : [];
+          return a ? [{ assetId: a.id, name: a.name, assetCode: a.assetCode, category: a.category, since: l.checkedOutAt, ...(l.note !== undefined ? { note: l.note } : {}) }] : [];
         }),
     }))
     .sort((a, b) =>

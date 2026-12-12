@@ -1,5 +1,5 @@
 /* ZESPÓŁ list (online): summary, filter, people rows, pending invitations, admin buttons. Cards: team/TeamCards.css. */
-.team { container-type: inline-size; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 980px; font-size: 12px; }
+.team { container-type: inline-size; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: var(--view-max); font-size: 12px; }
 
 /* Summary: organisation, chips, segmented filter (wraps under the chips when narrow). */
 .team__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -32,7 +32,9 @@
   border: 0;
   cursor: pointer;
 }
-.team-row:hover { background: var(--panel); }
+@media (hover: hover) {
+  .team-row:hover { background: var(--panel); }
+}
 .team-row[aria-current='true'] { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .team-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .team-row__who { display: flex; flex-direction: column; min-width: 0; }
@@ -41,6 +43,10 @@
 .team-row__sub { color: var(--muted); overflow-wrap: anywhere; }
 .team-row__gear { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; min-width: 0; text-align: right; }
 .team-row__held { overflow-wrap: anywhere; }
+/* Held gear (mockup „Zespół”): overlapping round thumbnails, then the ink count tag. */
+.team-row__thumbs { display: flex; align-items: center; flex: none; }
+.team-row__thumbs > * + * { margin-left: -6px; }
+.team-row__more { display: grid; place-items: center; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 4px; border: var(--line-soft); border-radius: 15px; background: var(--panel); font-size: 11px; font-weight: 700; }
 .team-row__chev { color: var(--muted); font-size: 16px; line-height: 1; }
 .team-tag { display: inline-block; border: var(--line); padding: 0 5px; font-size: 11px; font-weight: 700; background: var(--panel); white-space: nowrap; }
 .team-tag--out { background: var(--ink); color: #fff; }
@@ -77,9 +83,9 @@
 /* The admin card open in the panel. */
 .team__actions .btn[aria-current='true'] { box-shadow: inset 0 -3px 0 var(--ink); }
 
-/* Narrow list (phone, or a tablet-width main next to the side panel): the count tag stays, the gear name goes. */
+/* Narrow list (phone, or a tablet-width main next to the side panel): the count tag stays, the thumbnails and the gear name go. */
 @container (max-width: 520px) {
-  .team-row__held { display: none; }
+  .team-row__held, .team-row__thumbs { display: none; }
   .team-seg { margin-left: 0; }
 }
 

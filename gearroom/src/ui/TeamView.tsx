@@ -3,7 +3,9 @@ import { useAuthStore } from '../auth/useAuthStore';
 import type { PendingInvitation } from '../data/loadTeamAdmin';
 import { errorMessage, teamOf, useGearStore, type Selection, type TeamMember } from '../store/useGearStore';
 import { Avatar } from './Avatar';
+import { compareIso } from './compareTime';
 import { copyText } from './copyText';
+import { GearThumb } from './GearThumb';
 import { dayMonth, invitationsWaiting, peopleCount, relDays } from './team/teamFormat';
 import { useTeamNotice } from './team/teamNotice';
 import { invitationText, ROLE_LABEL } from './team/teamShared';
@@ -13,13 +15,16 @@ import './TeamView.css';
 
 type Filter = 'all' | 'holders';
 
-/** Oldest checkout first: the gear held the longest. */
-const oldest = (m: TeamMember) => m.loans.reduce((a, l) => (l.since < a.since ? l : a));
+/** Thumbnails of held gear shown in a row before „+N”. */
+const MAX_THUMBS = 3;
+
+/** The gear held the longest (timestamps compared as instants, not as text). */
+const oldest = (m: TeamMember) => m.loans.reduce((a, l) => (compareIso(l.since, a.since) < 0 ? l : a));
 
 /** People holding gear first (the longest-held first), then the rest by name. */
 function ordered(members: TeamMember[]): TeamMember[] {
   const holders = members.filter((m) => m.loans.length)
-    .sort((a, b) => oldest(a).since.localeCompare(oldest(b).since) || a.user.name.localeCompare(b.user.name, 'pl'));
+    .sort((a, b) => compareIso(oldest(a).since, oldest(b).since) || a.user.name.localeCompare(b.user.name, 'pl'));
   const rest = members.filter((m) => !m.loans.length).sort((a, b) => a.user.name.localeCompare(b.user.name, 'pl'));
   return [...holders, ...rest];
 }
@@ -140,7 +145,10 @@ export function TeamView() {
 
 function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected: boolean; onOpen(): void }) {
   const { user, loans } = member;
-  const first = loans.length ? oldest(member) : null;
+  // Held gear, the longest-held first, as category thumbnails (decorative: the count and the first name are text).
+  const held = [...loans].sort((a, b) => compareIso(a.since, b.since));
+  const first = held[0] ?? null;
+  const more = held.length - MAX_THUMBS;
   return (
     <li className="team__item">
       <button type="button" className="team-row" aria-current={selected || undefined} onClick={onOpen}>
@@ -156,6 +164,12 @@ function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected:
         <span className="team-row__gear">
           {first ? (
             <>
+              <span className="team-row__thumbs" aria-hidden="true">
+                {held.slice(0, MAX_THUMBS).map((l) => (
+                  <GearThumb key={l.assetId} category={l.category} size={30} round />
+                ))}
+                {more > 0 && <span className="team-row__more">+{more}</span>}
+              </span>
               <span className="team-tag team-tag--out">{loans.length} szt.</span>
               <span className="team-row__held">{`${first.name} · od ${relDays(first.since)}`}</span>
             </>
