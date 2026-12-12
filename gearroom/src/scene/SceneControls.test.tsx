@@ -10,6 +10,7 @@ import { AppShell } from '../ui/AppShell';
 import { BuildToolbar } from '../ui/BuildToolbar';
 import type { CameraRigHandle } from './CameraRig';
 import { SceneControls } from './SceneControls';
+import { toastText, useToastStore } from '../ui/toast/toastStore';
 
 const st = () => useGearStore.getState();
 const rig = createRef<CameraRigHandle>();
@@ -41,6 +42,8 @@ function fakeSave(rpc: (operationId?: string) => Promise<boolean>) {
 }
 
 const saveBtn = (n: number) => screen.getByRole('button', { name: `Zapisz układ (${n})` });
+
+const toasts = () => useToastStore.getState().toasts.map(toastText);
 
 beforeEach(() => {
   localStorage.clear();
@@ -223,6 +226,7 @@ describe('SceneControls — w trybie budowy', () => {
     await user.click(saveBtn(1));
     expect(st().build).toBeNull();
     expect(st().data.fixtures.map((f) => f.id)).toEqual(['F-A', 'F-B']);
+    expect(toasts()).toEqual(['Zapisano układ pokoju']);
   });
 
   it('konflikt wersji pokazuje komunikat w pasku budowy i zostawia szkic', async () => {
@@ -272,6 +276,7 @@ describe('SceneControls — zapis asynchroniczny (online)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
     expect(st().build!.draft).toHaveLength(2);
     expect(saveBtn(1)).toBeEnabled();
+    expect(toasts()).toEqual([]);
   });
 
   it('INVALID_LAYOUT z serwera pokazuje problemy z layoutIssueMessage', async () => {

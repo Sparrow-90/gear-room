@@ -1,6 +1,6 @@
 import type { GearState } from '../domain/types'
 
-export const FORMER_MEMBER = 'Były członek zespołu'
+export const FORMER_MEMBER = 'Były uczestnik zespołu'
 export const DELETED_USER = 'Usunięty użytkownik'
 
 /**

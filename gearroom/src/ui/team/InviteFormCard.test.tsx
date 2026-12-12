@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../auth/useAuthStore';
 import { useGearStore } from '../../store/useGearStore';
 import { InviteFormCard } from './InviteFormCard';
+import { toastText, useToastStore } from '../toast/toastStore';
 import { action, MAT, online, ORG } from './testUtils';
 
 const EMAIL = 'zosia@studio-a.test';
 const NEW_INV = { id: 'i9', email: EMAIL, role: 'member' as const, expiresAt: '2026-12-09T12:00:00.000Z' };
+
+const toasts = () => useToastStore.getState().toasts.map(toastText);
 
 beforeEach(() => {
   localStorage.clear();
@@ -23,7 +26,7 @@ afterEach(() => {
 const email = () => screen.getByRole('textbox', { name: 'E-mail' });
 
 describe('InviteFormCard', () => {
-  it('nagłówek z fokusem, rola domyślnie członek', () => {
+  it('nagłówek z fokusem, rola domyślnie uczestnik', () => {
     render(<InviteFormCard />);
     expect(screen.getByRole('heading', { level: 2, name: 'Zaproś osobę' })).toHaveFocus();
     expect(screen.getByRole('combobox', { name: 'Rola' })).toHaveValue('member');
@@ -40,6 +43,7 @@ describe('InviteFormCard', () => {
     await user.click(screen.getByRole('button', { name: 'Zaproś' }));
     expect(createInvitation).toHaveBeenCalledWith(EMAIL, 'admin');
     expect(useGearStore.getState().selection).toEqual({ kind: 'invitation', id: NEW_INV.id });
+    expect(toasts()).toEqual([`Utworzono zaproszenie: ${EMAIL}`]);
   });
 
   it('sukces bez przeładowanej listy: tekst zaproszenia zostaje w formularzu', async () => {

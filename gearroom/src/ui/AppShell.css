@@ -30,7 +30,7 @@
 .search__name { font-weight: 700; flex: 1; }
 .search__empty { margin: 0; padding: 12px 14px; font-size: 12px; }
 
-.app-shell__body { display: flex; flex: 1; min-height: 0; }
+.app-shell__body { display: flex; flex: 1; min-height: 0; position: relative; /* anchors the toasts (Toaster.css) */ }
 .app-shell__main { flex: 1; min-width: 0; position: relative; overflow: auto; }
 .app-shell__scene { position: absolute; inset: 0; }
 /* Build-mode bar (desktop) over the scene's top edge: the canvas keeps its size (see AppShell). */

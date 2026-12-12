@@ -7,8 +7,11 @@ import type { Fixture } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { AssetFormDialog } from './AssetFormDialog';
+import { toastText, useToastStore } from './toast/toastStore';
 
 const st = () => useGearStore.getState();
+
+const toasts = () => useToastStore.getState().toasts.map(toastText);
 
 beforeEach(() => {
   localStorage.clear();
@@ -80,6 +83,7 @@ describe('AssetFormDialog — dodawanie', () => {
     expect(created).toMatchObject({ assetCode: 'GR-0004', name: 'Aputure 600d', category: 'light', serial: 'SN-1', homeSlotId: 'A-3-2' });
     expect(st().selection).toEqual({ kind: 'asset', id: created.id });
     expect(onDone).toHaveBeenCalledWith('Dodano sprzęt.');
+    expect(toasts()).toEqual(['Dodano Aputure 600d na A·3·2']);
   });
 
   it('lista rodzajów ma Mikroport, a karta po dodaniu pokazuje etykietę', async () => {
@@ -379,6 +383,7 @@ describe('AssetFormDialog — edycja', () => {
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
     expect(st().data.assets[0]).toMatchObject({ category: 'microphone', homeSlotId: 'A-3-1', lastSlotId: 'A-3-1' });
     expect(onDone).toHaveBeenCalledWith('Zapisano zmiany.');
+    expect(toasts()).toEqual(['Zapisano zmiany: Sony FX3']);
   });
 });
 

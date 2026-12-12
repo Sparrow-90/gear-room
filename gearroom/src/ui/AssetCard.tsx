@@ -22,6 +22,8 @@ import { LoanNoteDialog } from './LoanNoteDialog';
 import { ListMotion } from './motion/ListMotion';
 import { Swap } from './motion/Swap';
 import { StatusBadge } from './StatusBadge';
+import { archivedToast, resolveToast } from './toast/actionToasts';
+import { toastScope } from './toast/toastStore';
 import './shared.css';
 import './AssetCard.css';
 
@@ -198,7 +200,9 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
                     if (resolveOp.current?.issueId !== issue.id) resolveOp.current = { issueId: issue.id, id: uuid() };
                     const op = resolveOp.current.id;
                     void run('Zgłoszenie zamknięte.', async () => {
+                      const say = toastScope();
                       const ok = await store().resolveIssue(issue.id, op);
+                      if (ok) say(resolveToast(store().data, assetId));
                       if (ok && resolveOp.current?.id === op) resolveOp.current = null;
                       return ok;
                     });
@@ -319,7 +323,9 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
           setArchiveOp(null);
           if (op) {
             void run('Wycofano z użytku.', async () => {
+              const say = toastScope();
               const ok = await store().archiveAsset(assetId, op);
+              if (ok) say(archivedToast(store().data, assetId));
               failedArchiveOp.current = ok ? null : op;
               return ok;
             });

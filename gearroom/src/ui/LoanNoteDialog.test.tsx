@@ -4,8 +4,13 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { LoanNoteDialog } from './LoanNoteDialog';
+import './toast/toastSession';
+import { toastText, useToastStore } from './toast/toastStore';
 
 const store = useGearStore.getState;
+
+/** Toasts on screen, as plain sentences (with the tone of each). */
+const toasts = () => useToastStore.getState().toasts.map((t) => (t.tone ? `${t.tone}: ${toastText(t)}` : toastText(t)));
 
 beforeEach(() => {
   localStorage.clear();
@@ -74,6 +79,19 @@ describe('LoanNoteDialog', () => {
     expect(calls[0][1]).toBe('Dla Oli');
     expect(typeof calls[0][2]).toBe('string');
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(toasts()).toEqual(['Zapisano notatkę']);
+  });
+
+  it('wynik, który przyszedł po wylogowaniu, nie pokazuje toastu w następnej sesji', async () => {
+    const { user } = await openWith('Dla Kasi');
+    let resolve!: (ok: boolean) => void;
+    useGearStore.setState({ setLoanNote: () => new Promise<boolean>((r) => { resolve = r; }) });
+    await user.type(field(), '!');
+    await user.click(saveBtn());
+    // Signed out and someone else signed in while the request was in flight.
+    act(() => useGearStore.setState({ mode: 'online', workspaceId: 'ws-2', currentUserId: 'u-other' }));
+    await act(async () => resolve(true));
+    expect(toasts()).toEqual([]);
   });
 
   it('pusty tekst zapisuje usunięcie notatki', async () => {
@@ -83,6 +101,7 @@ describe('LoanNoteDialog', () => {
     await user.click(saveBtn());
     expect(currentNote()).toBeUndefined();
     expect(onClose).toHaveBeenCalled();
+    expect(toasts()).toEqual(['Usunięto notatkę']);
   });
 
   it('Enter w polu robi nową linię i nie zapisuje', async () => {
@@ -248,6 +267,7 @@ describe('LoanNoteDialog', () => {
       'Tylko osoba, która pobrała, lub administrator może zmienić notatkę.',
     );
     expect(onClose).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
   });
 
   it('nie pokazuje starego błędu ze store przy otwarciu', async () => {

@@ -5,6 +5,10 @@ import { errorMessage, useGearStore } from '../store/useGearStore';
 import { AssetCard } from './AssetCard';
 import { requestCardFocus, takeCardFocus } from './cardFocus';
 import { formatTime } from './formatTime';
+import { toastText, useToastStore } from './toast/toastStore';
+
+/** Toasts on screen, as plain sentences (with the tone of each). */
+const toasts = () => useToastStore.getState().toasts.map((t) => (t.tone ? `${t.tone}: ${toastText(t)}` : toastText(t)));
 
 beforeEach(() => {
   localStorage.clear();
@@ -290,6 +294,7 @@ describe('AssetCard — katalog (admin)', () => {
     expect(useGearStore.getState().data.assets[0]).toMatchObject({ status: 'ARCHIVED', homeSlotId: null });
     expect(screen.getByText('Wycofany')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Wycofano z użytku.');
+    expect(toasts()).toEqual(['Wycofano z użytku: Sony FX3']);
     for (const name of ['Edytuj', 'Wycofaj z użytku', 'Pobierz', 'Zgłoś usterkę']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
@@ -326,7 +331,11 @@ describe('AssetCard — akcja asynchroniczna (online)', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent(errorMessage.NETWORK);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(toasts()).toEqual([]);
     expect(screen.getByRole('button', { name: 'Zamknij zgłoszenie' })).toBeEnabled();
+    useGearStore.setState({ resolveIssue: () => Promise.resolve(true) });
+    await user.click(screen.getByRole('button', { name: 'Zamknij zgłoszenie' }));
+    expect(toasts()).toEqual(['Zamknięto zgłoszenie: Sony FX3']);
   });
 
   it('wycofanie czeka na wynik: komunikat sukcesu dopiero po rozstrzygnięciu', async () => {
@@ -393,11 +402,11 @@ describe('AssetCard — operationId zamknięcia zgłoszenia', () => {
 });
 
 describe('AssetCard — były członek', () => {
-  it('TRZYMA osoby spoza listy członków to „Były członek zespołu”', async () => {
+  it('TRZYMA osoby spoza listy członków to „Były uczestnik zespołu”', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
     render(<AssetCard assetId="GR-0001" />);
-    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były członek zespołu');
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Były uczestnik zespołu');
   });
 });
 

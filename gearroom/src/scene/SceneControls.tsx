@@ -8,6 +8,8 @@ import { ConfirmDiscardContext } from '../ui/discardConfirm';
 import { useDraftIssues } from '../ui/useDraftIssues';
 import { noteKeyboardAction } from '../ui/motion/inputModality';
 import { useMediaQuery } from '../ui/useMediaQuery';
+import { LAYOUT_TOAST } from '../ui/toast/actionToasts';
+import { toastScope } from '../ui/toast/toastStore';
 import type { CameraRigHandle } from './CameraRig';
 import { nextQuarter } from './viewQuarter';
 
@@ -49,7 +51,11 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   const save = async () => {
     if (!build) return;
     if (opRef.current?.draft !== build.draft) opRef.current = { draft: build.draft, id: uuid() };
-    if (await store().saveBuild(opRef.current.id)) opRef.current = null;
+    const say = toastScope();
+    if (await store().saveBuild(opRef.current.id)) {
+      opRef.current = null;
+      say(LAYOUT_TOAST);
+    }
   };
 
   // Entering or leaving build mode unmounts the button that had focus: move it to the way back

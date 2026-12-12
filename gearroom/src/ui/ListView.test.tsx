@@ -144,10 +144,10 @@ describe('ListView — kolumny', () => {
 });
 
 describe('ListView — były członek', () => {
-  it('wypożyczenie osoby spoza listy członków pokazuje „Były członek zespołu”', async () => {
+  it('wypożyczenie osoby spoza listy członków pokazuje „Były uczestnik zespołu”', async () => {
     await useGearStore.getState().checkoutAsset('GR-0001');
     act(() => useGearStore.setState((s) => ({ data: { ...s.data, loans: s.data.loans.map((l) => ({ ...l, borrowerId: 'u-gone' })) } })));
     render(<ListView />);
-    expect(screen.getByRole('row', { name: /Sony FX3/ })).toHaveTextContent('Były członek zespołu');
+    expect(screen.getByRole('row', { name: /Sony FX3/ })).toHaveTextContent('Były uczestnik zespołu');
   });
 });

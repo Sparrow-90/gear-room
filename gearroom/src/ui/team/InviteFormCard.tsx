@@ -2,6 +2,8 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useAuthStore } from '../../auth/useAuthStore';
 import type { Role } from '../../domain/types';
 import { useGearStore } from '../../store/useGearStore';
+import { invitationToast } from '../toast/actionToasts';
+import { toastScope } from '../toast/toastStore';
 import { Copyable } from './Copyable';
 import { BAD_EMAIL, invitationText, ROLE_LABEL, takeError, textOf } from './teamShared';
 import { useFocusOnOpen } from './useFocusOnOpen';
@@ -31,9 +33,11 @@ export function InviteFormCard() {
       return;
     }
     setBusy(true);
+    const say = toastScope();
     const ok = await useGearStore.getState().createInvitation(address, role);
     setBusy(false);
     if (ok) {
+      say(invitationToast(address));
       // The action reloaded the team: show the new invitation's card. Without it (the reload failed) the text
       // stays here.
       const s = useGearStore.getState();

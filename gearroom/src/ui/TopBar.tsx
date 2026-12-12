@@ -10,6 +10,7 @@ import { play } from './motion/play';
 import { DURATION, EASE_IN_OUT, cubicBezier } from './motion/tokens';
 import { clearViewMotion, isViewMotion, markViewMotion } from './motion/viewMotion';
 import { ProfileDialog } from './ProfileDialog';
+import { ROLE_LABEL } from './team/teamShared';
 import { SearchBox } from './SearchBox';
 
 const TABS: { view: View; label: string }[] = [
@@ -239,7 +240,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
           <span className="visually-hidden">Użytkownik</span>
           <select value={currentUserId} onChange={(e) => changeUser(e.target.value)}>
             {users.map((u) => (
-              <option key={u.id} value={u.id}>{u.name} · {u.role === 'admin' ? 'admin' : 'członek'}</option>
+              <option key={u.id} value={u.id}>{u.name} · {ROLE_LABEL[u.role]}</option>
             ))}
           </select>
         </label>

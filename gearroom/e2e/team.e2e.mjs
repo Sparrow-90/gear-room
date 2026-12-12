@@ -159,7 +159,7 @@ await scenario('1 Piotrek checks out FX3, Albert (member) sees it in ZESPÓŁ wi
   albert = await newPage('albert')
   await loginApp(albert, 'albert@studio-a.test')
   await goTeam(albert)
-  await albert.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.').waitFor()
+  await albert.getByRole('heading', { name: 'Przegląd zespołu' }).waitFor()
   await albert.getByRole('list', { name: 'Podsumowanie' }).getByText('1 szt. poza magazynem').waitFor({ timeout: 10000 })
   // Holders first: Piotrek's row is the first one, with the count tag and the longest-held gear.
   await person(albert, 'Piotrek').waitFor({ timeout: 10000 })
@@ -210,7 +210,7 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
   await ctxPage.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   await ctxPage.goto(await mailLink(NEW_EMAIL, 'confirm'))
   await ctxPage.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
-  await ctxPage.getByText(/Studio A · członek/).waitFor({ timeout: 10000 })
+  await ctxPage.getByText(/Studio A · uczestnik/).waitFor({ timeout: 10000 })
   await ctxPage.getByRole('button', { name: 'Dołącz do Studio A' }).click()
   await ctxPage.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
 
@@ -292,7 +292,7 @@ await scenario('4 removal blocked by FX3 loan, allowed after return; Piotrek lan
   await dialog(mateusz).getByRole('button', { name: 'Usuń z zespołu' }).click()
   await person(mateusz, 'Piotrek').waitFor({ state: 'detached', timeout: 10000 })
   // The card closed with the person.
-  await mateusz.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.').waitFor({ timeout: 10000 })
+  await mateusz.getByRole('heading', { name: 'Przegląd zespołu' }).waitFor({ timeout: 10000 })
 
   await piotrek.reload()
   await piotrek.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })

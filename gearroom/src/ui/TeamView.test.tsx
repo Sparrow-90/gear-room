@@ -62,7 +62,7 @@ describe('TeamView — podsumowanie i lista (członek)', () => {
     const pio = personRow(PIO.name);
     // The subline is the e-mail (the role shows as the admin tag only).
     expect(within(pio).getByText(PIO.email!)).toBeInTheDocument();
-    expect(within(pio).queryByText('członek')).not.toBeInTheDocument();
+    expect(within(pio).queryByText('uczestnik')).not.toBeInTheDocument();
     expect(within(pio).getByText('1 szt.')).toHaveClass('team-tag--out');
     expect(within(pio).getByText('Sony FX3 · od 2 dni')).toBeInTheDocument();
     const mat = personRow(MAT.name);
@@ -84,7 +84,7 @@ describe('TeamView — podsumowanie i lista (członek)', () => {
   it('osoba bez e-maila: pod imieniem rola', () => {
     online(PIO.id, [MAT, { ...PIO, email: undefined }]);
     render(<TeamView />);
-    expect(within(personRow(PIO.name)).getByText('członek')).toBeInTheDocument();
+    expect(within(personRow(PIO.name)).getByText('uczestnik')).toBeInTheDocument();
   });
 
   it('członek: bez wierszy zaproszeń, przycisków admina, selecta i usuwania', () => {
@@ -247,7 +247,7 @@ describe('TeamView + panel boczny', () => {
     online(MAT.id);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<><TeamView /><SidePanelContent /></>);
-    expect(screen.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Przegląd zespołu' })).toBeInTheDocument();
     await user.tab();
     // Tab order: filter buttons first, then the rows.
     while (!(document.activeElement as HTMLElement).classList.contains('team-row')) await user.tab();

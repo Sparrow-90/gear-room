@@ -196,10 +196,12 @@ const KEY_LIGHT: [number, number, number] = [4, 9, 6];
 function StaticContactShadows() {
   useGearStore((s) => s.data.assets);
   useGearStore((s) => s.data.fixtures);
-  useGearStore((s) => s.build === null);
+  const idle = useGearStore((s) => s.build === null);
   return (
     <ContactShadows
-      frames={1}
+      // Never bake while building: the shadows are only hidden then, and a bake would capture the floor grid (and
+      // the draft), which then showed on the floor after leaving build mode. Leaving it bakes once, without the grid.
+      frames={idle ? 1 : 0}
       position={[0, 0.002, 0]}
       scale={SHADOW_SCALE}
       resolution={512}
