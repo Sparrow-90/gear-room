@@ -31,7 +31,7 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 
 **Decyzje z Fali 2 (2026-12-09):**
 - Zdarzenia neutralnie, rzeczownikami: „Albert · pobranie · Rode NTG5”. Bez form rodzajowych („pobrał”), bo aplikacja nie zna płci. Dotyczy też Aktywności w Fali 3.
-- Pomarańczowy znaczy tylko „wymaga uwagi”. „Pobrany” i liczniki trzymanego sprzętu są czarne, także w dymku w scenie i w Zespole.
+- Pomarańczowy znaczy tylko „wymaga uwagi” wśród statusów i liczników. „Pobrany” i liczniki trzymanego sprzętu są czarne, także w dymku w scenie i w Zespole. Główne przyciski akcji i aktywna zakładka zostają pomarańczowe, bo to akcent marki w innej roli (decyzja z 2026-12-12).
 
 ## Sposób pracy
 - Każda fala ma osobną gałąź i osobny PR. Commit po każdym kroku, push, PR i scalenie tylko na prośbę.
