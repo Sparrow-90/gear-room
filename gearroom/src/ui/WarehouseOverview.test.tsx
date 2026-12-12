@@ -58,7 +58,7 @@ describe('WarehouseOverview — liczniki', () => {
     expect(parts.map((p) => p.style.flexGrow)).toEqual([String(createSeed().assets.length - 2), '1', '1']);
   });
 
-  it('demo: bez nazwy studia i bez kropki „na żywo”', () => {
+  it('demo: bez nazwy studia i bez kropki „online”', () => {
     const { container } = render(<WarehouseOverview />);
     expect(container.querySelector('.overview__where')).toBeNull();
   });
@@ -69,7 +69,7 @@ describe('WarehouseOverview — liczniki', () => {
       useGearStore.setState({ view: 'explore', live: 'live' });
     });
     render(<WarehouseOverview />);
-    expect(screen.getByText(/Studio A ·/)).toHaveTextContent('Studio A · na żywo');
+    expect(screen.getByText(/Studio A ·/)).toHaveTextContent('Studio A · online');
   });
 });
 
