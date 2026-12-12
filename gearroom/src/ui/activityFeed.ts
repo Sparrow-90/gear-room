@@ -78,11 +78,13 @@ const item = (events: ActivityEvent[], kind: FeedItem['kind']): FeedItem =>
 const foldable = (e: ActivityEvent) => !!e.assetId && !hasNote(e);
 
 /**
- * Folds runs of ≥3 consecutive same events (same person, same kind) within one day. The row says „N szt.”, so a run
- * holds only events about gear, each about a different piece: an event without gear (a layout save), with a note, or
- * about gear already in the run ends it.
+ * Folds runs of ≥3 consecutive same events (same person, same kind) within one day, for events newest first. The row
+ * says „N szt.”, so a run holds only events about gear, each about a different piece: an event without gear (a layout
+ * save), with a note, or about gear already in the run ends it. Runs are cut from the oldest event on, so a new event
+ * can only extend the newest run or start a row of its own: older boundaries (and the rows' keys) never move.
  */
-function collapse(events: ActivityEvent[]): FeedItem[] {
+function collapse(newestFirst: ActivityEvent[]): FeedItem[] {
+  const events = [...newestFirst].reverse();
   const out: FeedItem[] = [];
   let i = 0;
   while (i < events.length) {
@@ -94,12 +96,12 @@ function collapse(events: ActivityEvent[]): FeedItem[] {
         j += 1;
       }
     }
-    const run = events.slice(i, j);
-    if (run.length >= MIN_RUN) out.push(item(run, 'run'));
-    else run.forEach((e) => out.push(item([e], 'single')));
+    const chunk = events.slice(i, j); // oldest first, like `out` until the final reverse
+    if (chunk.length >= MIN_RUN) out.push(item([...chunk].reverse(), 'run'));
+    else chunk.forEach((e) => out.push(item([e], 'single')));
     i = j;
   }
-  return out;
+  return out.reverse();
 }
 
 /**

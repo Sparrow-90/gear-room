@@ -97,7 +97,29 @@ describe('activityDays', () => {
     const edits = [0, 1, 2].map((i) => ev(at(2026, 12, 11, 10 - i), { action: 'ASSET_UPDATED', assetId: 'GR-0001' }));
     expect(activityDays(desc(edits), NOW)[0].items.map((i) => i.kind)).toEqual(['single', 'single', 'single']);
     const mixed = ['A', 'B', 'C', 'A', 'D', 'E'].map((a, i) => ev(at(2026, 12, 11, 10, 50 - i), { action: 'RETURN', assetId: a }));
-    expect(activityDays(desc(mixed), NOW)[0].items.map((i) => `${i.kind}:${i.events.length}`)).toEqual(['run:3', 'run:3']);
+    // Cut from the oldest: E D A C B fold, the newer repeat of A stands alone.
+    expect(activityDays(desc(mixed), NOW)[0].items.map((i) => `${i.kind}:${i.events.length}`)).toEqual(['single:1', 'run:5']);
+  });
+
+  it('a repeated asset at the head neither splits an existing run nor collapses it', () => {
+    const base = ['a1', 'a2', 'a3', 'a4'].map((a, i) => ev(at(2026, 12, 11, 10, i), { action: 'RETURN', assetId: a }));
+    const before = activityDays(desc(base), NOW)[0].items;
+    expect(before.map((i) => `${i.kind}:${i.key}:${i.events.length}`)).toEqual([`run:${base[0].id}:4`]);
+    const head = ev(at(2026, 12, 11, 10, 9), { action: 'RETURN', assetId: 'a2' });
+    const after = activityDays(desc([...base, head]), NOW)[0].items;
+    // The old run keeps its key and its four pieces; the new event stands alone above it.
+    expect(after.map((i) => `${i.kind}:${i.key}:${i.events.length}`)).toEqual([`single:${head.id}:1`, `run:${base[0].id}:4`]);
+  });
+
+  it('a new event of a fresh asset extends the newest run; a repeat of its first asset starts a new row', () => {
+    const base = ['a1', 'a2', 'a3'].map((a, i) => ev(at(2026, 12, 11, 10, i), { action: 'RETURN', assetId: a }));
+    const plus4 = ev(at(2026, 12, 11, 10, 5), { action: 'RETURN', assetId: 'a4' });
+    const grown = activityDays(desc([...base, plus4]), NOW)[0].items;
+    expect(grown.map((i) => `${i.kind}:${i.key}:${i.events.length}`)).toEqual([`run:${base[0].id}:4`]);
+    expect(grown[0].newest).toBe(plus4);
+    const again = ev(at(2026, 12, 11, 10, 6), { action: 'RETURN', assetId: 'a1' });
+    const after = activityDays(desc([...base, plus4, again]), NOW)[0].items;
+    expect(after.map((i) => `${i.kind}:${i.key}:${i.events.length}`)).toEqual([`single:${again.id}:1`, `run:${base[0].id}:4`]);
   });
 
   it('collapses a run of 3+ same events by the same person on the same day into one item', () => {
