@@ -65,7 +65,7 @@
 .list-table__item { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .list-table__code { color: var(--muted); font-size: 11px; }
 @media (hover: hover) {
-  .list-table tbody tr:not(.list-table__group):hover > td { background: var(--panel); }
+  .list-table tbody tr:not(.list-table__group):not([aria-current='true']):hover > td { background: var(--panel); }
 }
 /* Selected row (mockup `tr.sel`): a white ground and a 4 px accent bar on its left edge. */
 .list-table tbody tr[aria-current='true'] > td { background: #fff; }
