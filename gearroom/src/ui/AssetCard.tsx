@@ -11,6 +11,7 @@ import { EventNote } from './EventNote';
 import { formatAgo, formatRelative, formatShortTime, formatTime } from './formatTime';
 import { GearThumb } from './GearThumb';
 import { takeCardFocus } from './cardFocus';
+import { byTimeDesc } from './compareTime';
 import { eventSentence } from './stockOverview';
 import { useNow } from './useNow';
 import { fixtureDisplayLabel } from '../scene/fixtureLabel';
@@ -77,7 +78,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const canArchive = canEdit && asset.status !== 'CHECKED_OUT';
   const events: ActivityEvent[] = data.events
     .filter((e) => e.assetId === assetId)
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .sort(byTimeDesc)
     .slice(0, 5);
 
   const primary: { action: DialogAction; label: string } | null = asset.status === 'AVAILABLE'

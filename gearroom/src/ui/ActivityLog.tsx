@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useGearStore } from '../store/useGearStore';
 import { Avatar } from './Avatar';
 import { actorName } from './actorName';
+import { byTimeDesc } from './compareTime';
 import { noteEventLabel } from './eventLabels';
 import { EventNote } from './EventNote';
 import { formatTime } from './formatTime';
@@ -10,7 +11,7 @@ import { ListMotion } from './motion/ListMotion';
 export function ActivityLog() {
   const data = useGearStore((s) => s.data);
   const currentUserId = useGearStore((s) => s.currentUserId);
-  const events = [...data.events].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+  const events = [...data.events].sort(byTimeDesc);
   const root = useRef<HTMLDivElement>(null);
 
   return (

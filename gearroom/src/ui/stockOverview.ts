@@ -1,5 +1,6 @@
 import type { ActivityEvent, Category, GearState } from '../domain/types';
 import { actorName } from './actorName';
+import { byTimeDesc, compareIso } from './compareTime';
 import { noteEventLabel } from './eventLabels';
 
 /** Gear in use (archived left out): how much is available, out, waiting for attention, and all of it. */
@@ -47,7 +48,7 @@ export function gearHolders(data: GearState): GearHolder[] {
   }
   return [...byPerson.values()]
     .map(({ userId, loans }) => {
-      loans.sort((a, b) => a.since.localeCompare(b.since));
+      loans.sort((a, b) => compareIso(a.since, b.since));
       const user = userId == null ? undefined : data.users.find((u) => u.id === userId);
       return {
         userId,
@@ -58,12 +59,12 @@ export function gearHolders(data: GearState): GearHolder[] {
         items: loans.map(({ assetId, category }) => ({ assetId, category })),
       };
     })
-    .sort((a, b) => a.since.localeCompare(b.since) || a.name.localeCompare(b.name, 'pl'));
+    .sort((a, b) => compareIso(a.since, b.since) || a.name.localeCompare(b.name, 'pl'));
 }
 
 /** The newest events first, at most `n`. */
 export function recentEvents(data: Pick<GearState, 'events'>, n = 5): ActivityEvent[] {
-  return [...data.events].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).slice(0, n);
+  return [...data.events].sort(byTimeDesc).slice(0, n);
 }
 
 /**

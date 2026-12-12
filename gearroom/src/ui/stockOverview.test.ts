@@ -92,6 +92,16 @@ describe('eventSentence', () => {
   });
 });
 
+describe('kolejność po czasie, nie po tekście ISO', () => {
+  it('recentEvents i gearHolders: „+00:00” vs „.500Z”', () => {
+    const s = withStatus(createSeed(), { 'GR-0001': 'CHECKED_OUT', 'GR-0002': 'CHECKED_OUT' });
+    const events = [ev('early', 'CHECKOUT', '2026-12-09T13:30:00+00:00', 'u-member', 'GR-0001'), ev('late', 'CHECKOUT', '2026-12-09T13:30:00.500Z', 'u-member', 'GR-0002')];
+    expect(recentEvents({ ...s, events }).map((e) => e.id)).toEqual(['late', 'early']);
+    const loans = [loan('l1', 'GR-0001', 'u-member', '2026-12-09T13:30:00.500Z'), loan('l2', 'GR-0002', 'u-admin', '2026-12-09T13:30:00+00:00')];
+    expect(gearHolders({ ...s, loans }).map((h) => h.name)).toEqual(['Ola', 'Kuba']);
+  });
+});
+
 describe('recentEvents', () => {
   it('5 najnowszych, od najnowszego', () => {
     const events = Array.from({ length: 7 }, (_, i) => ev(`e${i}`, 'CHECKOUT', `2026-12-0${i + 1}T10:00:00.000Z`, 'u-member', 'GR-0001'));
