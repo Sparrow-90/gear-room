@@ -15,10 +15,13 @@ const named = (text: string, name: string | undefined, after?: string, bare = te
 
 export const checkoutToast = (d: GearState, assetId: string): ToastInput => named('Pobrano ', nameOf(d, assetId), undefined, 'Pobrano sprzęt');
 
-/** „Zwrócono X na A·2·1”: the slot it actually went back to (an admin may pick another than its home). */
-export function returnToast(d: GearState, assetId: string): ToastInput {
+/**
+ * „Zwrócono X na A·2·1”: the slot it went back to. `slotId` is the one the return asked for (an admin may pick another
+ * than its home); without it, the asset's last slot, then its home.
+ */
+export function returnToast(d: GearState, assetId: string, slotId?: string): ToastInput {
   const asset = d.assets.find((a) => a.id === assetId);
-  const slot = slotLabel(d, asset?.lastSlotId ?? asset?.homeSlotId);
+  const slot = slotLabel(d, slotId || asset?.lastSlotId || asset?.homeSlotId);
   return named('Zwrócono ', asset?.name, slot ? ` na ${slot}` : undefined, 'Zwrócono sprzęt');
 }
 

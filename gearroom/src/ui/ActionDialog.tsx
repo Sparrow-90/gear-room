@@ -225,7 +225,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                       },
                       opId,
                     ),
-                    (d) => returnToast(d, assetId),
+                    (d) => returnToast(d, assetId, isAdmin ? slotId : homeSlot?.id),
                   )
                 }
               >

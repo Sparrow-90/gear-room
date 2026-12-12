@@ -22,6 +22,8 @@ describe('actionToasts', () => {
   it('zwrot: miejsce, na które sprzęt faktycznie wrócił (lastSlotId), inaczej domowe', () => {
     expect(returnToast(withAsset({ lastSlotId: other.id }), a.id)).toEqual({ text: 'Zwrócono ', strong: a.name, after: ` na ${other.label}` });
     expect(toastText(returnToast(withAsset({ lastSlotId: null }), a.id))).toBe(`Zwrócono ${a.name} na ${home.label}`);
+    // The slot the return asked for wins over data a failed reload left stale.
+    expect(toastText(returnToast(withAsset({ lastSlotId: home.id }), a.id, other.id))).toBe(`Zwrócono ${a.name} na ${other.label}`);
   });
 
   it('dodanie: z miejscem albo bez', () => {
