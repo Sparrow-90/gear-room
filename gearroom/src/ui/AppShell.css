@@ -68,7 +68,7 @@
   .list-table tbody tr:not(.list-table__group):not([aria-current='true']):hover > td { background: var(--panel); }
 }
 /* Selected row (mockup `tr.sel`): a white ground and a 4 px accent bar on its left edge. */
-.list-table tbody tr[aria-current='true'] > td { background: #fff; }
+.list-table tbody tr[aria-current='true'] > td { background: var(--paper-hi); }
 .list-table tbody tr[aria-current='true'] > td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
 .list-table tbody tr:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
