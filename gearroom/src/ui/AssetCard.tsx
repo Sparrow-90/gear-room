@@ -10,6 +10,7 @@ import { actorName } from './actorName';
 import { EventNote } from './EventNote';
 import { formatAgo, formatRelative, formatShortTime, formatTime } from './formatTime';
 import { GearThumb } from './GearThumb';
+import { takeCardFocus } from './cardFocus';
 import { eventSentence } from './stockOverview';
 import { useNow } from './useNow';
 import { fixtureDisplayLabel } from '../scene/fixtureLabel';
@@ -49,11 +50,16 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   const resolveOp = useRef<{ issueId: string; id: string } | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const now = useNow();
 
   useEffect(() => {
     if (success) statusRef.current?.focus();
   }, [success]);
+  // Opened from a control that went away with the selection (see cardFocus): land on the card, not on <body>.
+  useEffect(() => {
+    if (takeCardFocus(`asset:${assetId}`)) headingRef.current?.focus({ preventScroll: true });
+  }, [assetId]);
 
   const view = selectAssetView(data, assetId);
   if (!view) return <section className="asset-card"><p role="alert">{errorMessage.UNKNOWN_ASSET}</p></section>;
@@ -104,7 +110,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <header className="asset-card__head">
           <GearThumb category={asset.category} size={96} />
           <div className="asset-card__title">
-            <h2 className="asset-card__name">{asset.name}</h2>
+            <h2 ref={headingRef} tabIndex={-1} className="asset-card__name">{asset.name}</h2>
             <p className="asset-card__category">{categoryLabel(asset.category)}{asset.serial ? ` · SN ${asset.serial}` : ''}</p>
           </div>
           <span className="asset-card__code">{asset.assetCode}</span>

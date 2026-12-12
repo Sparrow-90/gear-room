@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
 import { Avatar } from './Avatar';
-import { formatRelative, formatSince, formatTime } from './formatTime';
+import { requestCardFocus } from './cardFocus';
+import { formatAgo, formatRelative, formatSince, formatTime } from './formatTime';
 import { GearThumb } from './GearThumb';
 import { LIVE_LABEL } from './liveLabels';
 import { plural } from './team/teamFormat';
@@ -34,14 +35,20 @@ export function WarehouseOverview() {
   const events = recentEvents(data);
   const online = mode === 'online';
 
+  // The row goes away with the overview: the opened card takes focus (its heading), not <body>.
+  const openAsset = (assetId: string) => {
+    requestCardFocus(`asset:${assetId}`);
+    useGearStore.getState().focusAsset(assetId);
+  };
   const openHolder = (h: GearHolder) => {
     const store = useGearStore.getState();
-    // A person's card lives in ZESPÓŁ (online only); otherwise show the gear they have held the longest.
+    // A person's card lives in ZESPÓŁ (online only; PersonCard focuses its heading on open); otherwise show the gear
+    // they have held the longest.
     if (online && h.known && h.userId) {
       store.setView('team');
       store.select({ kind: 'member', id: h.userId });
     } else {
-      store.focusAsset(h.items[0].assetId);
+      openAsset(h.items[0].assetId);
     }
   };
 
@@ -130,6 +137,7 @@ export function WarehouseOverview() {
               <ul className="overview__events">
                 {events.map((e) => {
                   const s = eventSentence(data, e);
+                  const text = `${s.actor} · ${s.what}${s.assetName ? ` · ${s.assetName}` : ''}`;
                   const line = (
                     <>
                       <span className="overview__line"><b>{s.actor}</b>{` · ${s.what}`}{s.assetName && ` · ${s.assetName}`}</span>
@@ -140,7 +148,7 @@ export function WarehouseOverview() {
                   return (
                     <li key={e.id}>
                       {assetId ? (
-                        <button type="button" className="overview__ev" onClick={() => useGearStore.getState().focusAsset(assetId)}>{line}</button>
+                        <button type="button" className="overview__ev" aria-label={`${text}, ${formatAgo(e.occurredAt, now)}`} onClick={() => openAsset(assetId)}>{line}</button>
                       ) : (
                         <div className="overview__ev">{line}</div>
                       )}

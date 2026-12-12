@@ -5,7 +5,8 @@ import { useAuthStore } from '../auth/useAuthStore';
 import { createSeed } from '../domain/seed';
 import type { ActivityEvent, Asset, GearState, Loan } from '../domain/types';
 import { useGearStore } from '../store/useGearStore';
-import { online as teamOnline, MAT, PIO } from './team/testUtils';
+import { online as teamOnline, MAT, PIO, stubMedia } from './team/testUtils';
+import { SidePanelContent } from './SidePanel';
 import { WarehouseOverview } from './WarehouseOverview';
 
 const NOW = new Date(2026, 11, 9, 14, 30);
@@ -30,7 +31,10 @@ beforeEach(() => {
   useGearStore.setState({ ...useGearStore.getInitialState(), data: createSeed() });
   useAuthStore.setState({ membership: null });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const stat = (label: string) => screen.getByText(label, { selector: 'dt' }).parentElement!;
 
@@ -186,5 +190,45 @@ describe('WarehouseOverview — pusty magazyn', () => {
     useGearStore.setState({ data: { ...s, assets: s.assets.map((a) => ({ ...a, status: 'ARCHIVED' as const, homeSlotId: null })) } });
     render(<WarehouseOverview />);
     expect(screen.getByText('Magazyn jest pusty.')).toBeInTheDocument();
+  });
+});
+
+describe('WarehouseOverview — fokus po otwarciu (wiersz znika razem z panelem)', () => {
+  it('Enter na zdarzeniu: fokus na nagłówku karty sprzętu, nie na <body>', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    useGearStore.setState({ data: { ...createSeed(), events: [ev('e1', 'CHECKOUT', ago(12), 'u-member', 'GR-0003')] } });
+    render(<SidePanelContent />);
+    const row = screen.getByRole('button', { name: /Kuba · pobranie · Rode NTG5/ });
+    row.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 2, name: 'Rode NTG5' })).toHaveFocus();
+  });
+
+  it('demo: Enter na osobie → fokus na nagłówku karty jej sprzętu', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    useGearStore.setState({ data: state([loan('l1', 'GR-0001', 'u-member', ago(30))]) });
+    render(<SidePanelContent />);
+    screen.getByRole('button', { name: /Kuba/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 2, name: 'Sony FX3' })).toHaveFocus();
+  });
+
+  it('online: Enter na osobie → fokus na nagłówku jej karty w ZESPOLE', async () => {
+    stubMedia(false);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    act(() => {
+      teamOnline(MAT.id, [MAT, PIO], [loan('l1', 'GR-0001', PIO.id, ago(30))]);
+      useGearStore.setState({ view: 'explore' });
+    });
+    render(<SidePanelContent />);
+    screen.getByRole('button', { name: /Piotrek Nowak/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 2, name: 'Piotrek Nowak' })).toHaveFocus();
+  });
+
+  it('nazwa dostępna zdarzenia mówi „… temu”', () => {
+    useGearStore.setState({ data: { ...createSeed(), events: [ev('e1', 'CHECKOUT', ago(12), 'u-member', 'GR-0003')] } });
+    render(<WarehouseOverview />);
+    expect(screen.getByRole('button', { name: 'Kuba · pobranie · Rode NTG5, 12 min temu' })).toBeInTheDocument();
   });
 });

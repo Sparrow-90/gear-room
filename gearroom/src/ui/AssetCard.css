@@ -4,6 +4,7 @@
 .asset-card__head { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .asset-card__head .gear-thumb { width: 96px; height: 96px; }
 .asset-card__name { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.asset-card__name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .asset-card__code { align-self: start; border: var(--line); padding: 2px 6px; font-weight: 700; white-space: nowrap; }
 .asset-card__grid { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; }
 .asset-card__grid > div { padding: 8px 12px; border-right: var(--line); border-bottom: var(--line); }
