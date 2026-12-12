@@ -61,11 +61,12 @@ Celowo zostaje: przerywane „duchy” pobranego sprzętu (`src/scene/SlotMarker
 2. Aktywność: zdania z nazwą sprzętu, grupy dni, czas względny.
 3. Zespół: szerokość, miniatury trzymanego sprzętu w wierszu.
 
-**Fala 4: detale i odczucie**
-1. Toasty po akcjach (nowy lekki komponent, transitions zamiast keyframes, ruch z `motion.css`). „Cofnij” tylko jeśli store ma odwracalną akcję. Jeśli nie, sam toast.
-2. ⌘K: paleta na bazie `SearchBox.tsx` (sprzęt, osoby, widoki).
-3. Szkielety ładowania (lista, karta, aktywność).
-4. Przegląd fokusu klawiatury i `:active` na wszystkich przyciskach.
+**Fala 4: detale i odczucie** (zakres zawężony 2026-12-12)
+Teraz:
+1. Toasty po akcjach: bezosobowe teksty („Pobrano…”, „Zwrócono…”), wjazd 8 px + wyciemnienie w 220 ms, auto-zamknięcie po 4 s z pauzą przy hover i fokusie, `role="status"`. Przy ograniczonym ruchu tylko opacity. Pomarańczowa krawędź tylko przy usterce. Bez „Cofnij”, bo cofnięcie to osobna operacja na serwerze.
+2. Pusty panel boczny w Zespole: „Zespół w skrócie”, czyli liczniki (osoby / mają sprzęt / zaproszenia czekają), „Najdłużej poza magazynem” (3 pozycje, klik otwiera kartę), zaproszenia (tylko admin) i podpowiedź.
+
+Odłożone na później: paleta ⌘K, szkielety ładowania, przegląd fokusu i `:active`, N8AO `transparencyAware` na słabym sprzęcie, wąski selektor w `SavedWorld`, plakietka przy minimalnym zoomie, obecność osób (prywatny kanał + RLS).
 
 ## Weryfikacja (każda fala)
 - `npx tsc --noEmit`, `npx vitest run`, `npm run lint`. Nowe i zmienione testy dla logiki (formatowanie czasu względnego, grupowanie dni, liczniki panelu).
