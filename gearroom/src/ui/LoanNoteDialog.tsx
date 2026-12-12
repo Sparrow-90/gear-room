@@ -5,7 +5,7 @@ import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore, type StoreError } from '../store/useGearStore';
 import { ConfirmDialog } from './ConfirmDialog';
 import { noteToast } from './toast/actionToasts';
-import { showToast } from './toast/toastStore';
+import { toastScope } from './toast/toastStore';
 import { useModalDialog, type DialogExit } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
@@ -81,6 +81,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
     setBusy(true);
     setError(null);
     if (op.current?.note !== normalized) op.current = { note: normalized, id: uuid() };
+    const say = toastScope();
     let failure: string | null = null;
     try {
       if (!(await store().setLoanNote(assetId, normalized, op.current.id))) failure = noteError(store().lastError);
@@ -90,7 +91,7 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
       if (alive.current) setBusy(false);
     }
     // Saved even if the dialog went away meanwhile (e.g. the card closed).
-    if (!failure) showToast(noteToast(normalized));
+    if (!failure) say(noteToast(normalized));
     if (!alive.current) return;
     if (failure) setError(failure);
     else exit(onClose);

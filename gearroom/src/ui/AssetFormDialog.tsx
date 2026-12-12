@@ -7,7 +7,7 @@ import type { Category, Fixture, GearState, Slot } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { createdToast, editedToast } from './toast/actionToasts';
-import { showToast } from './toast/toastStore';
+import { toastScope } from './toast/toastStore';
 import { useModalDialog } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
@@ -114,10 +114,12 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
     busyRef.current = true;
     setBusy(true);
     setAttempts((n) => n + 1);
+    // A result that arrives after a sign-out must not toast in the next session.
+    const say = toastScope();
     try {
       if (editing) {
         if (await store().updateAsset(editing.id, { name, category, serial, homeSlotId: chosen }, opId)) {
-          showToast(editedToast(store().data, editing.id));
+          say(editedToast(store().data, editing.id));
           exit(() => onDone('Zapisano zmiany.'));
         }
         return;
@@ -125,7 +127,7 @@ function OpenForm({ mode, assetId, presetSlotId, onClose, onDone }: AssetFormDia
       if (!(await store().createAsset({ name, category, serial, homeSlotId: chosen }, opId))) return;
       const created = store().data.events.find((ev) => ev.operationId === opId && ev.action === 'ASSET_CREATED');
       if (created?.assetId) store().select({ kind: 'asset', id: created.assetId });
-      showToast(created?.assetId ? createdToast(store().data, created.assetId) : { text: 'Dodano ', strong: name.trim() });
+      say(created?.assetId ? createdToast(store().data, created.assetId) : { text: 'Dodano ', strong: name.trim() });
       exit(() => onDone('Dodano sprzęt.'));
     } finally {
       busyRef.current = false;

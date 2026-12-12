@@ -16,6 +16,7 @@ import { SidePanelContent } from './SidePanel';
 import { StockPeek } from './StockPeek';
 import { TeamView } from './TeamView';
 import { Toaster } from './toast/Toaster';
+import './toast/toastSession';
 import { TopBar } from './TopBar';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useMediaQuery } from './useMediaQuery';

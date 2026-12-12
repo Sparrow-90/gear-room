@@ -9,7 +9,7 @@ import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
 import { checkoutToast, reportToast, returnToast } from './toast/actionToasts';
-import { showToast, type ToastInput } from './toast/toastStore';
+import { toastScope, type ToastInput } from './toast/toastStore';
 import { StatusBadge } from './StatusBadge';
 import { useModalDialog } from './useModalDialog';
 import './shared.css';
@@ -110,10 +110,11 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     setBusy(true);
     setAttempts((n) => n + 1);
     try {
+      const say = toastScope();
       if (await call()) {
         setSucceeded(true);
         // Only after the store (and online the server) confirmed; the text reads the data the action produced.
-        showToast(toast(store().data));
+        say(toast(store().data));
         exit(() => onDone(message));
       }
     } finally {

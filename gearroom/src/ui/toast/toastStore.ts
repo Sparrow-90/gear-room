@@ -111,8 +111,23 @@ export function releaseToasts(reason: HoldReason): void {
   if (running()) [...clocks.keys()].forEach(startClock);
 }
 
+/** Bumped by every reset: a toast scoped to an older epoch belongs to a session that is gone. */
+let epoch = 0;
+
+/**
+ * Captured before an action's request: the returned function shows the toast only if the session (and every reset)
+ * stayed the same meanwhile, so a late result never shows up in the next account's session.
+ */
+export function toastScope(): (input: ToastInput) => void {
+  const mine = epoch;
+  return (input) => {
+    if (epoch === mine) showToast(input);
+  };
+}
+
 /** Clears everything (tests; a fresh session). */
 export function resetToasts(): void {
+  epoch++;
   clocks.forEach((c) => c.timer && clearTimeout(c.timer));
   clocks.clear();
   exits.forEach(clearTimeout);
@@ -120,3 +135,4 @@ export function resetToasts(): void {
   holds.clear();
   useToastStore.setState({ toasts: [], announce: null });
 }
+

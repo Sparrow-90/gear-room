@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useGearStore } from '../../store/useGearStore';
 import { fullDate } from '../formatTime';
 import { LINK_TOAST } from '../toast/actionToasts';
-import { showToast } from '../toast/toastStore';
+import { toastScope } from '../toast/toastStore';
 import { Copyable } from './Copyable';
 import { takeError, textOf } from './teamShared';
 import { useFocusOnOpen } from './useFocusOnOpen';
@@ -16,15 +16,16 @@ export function JoinLinkCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (act: () => Promise<boolean>, onOk?: () => void) => {
+  const run = async (act: () => Promise<boolean>, onOk?: (say: ReturnType<typeof toastScope>) => void) => {
     setError(null);
     setBusy(true);
+    const say = toastScope();
     const ok = await act();
     setBusy(false);
-    if (ok) onOk?.();
+    if (ok) onOk?.(say);
     else setError(textOf(takeError()));
   };
-  const create = () => void run(() => useGearStore.getState().createInviteLink(), () => showToast(LINK_TOAST));
+  const create = () => void run(() => useGearStore.getState().createInviteLink(), (say) => say(LINK_TOAST));
   const revoke = () => void run(() => useGearStore.getState().revokeInviteLink());
 
   return (

@@ -9,7 +9,7 @@ import { useDraftIssues } from '../ui/useDraftIssues';
 import { noteKeyboardAction } from '../ui/motion/inputModality';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { LAYOUT_TOAST } from '../ui/toast/actionToasts';
-import { showToast } from '../ui/toast/toastStore';
+import { toastScope } from '../ui/toast/toastStore';
 import type { CameraRigHandle } from './CameraRig';
 import { nextQuarter } from './viewQuarter';
 
@@ -51,9 +51,10 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
   const save = async () => {
     if (!build) return;
     if (opRef.current?.draft !== build.draft) opRef.current = { draft: build.draft, id: uuid() };
+    const say = toastScope();
     if (await store().saveBuild(opRef.current.id)) {
       opRef.current = null;
-      showToast(LAYOUT_TOAST);
+      say(LAYOUT_TOAST);
     }
   };
 

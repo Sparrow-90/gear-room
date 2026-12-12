@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dismissToast, holdToasts, MAX_TOASTS, releaseToasts, resetToasts, showToast, TOAST_EXIT_MS, TOAST_MS, toastText, useToastStore } from './toastStore';
+import { useGearStore } from '../../store/useGearStore';
+import './toastSession';
+import { dismissToast, holdToasts, MAX_TOASTS, releaseToasts, resetToasts, showToast, TOAST_EXIT_MS, TOAST_MS, toastScope, toastText, useToastStore } from './toastStore';
 
 const list = () => useToastStore.getState().toasts;
 const shown = () => list().filter((t) => !t.leaving);
@@ -113,5 +115,34 @@ describe('toastStore', () => {
     expect(first?.text).toBe('A');
     expect(second?.text).toBe('A');
     expect(second!.n).toBeGreaterThan(first!.n);
+  });
+
+  it('zmiana sesji (konto, organizacja, użytkownik) czyści toasty', () => {
+    useGearStore.setState(useGearStore.getInitialState());
+    showToast({ text: 'A' });
+    useGearStore.setState({ mode: 'online', workspaceId: 'ws-1', currentUserId: 'u-x' });
+    expect(list()).toEqual([]);
+    showToast({ text: 'B' });
+    useGearStore.setState({ workspaceId: 'ws-2' });
+    expect(list()).toEqual([]);
+    showToast({ text: 'C' });
+    useGearStore.setState({ currentUserId: 'u-y' });
+    expect(list()).toEqual([]);
+    showToast({ text: 'D' });
+    useGearStore.setState({ selection: null, view: 'list' });
+    expect(shown()).toHaveLength(1);
+  });
+
+  it('toastScope: wynik akcji, który przyszedł po zmianie sesji, nie pokazuje toastu w nowej', () => {
+    useGearStore.setState(useGearStore.getInitialState());
+    const say = toastScope();
+    useGearStore.getState().stopOnline();
+    useGearStore.setState({ mode: 'online', workspaceId: 'ws-9', currentUserId: 'u-z' });
+    say({ text: 'Zapisano notatkę' });
+    expect(list()).toEqual([]);
+    expect(useToastStore.getState().announce).toBeNull();
+    const now = toastScope();
+    now({ text: 'Zapisano notatkę' });
+    expect(shown()).toHaveLength(1);
   });
 });
