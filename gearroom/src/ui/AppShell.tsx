@@ -13,6 +13,7 @@ import { DURATION } from './motion/tokens';
 import { clearViewMotion, isViewMotion } from './motion/viewMotion';
 import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
+import { StockPeek } from './StockPeek';
 import { TeamView } from './TeamView';
 import { TopBar } from './TopBar';
 import { MOBILE_QUERY } from '../styles/breakpoints';
@@ -42,6 +43,27 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
   // Build mode needs the desktop scene; resized to a phone mid-build, the sheet falls back to the selection
   // (dismissable as usual) while the toolbar explains and keeps the draft.
   const buildPanel = building && !isMobile;
+  // Phone, nothing selected, outside ZESPÓŁ and build mode: the „Stan magazynu” peek bar, which expands into the sheet.
+  const peekable = isMobile && selection == null && !building && !showTeam;
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  // A selection replaces the expanded overview; deselecting comes back to the bar, not to the expanded sheet.
+  const [seenSelection, setSeenSelection] = useState(selection);
+  if (seenSelection !== selection) {
+    setSeenSelection(selection);
+    if (selection != null && overviewOpen) setOverviewOpen(false);
+  }
+  const showOverview = peekable && overviewOpen;
+  // Hiding the bar while the sheet is open blurs it, so the sheet has nothing to return focus to: on collapse the bar
+  // takes focus back unless something else already holds it.
+  const peekRef = useRef<HTMLButtonElement>(null);
+  const wasOverviewOpen = useRef(false);
+  useEffect(() => {
+    if (wasOverviewOpen.current && !overviewOpen) {
+      const active = document.activeElement;
+      if (!active || active === document.body) peekRef.current?.focus({ preventScroll: true });
+    }
+    wasOverviewOpen.current = overviewOpen;
+  }, [overviewOpen]);
   // An action waiting for „Odrzuć zmiany” (it discards the unsaved build draft).
   const [pending, setPending] = useState<(() => void) | null>(null);
   const confirmDiscard = useCallback((proceed: () => void) => setPending(() => proceed), []);
@@ -85,7 +107,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
 
   return (
     <ConfirmDiscardContext.Provider value={confirmDiscard}>
-      <div className="app-shell" data-view={view} data-sheet-open={isMobile && selection != null}>
+      <div className="app-shell" data-view={view} data-sheet-open={isMobile && (selection != null || peekable)}>
         <TopBar showExplore={scene != null} view={view} confirmDiscard={confirmDiscard} />
         {notice && <p className="app-shell__notice" role="status">{notice}</p>}
         {/* Always rendered (empty when connected), so screen readers announce the text when it appears. */}
@@ -118,12 +140,14 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           {/* In build mode the panel shows the selected draft fixture instead of asset / fixture details. */}
           <BottomSheet
             docked={!isMobile}
-            open={selection != null || buildPanel}
-            onClose={() => (buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
-            title={buildPanel ? 'TRYB BUDOWY' : selectionTitle(data, selection)}
+            open={selection != null || buildPanel || showOverview}
+            onClose={() => (showOverview ? setOverviewOpen(false) : buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
+            onCollapse={showOverview ? () => setOverviewOpen(false) : undefined}
+            title={buildPanel ? 'TRYB BUDOWY' : showOverview ? 'Stan magazynu' : selectionTitle(data, selection)}
           >
             {buildPanel ? <BuildPanel /> : <SidePanelContent />}
           </BottomSheet>
+          {peekable && <StockPeek buttonRef={peekRef} hidden={overviewOpen} onOpen={() => setOverviewOpen(true)} />}
         </div>
         <ConfirmDialog
           open={pending != null}

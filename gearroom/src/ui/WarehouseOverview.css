@@ -41,3 +41,6 @@ button.overview__row:focus-visible, button.overview__ev:focus-visible { outline:
 .overview__empty p { margin: 0; }
 .overview__empty p + p { margin-top: 6px; color: var(--muted); }
 .overview__empty .overview__cta { margin-top: 10px; }
+/* In the phone sheet the sheet's own title says „Stan magazynu”. */
+.bottom-sheet .overview__title { display: none; }
+.bottom-sheet .overview__head:not(:has(.overview__where)) { display: none; }

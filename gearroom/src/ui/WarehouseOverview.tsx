@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
 import { Avatar } from './Avatar';
@@ -27,7 +26,6 @@ export function WarehouseOverview() {
   const currentUserId = useGearStore((s) => s.currentUserId);
   const org = useAuthStore((s) => s.membership?.workspaceName ?? '');
   const now = useNow();
-  const titleId = useId();
   const isAdmin = data.users.find((u) => u.id === currentUserId)?.role === 'admin';
 
   const counts = stockCounts(data);
@@ -53,9 +51,9 @@ export function WarehouseOverview() {
   };
 
   return (
-    <section className="overview" aria-labelledby={titleId}>
+    <div className="overview">
       <header className="overview__head">
-        <h2 id={titleId} className="overview__title">Stan magazynu</h2>
+        <h2 className="overview__title">Stan magazynu</h2>
         {online && (org || live !== 'off') && (
           <span className="overview__where">
             {org}
@@ -160,6 +158,6 @@ export function WarehouseOverview() {
           </section>
         </>
       )}
-    </section>
+    </div>
   );
 }
