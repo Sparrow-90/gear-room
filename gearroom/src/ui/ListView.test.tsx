@@ -102,7 +102,7 @@ describe('ListView — katalog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const row = screen.getByRole('row', { name: /GR-0004/ });
     expect(row).toHaveTextContent('Aputure 600d');
-    expect(row).toHaveTextContent('Lampa');
+    expect(screen.getByRole('rowheader', { name: /Lampa/ })).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Dodano sprzęt.');
   });
@@ -118,7 +118,28 @@ describe('ListView — katalog', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Pokaż wycofane' }));
     const row = screen.getByRole('row', { name: /Rode NTG5/ });
     expect(row).toHaveTextContent('Wycofany');
-    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('—');
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('—');
+  });
+});
+
+describe('ListView — kolumny', () => {
+  it('SPRZĘT, KOD, MIEJSCE, STATUS, TRZYMA; no category column (the group header names it)', () => {
+    render(<ListView />);
+    const heads = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(heads).toEqual(['SPRZĘT', 'KOD', 'MIEJSCE', 'STATUS', 'TRZYMA']);
+    expect(screen.getByRole('rowheader', { name: /Kamera/ })).toHaveAttribute('colspan', '5');
+  });
+
+  it('a row starts with a decorative thumbnail of its category before the name', () => {
+    render(<ListView />);
+    const row = screen.getByRole('row', { name: /Rode NTG5/ });
+    const first = within(row).getAllByRole('cell')[0];
+    const img = first.querySelector('img.gear-thumb') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute('alt', '');
+    expect(img.getAttribute('src')).toMatch(/gear\/microphone\.png$/);
+    expect(first).toHaveTextContent('Rode NTG5');
+    expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('GR-0003');
   });
 });
 

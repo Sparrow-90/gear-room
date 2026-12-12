@@ -10,8 +10,6 @@
 .status-badge[data-status='NEEDS_ATTENTION'] { background: var(--accent); color: var(--accent-ink); }
 .status-badge[data-status='ARCHIVED'] { background: var(--panel); border: 1px dashed var(--muted); color: var(--status-archived-ink); }
 .status-badge[data-status='ARCHIVED']::before { background: transparent; border: 1px solid currentColor; }
-/* On an accent ground (the selected list row) the attention chip keeps its edge. */
-[aria-current='true'] .status-badge[data-status='NEEDS_ATTENTION'] { border-color: var(--ink); }
 .barcode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--ink); }
 .barcode svg { max-width: 100%; }
 .barcode__value { letter-spacing: 0.12em; font-size: 11px; }
