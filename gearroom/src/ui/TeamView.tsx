@@ -145,10 +145,9 @@ export function TeamView() {
 
 function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected: boolean; onOpen(): void }) {
   const { user, loans } = member;
-  const assets = useGearStore((s) => s.data.assets);
-  const first = loans.length ? oldest(member) : null;
   // Held gear, the longest-held first, as category thumbnails (decorative: the count and the first name are text).
   const held = [...loans].sort((a, b) => compareIso(a.since, b.since));
+  const first = held[0] ?? null;
   const more = held.length - MAX_THUMBS;
   return (
     <li className="team__item">
@@ -167,7 +166,7 @@ function MemberRow({ member, selected, onOpen }: { member: TeamMember; selected:
             <>
               <span className="team-row__thumbs" aria-hidden="true">
                 {held.slice(0, MAX_THUMBS).map((l) => (
-                  <GearThumb key={l.assetId} category={assets.find((a) => a.id === l.assetId)?.category ?? 'accessory'} size={30} round />
+                  <GearThumb key={l.assetId} category={l.category} size={30} round />
                 ))}
                 {more > 0 && <span className="team-row__more">+{more}</span>}
               </span>

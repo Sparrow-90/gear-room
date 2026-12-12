@@ -191,7 +191,7 @@ describe('useGearStore — zespół', () => {
     const rows = teamOf(useGearStore.getState());
     expect(rows.map((r) => r.user.name)).toEqual(['Ola', 'Kuba']);
     expect(rows[0].loans).toEqual([]);
-    expect(rows[1].loans).toEqual([{ assetId: 'GR-0001', name: 'Sony FX3', assetCode: 'GR-0001', since: SINCE }]);
+    expect(rows[1].loans).toEqual([{ assetId: 'GR-0001', name: 'Sony FX3', assetCode: 'GR-0001', category: 'camera', since: SINCE }]);
   });
 
   it('teamOf: pożyczka z borrowerId null nie trafia do nikogo', async () => {
