@@ -15,6 +15,7 @@ import { selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
 import { StockPeek } from './StockPeek';
 import { TeamView } from './TeamView';
+import { Toaster } from './toast/Toaster';
 import { TopBar } from './TopBar';
 import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useMediaQuery } from './useMediaQuery';
@@ -148,6 +149,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
             {buildPanel ? <BuildPanel /> : <SidePanelContent />}
           </BottomSheet>
           {peekable && <StockPeek buttonRef={peekRef} hidden={overviewOpen} onOpen={() => setOverviewOpen(true)} />}
+          <Toaster />
         </div>
         <ConfirmDialog
           open={pending != null}

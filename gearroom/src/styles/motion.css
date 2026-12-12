@@ -21,6 +21,8 @@
   --d-flash: 1600ms;
   --d-tab: 260ms;
   --d-fade: 200ms;
+  --d-toast: 220ms;
+  --d-toast-exit: 150ms;
   --d-fade-exit: 100ms;
   --d-rotate: 450ms;
   --d-drop: 520ms;

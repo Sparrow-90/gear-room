@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
 import { AppShell } from './AppShell';
+import { showToast } from './toast/toastStore';
 
 const stubMatchMedia = (matches: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -38,6 +39,17 @@ function liveMatchMedia(initial: boolean) {
 }
 
 describe('AppShell layout', () => {
+  it('toasty: region na żywo jest od początku, toast pojawia się w ciele aplikacji, nie w panelu', () => {
+    stubMatchMedia(false);
+    const { container } = render(<AppShell scene={null} />);
+    const body = container.querySelector('.app-shell__body')!;
+    expect(body.querySelector('[aria-live="polite"]')).toBeInTheDocument();
+    act(() => showToast({ text: 'Pobrano ', strong: 'Sony FX3' }));
+    const toast = body.querySelector('.toaster .toast')!;
+    expect(toast).toHaveTextContent('Pobrano Sony FX3');
+    expect(screen.getByRole('complementary')).not.toContainElement(toast as HTMLElement);
+  });
+
   it('shows details in the side panel on desktop', () => {
     stubMatchMedia(false);
     render(<AppShell scene={null} />);

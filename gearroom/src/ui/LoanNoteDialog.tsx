@@ -4,6 +4,8 @@ import { activeLoan } from '../domain/rules';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore, type StoreError } from '../store/useGearStore';
 import { ConfirmDialog } from './ConfirmDialog';
+import { noteToast } from './toast/actionToasts';
+import { showToast } from './toast/toastStore';
 import { useModalDialog, type DialogExit } from './useModalDialog';
 import './shared.css';
 import './ActionDialog.css';
@@ -87,6 +89,8 @@ export function LoanNoteDialog({ assetId, onClose }: { assetId: string; onClose(
     } finally {
       if (alive.current) setBusy(false);
     }
+    // Saved even if the dialog went away meanwhile (e.g. the card closed).
+    if (!failure) showToast(noteToast(normalized));
     if (!alive.current) return;
     if (failure) setError(failure);
     else exit(onClose);

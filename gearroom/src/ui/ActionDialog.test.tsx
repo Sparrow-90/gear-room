@@ -7,6 +7,10 @@ import type { Asset, Fixture } from '../domain/types';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { ActionDialog, type DialogAction } from './ActionDialog';
 import { BottomSheet } from './BottomSheet';
+import { toastText, useToastStore } from './toast/toastStore';
+
+/** Toasts on screen, as plain sentences (with the tone of each). */
+const toasts = () => useToastStore.getState().toasts.map((t) => (t.tone ? `${t.tone}: ${toastText(t)}` : toastText(t)));
 
 beforeEach(() => {
   localStorage.clear();
@@ -130,6 +134,7 @@ describe('ActionDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Potwierdź pobranie' }));
     expect(onDone).toHaveBeenCalledWith('Pobrano.');
     expect(asset().status).toBe('CHECKED_OUT');
+    expect(toasts()).toEqual(['Pobrano Sony FX3']);
   });
 
   it('podwójny klik Potwierdź tworzy jedno wypożyczenie', async () => {
@@ -158,6 +163,7 @@ describe('ActionDialog', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent(errorMessage.NOT_AVAILABLE);
     expect(onDone).not.toHaveBeenCalled();
     expect(dialog).toHaveAttribute('open');
+    expect(toasts()).toEqual([]);
   });
 
   it('zwrot: Wymaga uwagi + opis → onDone(\'Zwrot zapisany.\')', async () => {
@@ -174,6 +180,7 @@ describe('ActionDialog', () => {
     await user.type(within(dialog).getByLabelText('Opis'), 'Zarysowany obiektyw');
     await user.click(within(dialog).getByRole('button', { name: 'Potwierdź zwrot' }));
     expect(onDone).toHaveBeenCalledWith('Zwrot zapisany.');
+    expect(toasts()).toEqual(['Zwrócono Sony FX3 na A·2·1']);
     expect(asset().status).toBe('NEEDS_ATTENTION');
     expect(useGearStore.getState().data.issues.some((i) => i.description.includes('Zarysowany obiektyw'))).toBe(true);
   });
@@ -233,6 +240,7 @@ describe('ActionDialog', () => {
     expect(send).toBeEnabled();
     await user.click(send);
     expect(onDone).toHaveBeenCalledWith('Zgłoszenie wysłane.');
+    expect(toasts()).toEqual(['attention: Zgłoszono usterkę: Sony FX3']);
     expect(useGearStore.getState().data.issues.some((i) => i.description.includes('Brak matrycy'))).toBe(true);
   });
 

@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { useGearStore } from '../../store/useGearStore';
 import { fullDate } from '../formatTime';
+import { LINK_TOAST } from '../toast/actionToasts';
+import { showToast } from '../toast/toastStore';
 import { Copyable } from './Copyable';
 import { takeError, textOf } from './teamShared';
 import { useFocusOnOpen } from './useFocusOnOpen';
@@ -14,14 +16,15 @@ export function JoinLinkCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (act: () => Promise<boolean>) => {
+  const run = async (act: () => Promise<boolean>, onOk?: () => void) => {
     setError(null);
     setBusy(true);
     const ok = await act();
     setBusy(false);
-    if (!ok) setError(textOf(takeError()));
+    if (ok) onOk?.();
+    else setError(textOf(takeError()));
   };
-  const create = () => void run(() => useGearStore.getState().createInviteLink());
+  const create = () => void run(() => useGearStore.getState().createInviteLink(), () => showToast(LINK_TOAST));
   const revoke = () => void run(() => useGearStore.getState().revokeInviteLink());
 
   return (

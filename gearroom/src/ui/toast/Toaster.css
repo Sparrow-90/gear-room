@@ -1,0 +1,72 @@
+/* Toasts (mockup 2026-12-09 premium, „Fala 4”: `.tst`). Desktop: bottom-left over the main column, clear of the
+   380 px side panel; phone: fixed above the sheet / peek bar (Toaster sets `bottom`). */
+.toaster {
+  position: absolute;
+  left: 16px;
+  right: calc(380px + 16px);
+  bottom: 16px;
+  z-index: 45; /* over the build bar (40) */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.toaster[data-phone] { position: fixed; left: 12px; right: 12px; z-index: 55; /* over the sheet (50) */ }
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: var(--ink);
+  color: #fff;
+  border-left: 4px solid var(--paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: auto;
+  /* Interruptible (a transition, not keyframes): entering from 8 px below, leaving faster with a smaller drop. */
+  transition: opacity var(--d-toast) var(--ease-out), transform var(--d-toast) var(--ease-out);
+}
+@starting-style {
+  .toast { opacity: 0; transform: translateY(8px); }
+}
+.toast[data-tone='attention'] { border-left-color: var(--accent); }
+.toast[data-leaving] {
+  opacity: 0;
+  transform: translateY(4px);
+  transition-duration: var(--d-toast-exit);
+  transition-timing-function: ease-in;
+  pointer-events: none;
+}
+.toast__text { min-width: 0; overflow-wrap: anywhere; }
+.toast__text b { font-weight: 700; }
+.toast__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -4px -4px 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.toast__close:hover { opacity: 1; }
+.toast__close:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast[data-leaving] { transform: none; transition-property: opacity; }
+  @starting-style {
+    .toast { transform: none; }
+  }
+}

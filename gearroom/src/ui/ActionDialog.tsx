@@ -8,6 +8,8 @@ import type { GearState, ReturnCondition } from '../domain/types';
 import { uuid } from '../lib/uuid';
 import { errorMessage, useGearStore } from '../store/useGearStore';
 import { actorName } from './actorName';
+import { checkoutToast, reportToast, returnToast } from './toast/actionToasts';
+import { showToast, type ToastInput } from './toast/toastStore';
 import { StatusBadge } from './StatusBadge';
 import { useModalDialog } from './useModalDialog';
 import './shared.css';
@@ -102,7 +104,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
 
   // The same opId is reused on retry (e.g. after NETWORK), so a request that did reach the server is not repeated.
   // This holds for checkout even if the note text was edited before the retry: a fresh id after a lost-reply success would hit NOT_AVAILABLE.
-  const run = async (message: string, call: () => Promise<boolean>) => {
+  const run = async (message: string, call: () => Promise<boolean>, toast: (d: GearState) => ToastInput) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -110,6 +112,8 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
     try {
       if (await call()) {
         setSucceeded(true);
+        // Only after the store (and online the server) confirmed; the text reads the data the action produced.
+        showToast(toast(store().data));
         exit(() => onDone(message));
       }
     } finally {
@@ -200,7 +204,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                 type="button"
                 className="btn btn--primary"
                 disabled={busy || changed || checkoutNoteTooLong}
-                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, { note: normalizedCheckoutNote }, opId))}
+                onClick={() => run('Pobrano.', () => store().checkoutAsset(assetId, { note: normalizedCheckoutNote }, opId), (d) => checkoutToast(d, assetId))}
               >
                 Potwierdź pobranie
               </button>
@@ -221,6 +225,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                       },
                       opId,
                     ),
+                    (d) => returnToast(d, assetId),
                   )
                 }
               >
@@ -232,7 +237,7 @@ function OpenDialog({ action, assetId, onClose, onDone }: ActionDialogProps & { 
                 type="button"
                 className="btn btn--primary"
                 disabled={busy || changed || !report.trim()}
-                onClick={() => run('Zgłoszenie wysłane.', () => store().reportIssue(assetId, report, opId))}
+                onClick={() => run('Zgłoszenie wysłane.', () => store().reportIssue(assetId, report, opId), (d) => reportToast(d, assetId))}
               >
                 Wyślij zgłoszenie
               </button>

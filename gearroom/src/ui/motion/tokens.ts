@@ -28,6 +28,8 @@ export const DURATION = {
   flash: 1600,
   tab: 260,
   fade: 200,
+  toast: 220,
+  'toast-exit': 150,
   'fade-exit': 100,
   rotate: 450,
   drop: 520,

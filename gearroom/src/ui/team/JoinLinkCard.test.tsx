@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../auth/useAuthStore';
 import { useGearStore } from '../../store/useGearStore';
 import { JoinLinkCard } from './JoinLinkCard';
+import { toastText, useToastStore } from '../toast/toastStore';
 import { action, MAT, online } from './testUtils';
+
+const toasts = () => useToastStore.getState().toasts.map(toastText);
 
 beforeEach(() => {
   localStorage.clear();
@@ -26,6 +29,7 @@ describe('JoinLinkCard', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Link do dołączenia' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Utwórz link' }));
     expect(createInviteLink).toHaveBeenCalled();
+    expect(toasts()).toEqual(['Utworzono link do dołączenia']);
   });
 
   it('z linkiem: adres, data ważności, Kopiuj, Nowy link i Unieważnij', async () => {
@@ -58,5 +62,6 @@ describe('JoinLinkCard', () => {
     render(<JoinLinkCard />);
     await user.click(screen.getByRole('button', { name: 'Utwórz link' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem. Spróbuj ponownie.');
+    expect(toasts()).toEqual([]);
   });
 });

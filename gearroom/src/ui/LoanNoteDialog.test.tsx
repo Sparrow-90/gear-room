@@ -4,8 +4,12 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
 import { LoanNoteDialog } from './LoanNoteDialog';
+import { toastText, useToastStore } from './toast/toastStore';
 
 const store = useGearStore.getState;
+
+/** Toasts on screen, as plain sentences (with the tone of each). */
+const toasts = () => useToastStore.getState().toasts.map((t) => (t.tone ? `${t.tone}: ${toastText(t)}` : toastText(t)));
 
 beforeEach(() => {
   localStorage.clear();
@@ -74,6 +78,7 @@ describe('LoanNoteDialog', () => {
     expect(calls[0][1]).toBe('Dla Oli');
     expect(typeof calls[0][2]).toBe('string');
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(toasts()).toEqual(['Zapisano notatkę']);
   });
 
   it('pusty tekst zapisuje usunięcie notatki', async () => {
@@ -83,6 +88,7 @@ describe('LoanNoteDialog', () => {
     await user.click(saveBtn());
     expect(currentNote()).toBeUndefined();
     expect(onClose).toHaveBeenCalled();
+    expect(toasts()).toEqual(['Usunięto notatkę']);
   });
 
   it('Enter w polu robi nową linię i nie zapisuje', async () => {
@@ -248,6 +254,7 @@ describe('LoanNoteDialog', () => {
       'Tylko osoba, która pobrała, lub administrator może zmienić notatkę.',
     );
     expect(onClose).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
   });
 
   it('nie pokazuje starego błędu ze store przy otwarciu', async () => {
