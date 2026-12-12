@@ -18,10 +18,11 @@ describe('formatRelative / formatSince / formatAgo', () => {
   const cases: [string, Date, string, string, string][] = [
     ['30 s temu', new Date(2026, 11, 9, 14, 29, 30), 'przed chwilą', 'od chwili', 'przed chwilą'],
     ['w przyszłości (zegar)', at(9, 14, 45), 'przed chwilą', 'od chwili', 'przed chwilą'],
-    ['1 min', at(9, 14, 29), '1 min', 'od 1 min', '1 min temu'],
+    ['1 min', at(9, 14, 29), '1 min', 'od minuty', 'minutę temu'],
     ['12 min', at(9, 14, 18), '12 min', 'od 12 min', '12 min temu'],
     ['59 min', at(9, 13, 31), '59 min', 'od 59 min', '59 min temu'],
-    ['1 godz.', at(9, 13, 30), '1 godz.', 'od 1 godz.', '1 godz. temu'],
+    ['1 godz.', at(9, 13, 30), '1 godz.', 'od godziny', 'godzinę temu'],
+    ['2 godz.', at(9, 12, 30), '2 godz.', 'od 2 godz.', '2 godz. temu'],
     ['dziś rano', at(9, 0, 5), '14 godz.', 'od 14 godz.', '14 godz. temu'],
     ['wczoraj (ponad godzinę temu)', at(8, 23, 0), 'wczoraj', 'od wczoraj', 'wczoraj'],
     ['wczoraj rano', at(8, 8, 0), 'wczoraj', 'od wczoraj', 'wczoraj'],
@@ -56,4 +57,15 @@ describe('formatShortTime', () => {
   const now = new Date(2026, 11, 9, 14, 30);
   it('ten rok: bez roku', () => expect(formatShortTime(new Date(2026, 11, 7, 22, 40), now)).toBe('7.12, 22:40'));
   it('inny rok: z rokiem', () => expect(formatShortTime(new Date(2025, 0, 3, 8, 5), now)).toBe('3.1.2025, 08:05'));
+});
+
+describe('nieprawidłowa data', () => {
+  it.each(['', 'nie-data', 'NaN'])('%j → „—”', (bad) => {
+    const now = new Date(2026, 11, 9, 14, 30);
+    expect(formatRelative(bad, now)).toBe('—');
+    expect(formatSince(bad, now)).toBe('—');
+    expect(formatAgo(bad, now)).toBe('—');
+    expect(formatShortTime(bad, now)).toBe('—');
+    expect(formatTime(bad)).toBe('—');
+  });
 });
