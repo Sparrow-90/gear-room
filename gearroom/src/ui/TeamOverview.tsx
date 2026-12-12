@@ -20,6 +20,8 @@ export const TEAM_OVERVIEW_TITLE = 'Przegląd zespołu';
 export function TeamOverview() {
   const data = useGearStore((s) => s.data);
   const invitations = useGearStore((s) => s.team.invitations);
+  // Until the first load of the admin data succeeds the count is unknown (a background reload keeps `ready`).
+  const invitesKnown = useGearStore((s) => s.team.status === 'ready');
   const currentUserId = useGearStore((s) => s.currentUserId);
   const org = useAuthStore((s) => s.membership?.workspaceName ?? '');
   const now = useNow();
@@ -29,8 +31,10 @@ export function TeamOverview() {
   const longest = longestLoans(data, 3);
   const invites = invitationsPreview(isAdmin ? invitations : [], 3);
   const third = isAdmin
-    ? { n: invitations.length, label: plural(invitations.length, 'zaproszenie czeka', 'zaproszenia czekają', 'zaproszeń czeka') }
-    : { n: counts.itemsOut, label: plural(counts.itemsOut, 'sztuka poza magazynem', 'sztuki poza magazynem', 'sztuk poza magazynem') };
+    ? invitesKnown
+      ? { n: String(invitations.length), label: plural(invitations.length, 'zaproszenie czeka', 'zaproszenia czekają', 'zaproszeń czeka') }
+      : { n: '—', label: 'zaproszenia czekają' }
+    : { n: String(counts.itemsOut), label: plural(counts.itemsOut, 'sztuka poza magazynem', 'sztuki poza magazynem', 'sztuk poza magazynem') };
 
   // The row goes away with the overview: the opened card takes focus (its heading), not <body>.
   const openAsset = (assetId: string) => {
@@ -73,7 +77,8 @@ export function TeamOverview() {
         )}
       </section>
 
-      {isAdmin && (
+      {/* Not loaded yet (or the first load failed): no section rather than a false „nobody is waiting”. */}
+      {isAdmin && invitesKnown && (
         <section className="overview__block">
           <h3 className="overview__label">Zaproszenia</h3>
           {invites.shown.length === 0 ? (

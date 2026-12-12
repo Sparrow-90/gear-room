@@ -58,6 +58,14 @@ describe('TeamOverview', () => {
     expect(screen.getByText('Nikt nie czeka na dołączenie.')).toBeInTheDocument();
   });
 
+  it.each(['loading', 'error', 'idle'] as const)('admin, zaproszenia nie wczytane (%s): licznik „—”, bez „Nikt nie czeka…”', (status) => {
+    online(MAT.id);
+    useGearStore.setState({ team: { invitations: [], link: null, status } });
+    render(<TeamOverview />);
+    expect(stat('zaproszenia czekają')).toHaveTextContent('—');
+    expect(screen.queryByText('Nikt nie czeka na dołączenie.')).not.toBeInTheDocument();
+  });
+
   it('uczestnik: bez zaproszeń; trzeci licznik to sztuki poza magazynem', () => {
     online(PIO.id);
     useGearStore.setState({ team: { invitations: [INV], link: null, status: 'ready' } });
