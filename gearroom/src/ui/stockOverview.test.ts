@@ -61,6 +61,12 @@ describe('gearHolders', () => {
     expect(holders.reduce((n, h) => n + h.items.length, 0)).toBe(stockCounts(s).out);
   });
 
+  it('wszystkie usunięte konta (borrowerId null) to jeden wiersz', () => {
+    const s = base();
+    s.loans = [loan('l1', 'GR-0001', null, '2026-12-08T10:00:00.000Z'), loan('l2', 'GR-0002', null, '2026-12-07T10:00:00.000Z')];
+    expect(gearHolders(s)).toEqual([expect.objectContaining({ userId: null, name: DELETED_USER, items: [expect.objectContaining({ assetId: 'GR-0002' }), expect.objectContaining({ assetId: 'GR-0001' })] })]);
+  });
+
   it('nikt nic nie ma → pusta lista', () => {
     expect(gearHolders(createSeed())).toEqual([]);
   });

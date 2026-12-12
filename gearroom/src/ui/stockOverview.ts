@@ -33,7 +33,9 @@ export interface GearHolder {
 
 /**
  * Everyone with an active loan of gear in use, the longest-held first. Unlike `teamOf` it keeps deleted and former
- * people too, so the items add up to the „pobrane” count.
+ * people too, so the items add up to the „pobrane” count. Loans are grouped by `borrowerId`: every deleted account
+ * (`borrowerId = null`, the id is gone) falls into one shared „Usunięty użytkownik” row; each former member (an id no
+ * longer in `users`) keeps a row of their own.
  */
 export function gearHolders(data: GearState): GearHolder[] {
   const byPerson = new Map<string, { userId: string | null; loans: { assetId: string; category: Category; since: string }[] }>();
