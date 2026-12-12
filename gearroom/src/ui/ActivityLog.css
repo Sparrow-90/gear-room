@@ -32,3 +32,4 @@ button.activity__row:focus-visible, .activity__more:focus-visible, .activity__ru
 @media (hover: hover) {
   .activity__run-entry:hover { background: var(--bg); }
 }
+.activity__run-entry--gone { color: var(--muted); cursor: default; }

@@ -91,6 +91,15 @@ describe('activityDays', () => {
     expect(days.map((d) => d.label)).toEqual(['Dziś', 'Bez daty']);
   });
 
+  it('„N szt.” stays true: events without gear do not fold, and a repeated piece of gear ends the run', () => {
+    const layout = [0, 1, 2].map((i) => ev(at(2026, 12, 11, 10 - i), { action: 'LAYOUT_SAVED', assetId: undefined }));
+    expect(activityDays(desc(layout), NOW)[0].items.map((i) => i.kind)).toEqual(['single', 'single', 'single']);
+    const edits = [0, 1, 2].map((i) => ev(at(2026, 12, 11, 10 - i), { action: 'ASSET_UPDATED', assetId: 'GR-0001' }));
+    expect(activityDays(desc(edits), NOW)[0].items.map((i) => i.kind)).toEqual(['single', 'single', 'single']);
+    const mixed = ['A', 'B', 'C', 'A', 'D', 'E'].map((a, i) => ev(at(2026, 12, 11, 10, 50 - i), { action: 'RETURN', assetId: a }));
+    expect(activityDays(desc(mixed), NOW)[0].items.map((i) => `${i.kind}:${i.events.length}`)).toEqual(['run:3', 'run:3']);
+  });
+
   it('collapses a run of 3+ same events by the same person on the same day into one item', () => {
     const run = [0, 1, 2, 3].map((i) => ev(at(2026, 12, 11, 22, 31 - i), { action: 'ASSET_CREATED', assetId: `GR-00${i}`, actorId: 'u-m' }));
     const before = ev(at(2026, 12, 11, 23), { actorId: 'u-a' });
@@ -111,16 +120,16 @@ describe('activityDays', () => {
   });
 
   it('a run is broken by another person, another kind of event or another day', () => {
-    const e = (h: number, over: Partial<ActivityEvent> = {}) => ev(at(2026, 12, 11, h), { action: 'RETURN', actorId: 'u-m', ...over });
+    const e = (h: number, over: Partial<ActivityEvent> = {}) => ev(at(2026, 12, 11, h), { action: 'RETURN', actorId: 'u-m', assetId: `GR-${h}`, ...over });
     const list = desc([e(20), e(19), e(18, { actorId: 'u-x' }), e(17), e(16, { action: 'CHECKOUT' }), e(15)]);
     expect(activityDays(list, NOW)[0].items.every((i) => i.kind === 'single')).toBe(true);
-    const split = desc([ev(at(2026, 12, 11, 1), { action: 'RETURN' }), ev(at(2026, 12, 11, 0, 30), { action: 'RETURN' }), ev(at(2026, 12, 10, 23, 50), { action: 'RETURN' })]);
+    const split = desc([ev(at(2026, 12, 11, 1), { action: 'RETURN', assetId: 'A' }), ev(at(2026, 12, 11, 0, 30), { action: 'RETURN', assetId: 'B' }), ev(at(2026, 12, 10, 23, 50), { action: 'RETURN', assetId: 'C' })]);
     const days = activityDays(split, NOW);
     expect(days.map((d) => d.items.map((i) => i.kind))).toEqual([['single', 'single'], ['single']]);
   });
 
   it('a deleted author (actorId null) collapses with other null-author events', () => {
-    const list = [0, 1, 2].map((i) => ev(at(2026, 12, 11, 10 - i), { action: 'RETURN', actorId: null }));
+    const list = [0, 1, 2].map((i) => ev(at(2026, 12, 11, 10 - i), { action: 'RETURN', actorId: null, assetId: `GR-${i}` }));
     expect(activityDays(desc(list), NOW)[0].items.map((i) => i.kind)).toEqual(['run']);
   });
 
@@ -130,7 +139,7 @@ describe('activityDays', () => {
   });
 
   it('never collapses an event with a note; it splits the run', () => {
-    const plain = (h: number) => ev(at(2026, 12, 11, h), { actorId: 'u-m' });
+    const plain = (h: number) => ev(at(2026, 12, 11, h), { actorId: 'u-m', assetId: `GR-${h}` });
     const noted = ev(at(2026, 12, 11, 15), { actorId: 'u-m', payload: { note: 'Plener' } });
     const list = desc([plain(18), plain(17), plain(16), noted, plain(14), plain(13)]);
     expect(activityDays(list, NOW)[0].items.map((i) => `${i.kind}:${i.events.length}`)).toEqual(['run:3', 'single:1', 'single:1', 'single:1']);

@@ -136,7 +136,8 @@ describe('ActivityLog — zdania, dni, czas', () => {
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent(/· dodanie sprzętu · 3 szt\./);
-    const more = within(rows[0]).getByRole('button', { name: 'pokaż' });
+    const more = within(rows[0]).getByRole('button', { name: /^pokaż/ });
+    expect(more).toHaveAccessibleName('pokaż: dodanie sprzętu, 3 szt.');
     expect(more).toHaveAttribute('aria-expanded', 'false');
     await user.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'true');
@@ -152,11 +153,11 @@ describe('ActivityLog — zdania, dni, czas', () => {
     const user = userEvent.setup();
     const base = ['GR-0001', 'GR-0002', 'GR-0003'].map((assetId, i) => evAt(`${i + 1}`, at(12, 10, 30 - i), { assetId, action: 'RETURN' }));
     load(base);
-    await user.click(screen.getByRole('button', { name: 'pokaż' }));
-    act(() => useGearStore.setState((s) => ({ data: { ...s.data, events: [...s.data.events, evAt('9', at(12, 10, 40), { action: 'RETURN' })] } })));
+    await user.click(screen.getByRole('button', { name: /^pokaż/ }));
+    act(() => useGearStore.setState((s) => ({ data: { ...s.data, events: [...s.data.events, evAt('9', at(12, 10, 40), { assetId: 'GR-0004', action: 'RETURN' })] } })));
     const rows = document.querySelectorAll('.activity__item');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('4 szt.');
-    expect(screen.getByRole('button', { name: 'ukryj' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^ukryj/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });

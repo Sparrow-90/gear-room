@@ -121,6 +121,7 @@ function RunRow({ item, now }: { item: FeedItem; now: Date }) {
               className="activity__more"
               aria-expanded={open}
               aria-controls={listId}
+              aria-label={`${open ? 'ukryj' : 'pokaż'}: ${s.what}, ${item.events.length} szt.`}
               onClick={() => setOpen((o) => !o)}
             >
               {open ? 'ukryj' : 'pokaż'}
@@ -141,7 +142,8 @@ function RunEntry({ event }: { event: ActivityEvent }) {
   const s = eventSentence(data, event);
   const code = s.assetId ? data.assets.find((a) => a.id === s.assetId)?.assetCode : undefined;
   const assetId = s.assetId;
-  if (!assetId) return <li className="activity__run-entry">—</li>;
+  // Gear deleted since: the run still counts it, so it keeps a line.
+  if (!assetId) return <li className="activity__run-entry activity__run-entry--gone">usunięty sprzęt</li>;
   return (
     <li>
       <button type="button" className="activity__run-entry" onClick={() => openAsset(assetId)}>

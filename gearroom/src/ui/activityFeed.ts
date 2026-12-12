@@ -74,14 +74,25 @@ const sameKind = (a: ActivityEvent, b: ActivityEvent) =>
 const item = (events: ActivityEvent[], kind: FeedItem['kind']): FeedItem =>
   ({ kind, key: events[events.length - 1].id, newest: events[0], events });
 
-/** Folds runs of ≥3 consecutive same events (same person, same kind, none with a note) within one day. */
+/** Can be part of a run: about a piece of gear, without a note. */
+const foldable = (e: ActivityEvent) => !!e.assetId && !hasNote(e);
+
+/**
+ * Folds runs of ≥3 consecutive same events (same person, same kind) within one day. The row says „N szt.”, so a run
+ * holds only events about gear, each about a different piece: an event without gear (a layout save), with a note, or
+ * about gear already in the run ends it.
+ */
 function collapse(events: ActivityEvent[]): FeedItem[] {
   const out: FeedItem[] = [];
   let i = 0;
   while (i < events.length) {
     let j = i + 1;
-    if (!hasNote(events[i])) {
-      while (j < events.length && !hasNote(events[j]) && sameKind(events[i], events[j])) j += 1;
+    if (foldable(events[i])) {
+      const seen = new Set([events[i].assetId]);
+      while (j < events.length && foldable(events[j]) && sameKind(events[i], events[j]) && !seen.has(events[j].assetId)) {
+        seen.add(events[j].assetId);
+        j += 1;
+      }
     }
     const run = events.slice(i, j);
     if (run.length >= MIN_RUN) out.push(item(run, 'run'));
