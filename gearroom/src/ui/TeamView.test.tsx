@@ -247,7 +247,7 @@ describe('TeamView + panel boczny', () => {
     online(MAT.id);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<><TeamView /><SidePanelContent /></>);
-    expect(screen.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Przegląd zespołu' })).toBeInTheDocument();
     await user.tab();
     // Tab order: filter buttons first, then the rows.
     while (!(document.activeElement as HTMLElement).classList.contains('team-row')) await user.tab();

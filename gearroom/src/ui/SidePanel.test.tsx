@@ -140,16 +140,17 @@ describe('SidePanelContent — zakładka ZESPÓŁ', () => {
     });
   };
 
-  it('bez zaznaczenia: podpowiedź zespołu', () => {
+  it('bez zaznaczenia: przegląd zespołu', () => {
     online();
     render(<SidePanelContent />);
-    expect(screen.getByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Przegląd zespołu' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Stan magazynu' })).not.toBeInTheDocument();
   });
 
   it('poza zespołem bez zaznaczenia: stan magazynu', () => {
     render(<SidePanelContent />);
     expect(screen.getByRole('heading', { name: 'Stan magazynu' })).toBeInTheDocument();
-    expect(screen.queryByText('Wybierz osobę, aby zobaczyć jej sprzęt i historię.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Przegląd zespołu' })).not.toBeInTheDocument();
   });
 
   it.each([

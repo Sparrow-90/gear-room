@@ -44,3 +44,11 @@ button.overview__row:focus-visible, button.overview__ev:focus-visible { outline:
 /* In the phone sheet the sheet's own title says „Stan magazynu”. */
 .bottom-sheet .overview__title { display: none; }
 .bottom-sheet .overview__head:not(:has(.overview__where)) { display: none; }
+
+/* „Przegląd zespołu” (TeamOverview, mockup „Fala 4”): the same blocks, plus invitations and a hint. */
+.overview__name b { font-weight: 700; }
+.overview__invites { list-style: none; margin: 0; padding: 0; border-top: var(--line); }
+.overview__invites .overview__ev { justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.overview__muted { flex: none; color: var(--muted); white-space: nowrap; }
+.overview__more-line { padding: 6px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.overview__hint { margin: 0; font-size: 12px; color: var(--muted); }
