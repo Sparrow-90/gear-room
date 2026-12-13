@@ -17,3 +17,16 @@ describe('useOnboardingStore', () => {
     expect(useOnboardingStore.getState().helpOpen).toBe(false);
   });
 });
+
+describe('useOnboardingStore dialog', () => {
+  beforeEach(() => useOnboardingStore.getState().reset());
+
+  it('startTutorial closes help and opens the cards; reset clears dialog', () => {
+    useOnboardingStore.getState().openHelp();
+    useOnboardingStore.getState().startTutorial();
+    expect(useOnboardingStore.getState().helpOpen).toBe(false);
+    expect(useOnboardingStore.getState().dialog).toBe('cards');
+    useOnboardingStore.getState().reset();
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+  });
+});

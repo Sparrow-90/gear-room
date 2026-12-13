@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRefreshOnFocus } from '../data/useRefreshOnFocus';
+import { HelpPanel } from '../onboarding/HelpPanel';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
 import { BottomSheet } from './BottomSheet';
@@ -151,6 +152,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           </BottomSheet>
           {peekable && <StockPeek buttonRef={peekRef} hidden={overviewOpen} onOpen={() => setOverviewOpen(true)} />}
           <Toaster />
+          <HelpPanel hasExplore={scene != null} />
         </div>
         <ConfirmDialog
           open={pending != null}
