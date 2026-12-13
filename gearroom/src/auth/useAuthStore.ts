@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       .select('role, workspace_id, workspaces(name)')
       .eq('user_id', session.user.id)
       .maybeSingle()
-    if (seq !== loadSeq || get().phase === 'recovery') return
+    if (seq !== loadSeq || get().phase === 'recovery' || get().phase === 'linkError') return
     if (error) {
       set({ phase: 'error', membership: null, error: authErrorMessage(error), linkError: null })
       return
@@ -167,7 +167,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
           set({ phase: 'recovery', session, profile: session ? profileOf(session) : null })
         } else if (event === 'SIGNED_IN') {
           const { phase, session: current } = get()
-          if (phase === 'recovery') return
+          // linkError is left only through dismissLinkError.
+          if (phase === 'recovery' || phase === 'linkError') return
           // Refocus / token recovery re-emits SIGNED_IN for the same user: nothing to reload.
           if (current && session && current.user.id === session.user.id && (phase === 'member' || phase === 'onboarding')) {
             set({ session })

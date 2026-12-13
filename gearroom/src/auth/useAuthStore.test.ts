@@ -480,6 +480,26 @@ describe('e-mail link', () => {
     await useAuthStore.getState().dismissLinkError()
     expect(useAuthStore.getState()).toMatchObject({ phase: 'signedOut', linkError: null })
   })
+  it('SIGNED_IN while in linkError does not leave the error screen', async () => {
+    link = { kind: 'recovery', tokenHash: 'r' }; h.state.session = session
+    h.client.auth.verifyOtp.mockResolvedValue({ data: {}, error: { name: 'AuthApiError', status: 403, code: 'otp_expired', message: 'expired' } })
+    await useAuthStore.getState().init()
+    h.state.authCb!('SIGNED_IN', session)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'linkError', linkError: 'recovery' })
+  })
+  it('an in-flight membership query finishing after linkError does not overwrite it', async () => {
+    await useAuthStore.getState().init()
+    let release!: () => void
+    h.state.gate = new Promise<void>((r) => (release = r))
+    h.state.membershipResult = { data: membershipRow, error: null }
+    h.state.authCb!('SIGNED_IN', session)
+    await new Promise((r) => setTimeout(r, 10))
+    useAuthStore.setState({ phase: 'linkError', linkError: 'recovery' })
+    release()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'linkError', linkError: 'recovery' })
+  })
   it('no e-mail link -> verifyOtp never called (old #access_token links untouched)', async () => {
     await useAuthStore.getState().init()
     expect(h.client.auth.verifyOtp).not.toHaveBeenCalled()
