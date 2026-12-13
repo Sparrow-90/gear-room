@@ -3,6 +3,7 @@ import { TURNSTILE_SITE_KEY } from '../../auth/captcha'
 import { useAuthStore, type ActionResult } from '../../auth/useAuthStore'
 import { Turnstile } from './Turnstile'
 import { LegalLinks, legalLink } from '../legal/LegalLinks'
+import { BetaBadge } from '../BetaBadge'
 import { LEGAL_CONTROLLER } from '../legal/legalRoute'
 import '../shared.css'
 import './AuthScreen.css'
@@ -26,7 +27,7 @@ const MIN_PASSWORD = 8
 const CAPTCHA_FAILED = 'Nie udało się wczytać zabezpieczenia przed robotami. Odśwież stronę lub spróbuj w innej przeglądarce.'
 
 export function AuthBrand() {
-  return <div className="auth-brand">gearroom<span className="auth-brand__dot">.</span></div>
+  return <div className="auth-brand">gearroom<span className="auth-brand__dot">.</span><BetaBadge /></div>
 }
 
 export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_SITE_KEY, onSignedIn }: {

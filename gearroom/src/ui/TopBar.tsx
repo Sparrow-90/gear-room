@@ -12,6 +12,7 @@ import { clearViewMotion, isViewMotion, markViewMotion } from './motion/viewMoti
 import { ProfileDialog } from './ProfileDialog';
 import { ROLE_LABEL } from './team/teamShared';
 import { SearchBox } from './SearchBox';
+import { BetaBadge } from './BetaBadge';
 
 const TABS: { view: View; label: string }[] = [
   { view: 'explore', label: 'EXPLORE' },
@@ -160,7 +161,7 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
 
   return (
     <header className="topbar" data-search-open={searchOpen}>
-      <div className="topbar__cell topbar__logo">gearroom<span className="topbar__dot">.</span></div>
+      <div className="topbar__cell topbar__logo">gearroom<span className="topbar__dot">.</span><BetaBadge /></div>
       <button
         type="button"
         className="topbar__cell topbar__search-toggle"

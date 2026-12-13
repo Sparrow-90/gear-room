@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { AuthBrand } from '../auth/AuthScreen'
-import { LEGAL_PATHS, type LegalPageId } from './legalRoute'
+import { LEGAL_COPYRIGHT, LEGAL_PATHS, type LegalPageId } from './legalRoute'
 import { PrivacyContent, TermsContent } from './legalTexts'
 import './LegalPage.css'
 
@@ -22,6 +22,7 @@ export function LegalPage({ page }: { page: LegalPageId }) {
         {page === 'terms' ? <TermsContent /> : <PrivacyContent />}
       </article>
       <footer className="legal-page__foot">
+        <span className="legal-page__copyright">{LEGAL_COPYRIGHT}</span>
         <a href={LEGAL_PATHS[other]}>{TITLES[other]}</a>
       </footer>
     </div>

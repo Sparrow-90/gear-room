@@ -45,6 +45,8 @@ describe('LegalPage', () => {
     expect(screen.getByRole('link', { name: /Wróć do Gear Room/ })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Polityka prywatności' })).toHaveAttribute('href', '/polityka-prywatnosci')
     expect(document.title).toBe('Regulamin · Gear Room')
+    expect(screen.getByText('BETA')).toBeInTheDocument()
+    expect(screen.getByText('© 2026 Mateusz Wróbel')).toBeInTheDocument()
   })
 
   it('Polityka prywatności: administrator, table, rights, UODO', () => {

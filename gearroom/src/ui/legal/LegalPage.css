@@ -17,4 +17,5 @@
 .legal-page__doc table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
 .legal-page__doc th, .legal-page__doc td { border: var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .legal-page__doc th { background: var(--bg); }
-.legal-page__foot { margin-top: 16px; text-align: center; }
+.legal-page__foot { margin-top: 16px; text-align: center; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: baseline; }
+.legal-page__copyright { color: var(--muted); font-size: 13px; }
