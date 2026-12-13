@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { AuthBrand, AuthScreen } from '../ui/auth/AuthScreen'
+import { EmailLinkError } from '../ui/auth/EmailLinkError'
 import { OnboardingScreen } from '../ui/auth/OnboardingScreen'
 import '../ui/auth/AuthScreen.css'
 import { useGearStore } from '../store/useGearStore'
@@ -90,6 +91,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       return <AuthScreen />
     case 'recovery':
       return <AuthScreen initialMode="newPassword" />
+    case 'linkError':
+      return <EmailLinkError />
     case 'onboarding':
       return <OnboardingScreen />
     case 'error':
