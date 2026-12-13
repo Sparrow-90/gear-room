@@ -29,6 +29,7 @@ function ActiveSpotlight({ target }: { target: SpotlightTarget }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const okRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<() => void>(() => {});
   const close = useCallback(() => useOnboardingStore.getState().closeSpotlight(), []);
 
   const measure = useCallback(() => {
@@ -37,23 +38,34 @@ function ActiveSpotlight({ target }: { target: SpotlightTarget }) {
       close();
       return;
     }
-    setRect(el.getBoundingClientRect());
+    const r = el.getBoundingClientRect();
+    // Same box → keep the old state, so scroll / mutation noise does not re-render.
+    setRect((p) => (p && p.left === r.left && p.top === r.top && p.width === r.width && p.height === r.height ? p : r));
   }, [target, close]);
 
   useLayoutEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect -- reads layout from the external DOM, which only a layout effect can do
     measure();
   }, [measure]);
 
   useEffect(() => {
     const el = document.querySelector(SELECTOR[target]);
+    // Rozumiem / Escape: the user's next step is the highlighted control, so focus goes there (not to <body>).
+    const closeToTarget = () => {
+      if (el instanceof HTMLElement) el.focus({ preventScroll: true });
+      close();
+    };
+    closeRef.current = closeToTarget;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') closeToTarget();
     };
     // Capture phase, no preventDefault: the target still receives the click and does its normal job.
     const onClick = (e: MouseEvent) => {
       if (el && e.target instanceof Node && el.contains(e.target)) close();
     };
-    const mo = new MutationObserver(measure);
+    const mo = new MutationObserver((records) => {
+      if (records.some((r) => !(r.target instanceof Element ? r.target : r.target.parentElement)?.closest('.spotlight'))) measure();
+    });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
@@ -93,7 +105,7 @@ function ActiveSpotlight({ target }: { target: SpotlightTarget }) {
         <span className="spotlight__arrow" style={{ left: arrowLeft }} aria-hidden="true" />
         <b className="spotlight__title">Zacznij tutaj</b>
         <p className="spotlight__text">{TEXT[target]}</p>
-        <button ref={okRef} type="button" className="btn btn--primary" onClick={close}>Rozumiem</button>
+        <button ref={okRef} type="button" className="btn btn--primary" onClick={() => closeRef.current()}>Rozumiem</button>
       </div>
     </div>
   );

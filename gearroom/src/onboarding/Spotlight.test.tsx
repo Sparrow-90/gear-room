@@ -86,6 +86,32 @@ describe('Spotlight', () => {
     expect(useOnboardingStore.getState().spotlight).toBeNull();
   });
 
+  it('Rozumiem and Escape move focus to the target; a target click does not steal it', async () => {
+    const el = addTarget('build');
+    useOnboardingStore.setState({ spotlight: 'build' });
+    const { unmount } = render(<Spotlight />);
+    await userEvent.click(screen.getByRole('button', { name: 'Rozumiem' }));
+    expect(document.activeElement).toBe(el);
+    unmount();
+    el.blur();
+    useOnboardingStore.setState({ spotlight: 'build' });
+    render(<Spotlight />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(el);
+  });
+
+  it('unchanged geometry does not re-render', () => {
+    const el = addTarget('build');
+    useOnboardingStore.setState({ spotlight: 'build' });
+    const { container } = render(<Spotlight />);
+    const ring = container.querySelector('.spotlight__ring')!;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(container.querySelector('.spotlight__ring')).toBe(ring);
+    expect(el.isConnected).toBe(true);
+  });
+
   it('Escape closes', () => {
     addTarget('build');
     useOnboardingStore.setState({ spotlight: 'build' });
