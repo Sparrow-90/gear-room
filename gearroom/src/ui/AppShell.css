@@ -126,7 +126,7 @@
 .account-menu__who-text b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu__who-text span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu__legal { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px 10px; }
-.account-menu__legal a { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #b9bbb5; }
+.account-menu__legal a { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-soft-color); }
 .account-menu__legal a:focus-visible { background: var(--bg); outline: none; text-decoration-color: currentColor; }
 .account-menu__sep-soft { border-top: var(--line-soft); margin: 0 12px; }
 .topbar__account { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; transition: transform var(--d-press) var(--ease-out); }
