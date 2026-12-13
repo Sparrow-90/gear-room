@@ -77,13 +77,15 @@ Wspólny szkielet (od góry): czarny pasek z wordmarkiem `gearroom` + pomarańcz
 - Metka: `KONTO {{ .Email }}` · `WAŻNY 1 godzinę, działa jeden raz` · `LINK …` + pełny link
 - Bezpieczeństwo (pogrubione „To nie Ty?”): `To nie Ty? Zignoruj tę wiadomość. Twoje hasło się nie zmieni, a bez tego linku nikt go nie ustawi.`
 
-Kolory z `src/styles/tokens.css`: tło `#d3d5d0`, karta `#eeefeb`, tusz `#0e0e0e`, akcent `#e8743b`, tekst drugorzędny `#555852`, ramka metki `#9a9c96`. Czcionki: wordmark i nagłówki gruby `-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif`; etykiety, przycisk, metka i stopka `ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace`. `<meta name="color-scheme" content="light">` + `supported-color-schemes`. Przycisk jako „bulletproof button” (tabela/komórka z tłem + link), żeby działał w Outlooku.
+Kolory z `src/styles/tokens.css`: tło `#d3d5d0`, karta `#eeefeb`, tusz `#0e0e0e`, akcent `#e8743b`, tekst drugorzędny `#555852`, ramka metki `#9a9c96`. Czcionki: wordmark i nagłówki gruby `-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif`; etykiety, przycisk, metka i stopka `ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace`. `<meta name="color-scheme" content="light">` + `supported-color-schemes` (działa w Apple Mail). Aplikacje Gmail i tak odwracają kolory, więc o czytelności w trybie ciemnym decyduje paleta: test ręczny na telefonie jest obowiązkowy. Przycisk jako „bulletproof button” (tabela/komórka z tłem + link), żeby działał w Outlooku.
 
 ### Adresy linków
 
 - Potwierdzenie: `{{ .SiteURL }}/potwierdz?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}`
 - Reset: `{{ .SiteURL }}/nowe-haslo?token_hash={{ .TokenHash }}&type=recovery`
 - `next` przenosi dotychczasowy `emailRedirectTo` (z nim token zaproszenia `?join=`). Aplikacja z `next` bierze **wyłącznie** parametr `join`, nigdy nie przekierowuje pod adres z `next` (brak otwartego przekierowania).
+- Escapowanie: w `href` `html/template` koduje `{{ .RedirectTo }}` procentowo, a w widocznym tekście metki tylko encjami HTML. Oba warianty linku (przycisk i tekst do skopiowania) muszą dać ten sam `join`. Parser i testy obsługują obie formy, a e2e sprawdza oba linki z maila.
+- `{{ .RedirectTo }}` to wartość z listy dozwolonych adresów albo, gdy adres nie pasuje, Site URL (wtedy bez `join`). Produkcja (`docs/PROGRESS.md`, sekcja Chmura): Site URL `https://gear-room-bice.vercel.app`, Redirect `https://gear-room-bice.vercel.app/**`, więc `join` przechodzi. Parser trasy toleruje podwójny ukośnik (`//potwierdz`) na wypadek Site URL zakończonego `/`. Maile z wdrożeń podglądowych i tak prowadzą na produkcję, co jest w porządku, bo podglądy działają w trybie demo.
 
 ### Aplikacja
 
@@ -94,6 +96,8 @@ Kolory z `src/styles/tokens.css`: tło `#d3d5d0`, karta `#eeefeb`, tusz `#0e0e0e
   - `type: 'recovery'` → `PASSWORD_RECOVERY` → istniejąca faza `recovery` i istniejący ekran ustawiania hasła.
   - Błąd (wygasł, już użyty, niepoprawny) → ekran błędu linku (poniżej). Błąd sieci → istniejący komunikat sieciowy.
 - Stare linki (`#access_token=…` z domyślnego szablonu) nadal działają przez `detectSessionInUrl`, bez zmian.
+- Nowe strony nie potrzebują CAPTCHA: endpoint `/verify` w GoTrue jest tylko za limitem zapytań, nie za Turnstile. Nie dodawać widgetu.
+- Nieudane `verifyOtp` przy istniejącej sesji (*decyzja wykonawcy*): przy **potwierdzeniu** wygrywa istniejąca sesja tego samego konta (konto jest już potwierdzone) i aplikacja idzie normalną ścieżką (onboarding albo member). Przy **resecie** zawsze ekran błędu: zużyty link nie może otwierać ustawiania hasła.
 
 ### Ekran błędu linku
 
@@ -108,13 +112,13 @@ Komunikat w stylu ekranów logowania: „Ten link wygasł albo został już uży
 ## Testy
 
 - Jednostkowe: parsowanie trasy (ścieżki ze slashem i bez, brak tokenu, nieznany `type`, `next` z `join` i bez, `next` z obcą domeną nie powoduje przekierowania), `verifyOtp` wywołane raz, mapowanie błędów na ekran.
-- E2E (`e2e/auth.e2e.mjs`, Mailpit): `mailLink` szuka linków `/potwierdz` i `/nowe-haslo` zamiast `/auth/v1/verify`. Scenariusze: rejestracja → potwierdzenie → onboarding; link zaproszenia przez potwierdzenie (nowy kontekst przeglądarki, czyli inne „urządzenie”); reset hasła; ponowne kliknięcie zużytego linku → ekran błędu.
+- E2E (`e2e/auth.e2e.mjs`, Mailpit): `mailLink` szuka linków `/potwierdz` i `/nowe-haslo` zamiast `/auth/v1/verify`, a filtry tematu (`'confirm'`, `'reset'`) zmieniają się na polskie tematy. Sprawdzić lokalny limit `/verify` w `config.jsonc` wobec dodatkowego scenariusza ze zużytym linkiem. Scenariusze: rejestracja → potwierdzenie → onboarding; link zaproszenia przez potwierdzenie (nowy kontekst przeglądarki, czyli inne „urządzenie”); reset hasła; ponowne kliknięcie zużytego linku → ekran błędu.
 - Ręcznie: podgląd obu maili w Mailpit; po wdrożeniu wysyłka na Gmail (web i telefon, tryb ciemny) i, jeśli to możliwe, Outlook.
 
 ## Wdrożenie (kolejność)
 
 1. PR z kodem, szablonami i dokumentacją → scalenie → Vercel wdraża nowe ścieżki.
-2. Użytkownik w panelu Supabase: odczytuje ważność OTP (gdy inna niż 1 h, poprawiamy tekst), wkleja oba szablony i tematy, ustawia nazwę nadawcy „Gear Room”.
+2. Użytkownik w panelu Supabase: potwierdza Site URL i Redirect URLs (bez końcowego `/`), odczytuje ważność OTP (gdy inna niż 1 h, poprawiamy tekst), wkleja oba szablony i tematy, ustawia nazwę nadawcy „Gear Room”.
 3. Test na produkcji: rejestracja testowego adresu i reset hasła.
 
 ## Zostawione wykonawcy
