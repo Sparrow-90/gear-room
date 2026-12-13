@@ -26,7 +26,7 @@ if (DEBUG) mkdirSync(DEBUG, { recursive: true })
 
 // Own Vite server in demo mode: empty Supabase env in the process env wins over .env files.
 // Spawned directly with node (not via npx), so killing it really stops the server and frees the port.
-const vite = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort'], {
+const vite = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort', '--bypass-lock'], {
   cwd: ROOT,
   env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -170,8 +170,8 @@ try {
 
   const welcomeShot = (m) => ({
     welcome: async (api) => {
-      await furnish(api, m ? 4 : 2)
-      return m ? { x: 60, y: 300, width: 620, height: 500 } : { x: 120, y: 215, width: 840, height: 685 }
+      await furnish(api, m ? 3 : 1)
+      return m ? { x: 30, y: 340, width: 570, height: 428 } : { x: 125, y: 335, width: 900, height: 562 }
     },
   })
 
@@ -210,7 +210,7 @@ try {
   const around = (b, vp) => ({ x: 0, y: Math.round(Math.max(0, Math.min(vp.height - 300, b.y + b.height / 2 - 150))), width: vp.width, height: 300 })
 
   // Wider viewports than the real devices (still the same layouts): the whole room fits at a readable zoom.
-  await run('desktop', { width: 1700, height: 900 }, welcomeShot(false))
+  await run('desktop', { width: 1700, height: 1000 }, welcomeShot(false))
   await run('mobile', { width: 740, height: 900 }, welcomeShot(true))
   await run('desktop', { width: 1280, height: 800 }, shots(false))
   await run('mobile', { width: 390, height: 844 }, shots(true))
