@@ -87,11 +87,12 @@ Osoba, która właśnie dołączyła do Gear Room, ma od razu wiedzieć, **jak p
 
 **Kiedy się pokazuje.** W fazie `member`, po wczytaniu magazynu, jeśli profil nie ma zapisanego powitania. Nie pokazuje się w trybie demo (`phase === 'demo'`). Zamknięcie dowolną drogą (samouczek do końca, `Pomiń`, `Przejdź do magazynu`, Escape) zapisuje powitanie jako obejrzane.
 
-**Zapis w bazie.**
-- Migracja: `profiles.welcomed_at timestamptz null`.
-- RPC `mark_welcomed()` (security definer, ustawia `welcomed_at = now()` dla `auth.uid()`, idempotentne). Odczyt przez istniejące ładowanie profilu.
-- Istniejące konta w migracji dostają `welcomed_at = now()` (backfill), więc obecni użytkownicy nie zobaczą powitania. Samouczek mają w Pomocy.
-- Testy pgTAP: kolumna, RPC działa tylko dla siebie, brak bezpośredniego UPDATE, backfill.
+**Zapis w bazie** (decyzje projektanta po recenzji, do sprawdzenia przez użytkownika):
+- Flaga jest **przy członkostwie, nie przy profilu**: `memberships.welcomed_at timestamptz null`. Kto dołączy do innej organizacji (albo założy własną i zostanie adminem), zobaczy powitanie i karty dla swojej nowej roli. Awans uczestnika na admina w tej samej organizacji nie pokazuje powitania ponownie, bo karty admina są w Pomocy.
+- **Współpracownicy nie widzą tej flagi.** Kolumna nie trafia do zapytań zespołu (`loadWorkspace` czyta `memberships → profiles`). Odczyt i zapis odbywają się wyłącznie przez RPC dla własnego członkostwa: `my_welcome_state()` (zwraca `welcomed_at` członkostwa `auth.uid()`) i `mark_welcomed()` (ustawia `now()`, idempotentne, security definer). Jeśli RLS/granty `memberships` pozwalają czytać wszystkie kolumny członkom organizacji, kolumnę trzeba wykluczyć z grantu SELECT dla `authenticated` (grant kolumnowy) albo udokumentować, że to jest nieszkodliwe. Builder sprawdza obecny stan i wybiera; preferowane: brak dostępu przez SELECT.
+- Odczyt `my_welcome_state()` następuje w trakcie startu magazynu (`startOnline`), równolegle z ładowaniem danych. Powitanie pokazuje się dopiero, gdy odpowiedź przyjdzie, więc nie ma mignięcia. Błąd odczytu oznacza brak powitania (bezpieczniej nie pokazać niż pokazywać w kółko).
+- Backfill: `welcomed_at = now()` **tylko dla istniejących członkostw**. Osoby z profilem bez organizacji (w trakcie onboardingu) zobaczą powitanie po dołączeniu.
+- Testy pgTAP: kolumna, oba RPC działają tylko na własnym członkostwie, inni członkowie nie odczytają flagi, brak bezpośredniego UPDATE, backfill tylko dla członkostw.
 - Jeśli zapis się nie uda (sieć), powitanie i tak się zamyka. Zapisujemy też flagę w `sessionStorage`, żeby nie wróciło w tej samej sesji.
 
 **Okno powitalne.** Modal (`useModalDialog`) wg makiety i decyzji 4. Na telefonie pełna szerokość z marginesem 16 px, obrazek niższy.
@@ -106,7 +107,7 @@ Bez EXPLORE karta 3 znika, a teksty kart 1 i 4 mówią o `LISTA` i wolnym miejsc
 - admin na komputerze, z EXPLORE: przycisk `Tryb budowy` („Zacznij od ułożenia półek jak w Twoim magazynie”);
 - w pozostałych przypadkach: zakładka `LISTA` („Tu znajdziesz cały sprzęt. Kliknij wiersz, żeby go pobrać”).
 
-Gdy celu nie ma w DOM, podświetlenie się nie pokazuje. Celem są tylko elementy DOM, nie obiekty w scenie 3D. To różnica wobec makiety, gdzie podświetlona była półka, i jest moją decyzją: rzutowanie obiektów 3D na ekran byłoby kruche przy obracaniu i zmianie rozmiaru.
+Samouczek nie przełącza zakładek. Cel wybiera się wg tego, co jest na ekranie w chwili `Zakończ`: `Tryb budowy` tylko wtedy, gdy admin jest na komputerze w `EXPLORE` i przycisk jest w DOM (nie w trakcie budowy); w każdym innym przypadku zakładka `LISTA`, która jest w górnym pasku we wszystkich widokach. Gdy mimo to celu nie ma w DOM, podświetlenie się nie pokazuje. Celem są tylko elementy DOM, nie obiekty w scenie 3D. To różnica wobec makiety, gdzie podświetlona była półka, i jest moją decyzją: rzutowanie obiektów 3D na ekran byłoby kruche przy obracaniu i zmianie rozmiaru.
 
 **Uruchomienie z Pomocy.** `Uruchom` zamyka panel Pomocy i otwiera od razu karty (bez ekranu powitalnego). Nie zmienia `welcomed_at`.
 
