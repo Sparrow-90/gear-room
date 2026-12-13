@@ -72,6 +72,14 @@ async function fillLogin(page, email, password) {
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
 }
 
+// A brand-new membership opens the welcome dialog over the app: dismiss it (no-op for accounts that were welcomed already).
+async function dismissWelcome(page) {
+  const btn = page.getByRole('button', { name: 'Przejdź do magazynu' })
+  try { await btn.waitFor({ timeout: 8000 }) } catch { return }
+  await btn.click()
+  await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 })
+}
+
 async function expectApp(page, name) {
   await account(page).waitFor({ timeout: 15000 })
   await page.getByText(name, { exact: false }).first().waitFor({ timeout: 5000 })
@@ -189,6 +197,7 @@ await scenario('3 sign-up, confirmation, create organization', async () => {
   await page.getByLabel('Nazwa organizacji').fill('Studio E2E')
   await page.getByRole('button', { name: 'Utwórz' }).click()
   await expectApp(page, 'Ewa')
+  await dismissWelcome(page)
   await ctx.close()
   usedConfirmLink = link
 })
@@ -235,6 +244,7 @@ await scenario('4 invite link across tabs', async () => {
   await shots(tab2, '05-onboarding-kod')
   await tab2.getByRole('button', { name: 'Dołącz', exact: true }).last().click()
   await expectApp(tab2, 'Jan')
+  await dismissWelcome(tab2)
   const user = await sbSignedIn(email, PASSWORD)
   const { data: { user: me0 } } = await user.auth.getUser()
   const { data: m, error: me } = await user.from('memberships').select('role, workspaces(name)').eq('user_id', me0.id)

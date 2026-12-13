@@ -328,3 +328,11 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - Maile potwierdzenia i resetu hasła mają polską, markową treść (`gearroom/supabase/templates/`); linki prowadzą na `/potwierdz` i `/nowe-haslo` w aplikacji, która sama weryfikuje `token_hash`. Zużyty lub wygasły link pokazuje ekran „LINK NIEAKTUALNY”; token znika z adresu.
 - E2E `e2e:auth`: nowe scenariusze 3b, 4b (potwierdzenie na innym urządzeniu zachowuje zaproszenie przez `next`) i 5b.
 - Wdrożenie do chmury: aplikacja, potem panel Supabase (szczegóły: `docs/UTRZYMANIE.md`, „Maile konta (szablony)”).
+
+## Powitanie, samouczek i Pomoc (gałąź `feat/welcome-help`, 2026-12-13)
+- Menu pod avatarem ma pozycję „Pomoc”: panel z opisami (grupy „Codzienna praca” i „Urządzanie magazynu”, ta druga tylko dla admina) oraz przyciskiem „Uruchom” samouczka.
+- Nowe członkostwo widzi jednorazowe okno „Witaj w Gear Room” (nazwa organizacji, „Pokaż samouczek · 1 min” / „Przejdź do magazynu”), potem karty samouczka (admin 5, uczestnik mniej; zrzuty w `public/tutorial`, odświeżane `npm run shots:tutorial`) i podświetlenie „Zacznij tutaj” (`Tryb budowy` dla admina w EXPLORE, inaczej zakładka LISTA).
+- Stan „było powitanie” to prywatna kolumna `memberships.welcomed_at` + RPC `my_welcome_state` / `mark_welcomed` (migracja 23; wgrać do chmury przed aplikacją). `memberships` ma kolumnowy `SELECT`, więc nowe kolumny dopisuj do grantu. Konta z seeda są oznaczone jako powitane.
+- Testy: pgTAP dla migracji 23, jednostkowe komponentów `src/onboarding/`, nowe e2e `npm run e2e:welcome`; `e2e:auth` zamyka okno powitania po założeniu konta.
+- Poprawka e2e: `e2e:delete-account` szukał starego tekstu aktywności („Zwrot · GR-0001”); teraz „zwrot · Sony FX3”.
+- Znane (sprzed tej gałęzi): `e2e:team` scenariusz 2 nie znajduje maila (szablon potwierdzenia jest po polsku, test szuka „confirm”).
