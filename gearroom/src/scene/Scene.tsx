@@ -1,6 +1,7 @@
 import { ContactShadows, Environment, Html, Lightformer, useCursor } from '@react-three/drei';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { lazy, memo, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { memo, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { optionalLazy } from './optionalLazy';
 import { type Group, NeutralToneMapping } from 'three';
 import { assetInSlot, selectAssetView, statusLabel } from '../domain/selectors';
 import { FIXTURE_TYPES } from '../domain/fixtureTypes';
@@ -269,7 +270,8 @@ const SceneLighting = memo(function SceneLighting() {
 });
 
 /** Postprocessing (ambient occlusion) is a separate ~140 KB chunk: the scene shows first, depth arrives a moment later. */
-const SceneEffects = lazy(() => import('./SceneEffects').then((m) => ({ default: m.SceneEffects })));
+// Optional: a missing chunk (stale tab after a deploy) must not switch off the whole 3D view.
+const SceneEffects = optionalLazy(() => import('./SceneEffects').then((m) => m.SceneEffects), 'SceneEffects');
 
 export function Scene() {
   const select = useGearStore((s) => s.select);
