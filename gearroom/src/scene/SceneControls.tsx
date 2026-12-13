@@ -105,7 +105,7 @@ export function SceneControls({ rig }: { rig: RefObject<CameraRigHandle | null> 
         <Icon name="zoomOut" />
       </button>
       {!build && isAdmin && !isMobile && view === 'explore' && (
-        <button ref={editRef} type="button" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
+        <button ref={editRef} type="button" data-tour="build" className="scene-controls__btn scene-controls__btn--edit" onClick={() => store().enterBuild()}>
           Tryb budowy
         </button>
       )}
