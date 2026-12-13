@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore } from '../store/useGearStore';
+import { useOnboardingStore } from '../onboarding/useOnboardingStore';
 import { LIVE_LABEL } from './liveLabels';
 import { TopBar } from './TopBar';
 
@@ -315,13 +316,13 @@ describe('TopBar — menu pod avatarem', () => {
     await user.click(trigger());
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(items()).toEqual(['Edytuj profil', 'Regulamin', 'Polityka prywatności', 'Wyloguj', 'Usuń konto']);
+    expect(items()).toEqual(['Edytuj profil', 'Pomoc', 'Wyloguj', 'Regulamin', 'Polityka prywatności', 'Usuń konto']);
     expect(screen.getByRole('menuitem', { name: 'Regulamin' })).toHaveAttribute('href', '/regulamin');
     expect(screen.getByRole('menuitem', { name: 'Polityka prywatności' })).toHaveAttribute('target', '_blank');
     const menu = screen.getByRole('menu');
     const sep = within(menu).getByRole('separator');
     expect(sep.previousElementSibling).toHaveTextContent('Wyloguj');
-    expect(sep.nextElementSibling).toHaveTextContent('Usuń konto');
+    expect(sep.nextElementSibling).toHaveTextContent('Regulamin');
     expect(screen.getByRole('menuitem', { name: 'Edytuj profil' })).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -370,13 +371,15 @@ describe('TopBar — menu pod avatarem', () => {
     const user = userEvent.setup();
     render(<TopBar />);
     await user.click(trigger());
-    const [edit, terms, privacy, out, del] = ['Edytuj profil', 'Regulamin', 'Polityka prywatności', 'Wyloguj', 'Usuń konto'].map((n) => screen.getByRole('menuitem', { name: n }));
+    const [edit, help, out, terms, privacy, del] = ['Edytuj profil', 'Pomoc', 'Wyloguj', 'Regulamin', 'Polityka prywatności', 'Usuń konto'].map((n) => screen.getByRole('menuitem', { name: n }));
+    await user.keyboard('{ArrowDown}');
+    expect(help).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(out).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(terms).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(privacy).toHaveFocus();
-    await user.keyboard('{ArrowDown}');
-    expect(out).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(del).toHaveFocus();
     await user.keyboard('{ArrowDown}');
@@ -401,8 +404,8 @@ describe('TopBar — menu pod avatarem', () => {
     render(<TopBar />);
     await user.click(trigger());
     expect(screen.getByRole('menuitem', { name: 'Wyloguj' })).toBeDisabled();
-    await user.keyboard('{End}{ArrowUp}');
-    expect(screen.getByRole('menuitem', { name: 'Polityka prywatności' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Regulamin' })).toHaveFocus();
   });
 
   it('Escape closes it and returns the focus to the avatar button', async () => {
@@ -423,6 +426,17 @@ describe('TopBar — menu pod avatarem', () => {
     await user.click(trigger());
     await user.click(screen.getByRole('button', { name: 'poza' }));
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('Pomoc opens the help panel state, closes the menu and shows the header', async () => {
+    const user = userEvent.setup();
+    render(<TopBar />);
+    await user.click(trigger());
+    expect(screen.getByText('Admin · Studio')).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Pomoc' }));
+    expect(useOnboardingStore.getState().helpOpen).toBe(true);
+    expect(screen.queryByRole('menu')).toBeNull();
+    useOnboardingStore.getState().reset();
   });
 
   it('Edytuj profil opens the profile dialog and closes the menu', async () => {

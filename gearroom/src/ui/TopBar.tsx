@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGearStore, type View } from '../store/useGearStore';
 import { AccountMenu } from './AccountMenu';
+import { useOnboardingStore } from '../onboarding/useOnboardingStore';
 import { Avatar } from './Avatar';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 import { LIVE_LABEL } from './liveLabels';
@@ -53,6 +54,8 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
   const avatarKey = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.avatarKey : undefined));
   const position = useGearStore((s) => (s.mode === 'online' ? s.data.users.find((u) => u.id === s.currentUserId)?.position : undefined));
   const signOut = useAuthStore((s) => s.signOut);
+  const workspaceName = useAuthStore((s) => s.membership?.workspaceName ?? '');
+  const memberRole = useAuthStore((s) => s.membership?.role);
   const store = useGearStore.getState;
 
   /** Runs `action`, first asking to discard the draft when it is dirty. */
@@ -230,6 +233,11 @@ export function TopBar({ showExplore = true, view: shownView, confirmDiscard = p
               triggerRef={accountRef}
               onClose={() => setMenuOpen(false)}
               onEditProfile={fromMenu(() => setProfileOpen(true))}
+              onHelp={fromMenu(() => useOnboardingStore.getState().openHelp())}
+              name={displayName}
+              roleLabel={memberRole ? ROLE_LABEL[memberRole].replace(/^./, (c) => c.toUpperCase()) : ''}
+              workspaceName={workspaceName}
+              avatar={<Avatar id={profileId} name={displayName} size={32} avatarKey={avatarKey} />}
               onSignOut={fromMenu(() => guarded(true, () => void signOut()))}
               onDeleteAccount={fromMenu(() => guarded(true, () => setDeleteOpen(true)))}
               signOutDisabled={saving}

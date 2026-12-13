@@ -113,12 +113,22 @@
 .topbar__user-group { position: relative; margin-left: auto; border-right: 0; border-left: var(--line); }
 .topbar__user-group + .topbar__reset { margin-left: 0; border-left: var(--line); }
 /* Dropdown under the avatar (mockup "Menu pod avatarem"), right-aligned to the user group. */
-.account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 210px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.12); text-transform: none; letter-spacing: 0; }
-.account-menu__item { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; text-decoration: none; }
+.account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.12); text-transform: none; letter-spacing: 0; }
+.account-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; text-decoration: none; }
 .account-menu__item:hover:not(:disabled), .account-menu__item:focus-visible { background: var(--bg); }
 .account-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
 .account-menu__sep { border-top: var(--line); }
+.account-menu__item svg { width: 16px; height: 16px; flex: none; }
 .account-menu__item--danger { color: var(--danger-ink); }
+.account-menu__item--small { font-size: 13px; font-weight: 600; padding-block: 8px; }
+.account-menu__who { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: var(--line); }
+.account-menu__who-text { min-width: 0; }
+.account-menu__who-text b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu__who-text span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu__legal { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px 10px; }
+.account-menu__legal a { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #b9bbb5; }
+.account-menu__legal a:focus-visible { background: var(--bg); outline: none; text-decoration-color: currentColor; }
+.account-menu__sep-soft { border-top: var(--line-soft); margin: 0 12px; }
 .topbar__account { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; max-width: 220px; transition: transform var(--d-press) var(--ease-out); }
 .topbar__account:disabled { cursor: default; }
 .topbar__account:not(:disabled):active { transform: scale(0.97); }
