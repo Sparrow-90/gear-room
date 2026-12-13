@@ -114,13 +114,68 @@ try {
     await page.waitForTimeout(500)
     return page.locator('[data-shot-hl]').boundingBox()
   }
+
+  // Welcome shot: a furnished example studio (every fixture type, gear on most slots), built in a session of its own
+  // through the store (enterBuild -> add/move fixtures -> saveBuild; createAsset), so the other shots keep the plain demo seed.
+  const FIXTURES = [ // [type, x, z] of the target centre (move snaps to the grid / wall)
+    ['cabinet', 0.5, -2.75], ['table', -2.75, 1.5], ['case', 3.5, -2.75], ['hanger', -3.85, -1.75], ['pegboard', -3.9, 0.1],
+  ]
+  const GEAR = { // slot id -> [name, category]
+    'A-3-1': ['Sony FX6', 'camera'], 'A-3-2': ['Blackmagic Pocket 6K', 'camera'], 'A-3-3': ['Zoom F6', 'recorder'],
+    'A-2-3': ['Sigma 18-35 Art', 'lens'], 'A-1-2': ['V-mount Core SWX', 'battery'],
+    'C-4-1': ['Sennheiser EW 112', 'wireless'], 'C-4-2': ['Sennheiser EW 112', 'wireless'],
+    'C-3-1': ['Sennheiser MKH 416', 'microphone'], 'C-3-2': ['Rode VideoMic Pro', 'microphone'],
+    'C-2-1': ['V-mount Core SWX', 'battery'], 'C-2-2': ['Anton Bauer Titon', 'battery'],
+    'C-1-1': ['Smallrig Matte Box', 'accessory'], 'C-1-2': ['Aputure Amaran 200x', 'light'],
+    'D-1-1': ['Sony A7S III', 'camera'], 'D-1-2': ['Sony 85 f/1.4 GM', 'lens'],
+    'E-1-1': ['Zeiss CP.3 50', 'lens'], 'E-1-2': ['Zeiss CP.3 85', 'lens'],
+    'F-1-1': ['Manfrotto 1004BAC', 'light_stand'], 'F-1-2': ['Manfrotto 1004BAC', 'light_stand'], 'F-1-3': ['Avenger A1030', 'light_stand'], 'F-1-4': ['Avenger A1030', 'light_stand'],
+    'G-1-1': ['Sony MDR-7506', 'headphones'], 'G-1-2': ['Sony MDR-7506', 'headphones'], 'G-1-3': ['Beyerdynamic DT 770', 'headphones'],
+    'G-2-1': ['Kabel XLR 5 m', 'cable'], 'G-2-2': ['Kabel XLR 5 m', 'cable'], 'G-2-3': ['Kabel SDI 10 m', 'cable'],
+    'B-1-2': ['Sachtler Ace', 'tripod'], 'B-1-3': ['Manfrotto Nano', 'light_stand'], 'B-2-1': ['Manfrotto 190', 'tripod'], 'B-2-2': ['Avenger A1030', 'light_stand'],
+  }
+  const furnish = async ({ store, page, settle }, ZOOM_OUT) => {
+    const layout = await store(async (s, fixtures) => {
+      const g = s.getState()
+      g.enterBuild()
+      const ids = {}
+      for (const [type, x, z] of fixtures) {
+        g.addDraftFixture(type)
+        const f = s.getState().build.draft.at(-1)
+        ids[type] = f.prefix
+        s.getState().moveDraftFixture(f.id, x, z)
+      }
+      s.getState().moveDraftFixture('F-B', 3.75, -0.75)
+      if (!await s.getState().saveBuild()) throw new Error('saveBuild failed: ' + s.getState().lastError)
+      return { ids, fixtures: s.getState().data.fixtures.map((f) => [f.id, f.type, f.prefix, f.x, f.z, f.rotation]) }
+    }, FIXTURES)
+    console.log('layout', JSON.stringify(layout))
+    const missing = await store(async (s, gear) => {
+      const out = []
+      for (const [slot, [name, category]] of Object.entries(gear)) {
+        if (!await s.getState().createAsset({ name, category, homeSlotId: slot })) out.push(slot + ':' + s.getState().lastError)
+      }
+      return out
+    }, GEAR)
+    if (missing.length) throw new Error('createAsset failed: ' + missing.join(', '))
+    await store((s) => { s.getState().select(null); s.getState().setViewQuarter(0) })
+    await page.getByRole('button', { name: 'Widok domyślny' }).click()
+    for (let i = 0; i < ZOOM_OUT; i++) { await page.getByRole('button', { name: 'Oddal' }).click(); await settle(300) }
+    await page.addStyleTag({ content: '.scene-controls{visibility:hidden!important}' }) // camera bar is not part of the picture
+    await settle(2500)
+    return null
+  }
+
   const reset = (store) => store((s) => { document.querySelectorAll('[data-shot-hl]').forEach((e) => e.removeAttribute('data-shot-hl')); s.getState().exitBuild(); s.getState().resetDemo(); s.getState().setCurrentUser('u-admin'); s.getState().select(null) })
 
-  const shots = (m) => ({
-    welcome: async ({ store }) => {
-      await reset(store)
-      return m ? { x: 0, y: 300, width: 390, height: 340 } : { x: 60, y: 200, width: 800, height: 400 }
+  const welcomeShot = (m) => ({
+    welcome: async (api) => {
+      await furnish(api, m ? 4 : 2)
+      return m ? { x: 60, y: 300, width: 620, height: 500 } : { x: 120, y: 215, width: 840, height: 685 }
     },
+  })
+
+  const shots = (m) => ({
     checkout: async ({ store, page, viewport }) => {
       await reset(store)
       await store((s) => s.getState().select({ kind: 'asset', id: 'GR-0001' }))
@@ -154,6 +209,9 @@ try {
   // Mobile: a 390x300 window centred on the highlighted button, clamped to the viewport.
   const around = (b, vp) => ({ x: 0, y: Math.round(Math.max(0, Math.min(vp.height - 300, b.y + b.height / 2 - 150))), width: vp.width, height: 300 })
 
+  // Wider viewports than the real devices (still the same layouts): the whole room fits at a readable zoom.
+  await run('desktop', { width: 1700, height: 900 }, welcomeShot(false))
+  await run('mobile', { width: 740, height: 900 }, welcomeShot(true))
   await run('desktop', { width: 1280, height: 800 }, shots(false))
   await run('mobile', { width: 390, height: 844 }, shots(true))
 
