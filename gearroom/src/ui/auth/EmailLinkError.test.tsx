@@ -46,6 +46,20 @@ describe('EmailLinkError', () => {
     expect(dismissLinkError).toHaveBeenCalledTimes(1)
   })
 
+  it('recovery: logowanie z lokalnego ekranu resetu wywołuje dismissLinkError', async () => {
+    const user = userEvent.setup()
+    const signIn = vi.fn(async () => ({ ok: true as const }))
+    setup('recovery')
+    useAuthStore.setState({ signIn })
+    await user.click(screen.getByRole('button', { name: 'Wyślij nowy link' }))
+    await user.click(screen.getByRole('button', { name: 'Masz konto? Zaloguj się' }))
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(signIn).toHaveBeenCalled()
+    expect(dismissLinkError).toHaveBeenCalledTimes(1)
+  })
+
   it('alert dostaje fokus po renderze', () => {
     setup('email')
     expect(screen.getByRole('alert')).toHaveFocus()

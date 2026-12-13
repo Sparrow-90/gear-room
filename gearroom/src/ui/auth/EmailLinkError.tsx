@@ -15,7 +15,7 @@ export function EmailLinkError() {
     if (!resetting) alertRef.current?.focus()
   }, [resetting])
 
-  if (resetting) return <AuthScreen initialMode="reset" />
+  if (resetting) return <AuthScreen initialMode="reset" onSignedIn={() => void dismissLinkError()} />
 
   const dismissLabel = session !== null ? 'Przejdź do aplikacji' : 'Przejdź do logowania'
   const recovery = linkError === 'recovery'

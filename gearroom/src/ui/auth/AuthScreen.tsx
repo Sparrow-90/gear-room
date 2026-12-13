@@ -29,8 +29,10 @@ export function AuthBrand() {
   return <div className="auth-brand">gearroom<span className="auth-brand__dot">.</span></div>
 }
 
-export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_SITE_KEY }: {
+export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_SITE_KEY, onSignedIn }: {
   initialMode?: AuthMode
+  /** Called after a successful login, for hosts that the auth gate does not swap out by itself. */
+  onSignedIn?: () => void
   /** Turnstile site key; empty (local, E2E, previews) = no CAPTCHA. */
   captchaSiteKey?: string
 }) {
@@ -95,6 +97,7 @@ export function AuthScreen({ initialMode = 'login', captchaSiteKey = TURNSTILE_S
       if (result.ok) {
         if (mode === 'register' || mode === 'reset') setSentTo({ email: address, kind: mode })
         // login / newPassword: the auth store changes phase and the gate swaps this screen out.
+        if (mode === 'login') onSignedIn?.()
       } else {
         setError({ text: result.message })
       }
