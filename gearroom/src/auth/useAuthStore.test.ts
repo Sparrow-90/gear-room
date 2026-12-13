@@ -23,6 +23,7 @@ const h = vi.hoisted(() => {
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
       signOut: vi.fn(async () => ({ error: null })),
+      verifyOtp: vi.fn(async (_args?: unknown): Promise<{ data: unknown; error: unknown }> => ({ data: {}, error: null })),
     },
     rpc: vi.fn(),
     from: vi.fn(() => ({
@@ -40,6 +41,17 @@ vi.mock('./supabaseClient', () => ({
   isDemoMode: () => false,
 }))
 
+let link: EmailLink | null = null
+vi.mock('./emailLink', () => ({
+  takeEmailLink: () => {
+    const l = link
+    link = null
+    return l
+  },
+}))
+
+import type { EmailLink } from './emailLink'
+import { NETWORK_MESSAGE } from './errors'
 import { useAuthStore } from './useAuthStore'
 
 const session = {
@@ -52,6 +64,7 @@ beforeEach(() => {
   h.state.membershipResult = { data: null, error: null }
   h.state.authCb = null
   h.state.gate = null
+  link = null
   vi.clearAllMocks()
   useAuthStore.getState().reset()
 })
@@ -406,5 +419,69 @@ describe('actions', () => {
       })
       expect(useAuthStore.getState().phase).toBe('member')
     })
+  })
+})
+
+describe('e-mail link', () => {
+  it('email link: verifyOtp once with token_hash/type, then settles normally', async () => {
+    link = { kind: 'email', tokenHash: 'abc' }
+    h.client.auth.verifyOtp.mockImplementation(async () => { h.state.session = session; return { data: { session }, error: null } })
+    h.state.membershipResult = { data: membershipRow, error: null }
+    await useAuthStore.getState().init()
+    expect(h.client.auth.verifyOtp).toHaveBeenCalledExactlyOnceWith({ token_hash: 'abc', type: 'email' })
+    expect(h.client.auth.verifyOtp.mock.invocationCallOrder[0]).toBeLessThan(h.client.auth.getSession.mock.invocationCallOrder[0])
+    expect(useAuthStore.getState().phase).toBe('member')
+  })
+  it('recovery link: verifyOtp with type recovery; PASSWORD_RECOVERY keeps phase recovery', async () => {
+    link = { kind: 'recovery', tokenHash: 'r' }
+    h.client.auth.verifyOtp.mockImplementation(async () => { h.state.session = session; h.state.authCb!('PASSWORD_RECOVERY', session); return { data: { session }, error: null } })
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState().phase).toBe('recovery')
+  })
+  it('used email link without a session -> linkError email', async () => {
+    link = { kind: 'email', tokenHash: 'abc' }
+    h.client.auth.verifyOtp.mockResolvedValue({ data: {}, error: { name: 'AuthApiError', status: 403, code: 'otp_expired', message: 'expired' } })
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'linkError', linkError: 'email' })
+  })
+  it('used email link with an existing session -> normal path', async () => {
+    link = { kind: 'email', tokenHash: 'abc' }; h.state.session = session
+    h.client.auth.verifyOtp.mockResolvedValue({ data: {}, error: { name: 'AuthApiError', status: 403, code: 'otp_expired', message: 'expired' } })
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState().phase).toBe('onboarding')
+  })
+  it('used recovery link with an existing session -> linkError recovery', async () => {
+    link = { kind: 'recovery', tokenHash: 'r' }; h.state.session = session
+    h.client.auth.verifyOtp.mockResolvedValue({ data: {}, error: { name: 'AuthApiError', status: 403, code: 'otp_expired', message: 'expired' } })
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'linkError', linkError: 'recovery' })
+  })
+  it('damaged link (tokenHash null) -> linkError without calling verifyOtp', async () => {
+    link = { kind: 'email', tokenHash: null }
+    await useAuthStore.getState().init()
+    expect(h.client.auth.verifyOtp).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().phase).toBe('linkError')
+  })
+  it('network failure in verifyOtp -> error phase with the network message, not linkError', async () => {
+    link = { kind: 'email', tokenHash: 'abc' }
+    h.client.auth.verifyOtp.mockRejectedValue(new TypeError('Failed to fetch'))
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'error', error: NETWORK_MESSAGE })
+  })
+  it('network failure returned as { error } (auth-js style) -> error phase too', async () => {
+    link = { kind: 'recovery', tokenHash: 'r' }
+    h.client.auth.verifyOtp.mockResolvedValue({ data: {}, error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' } })
+    await useAuthStore.getState().init()
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'error', error: NETWORK_MESSAGE })
+  })
+  it('dismissLinkError without a session -> signedOut, linkError cleared', async () => {
+    link = { kind: 'email', tokenHash: null }
+    await useAuthStore.getState().init()
+    await useAuthStore.getState().dismissLinkError()
+    expect(useAuthStore.getState()).toMatchObject({ phase: 'signedOut', linkError: null })
+  })
+  it('no e-mail link -> verifyOtp never called (old #access_token links untouched)', async () => {
+    await useAuthStore.getState().init()
+    expect(h.client.auth.verifyOtp).not.toHaveBeenCalled()
   })
 })

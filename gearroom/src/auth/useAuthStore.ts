@@ -2,12 +2,13 @@ import type { Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { useGearStore } from '../store/useGearStore'
 import { callRpc } from '../data/rpc'
+import { takeEmailLink, type EmailLinkKind } from './emailLink'
 import { authErrorMessage, NETWORK_MESSAGE, rpcErrorMessage } from './errors'
 import { clearJoinToken, readJoinToken } from './joinToken'
 import { isDemoMode, supabase } from './supabaseClient'
 import { LEGAL_VERSION } from '../ui/legal/legalRoute'
 
-export type AuthPhase = 'demo' | 'loading' | 'signedOut' | 'recovery' | 'onboarding' | 'member' | 'error'
+export type AuthPhase = 'demo' | 'loading' | 'signedOut' | 'recovery' | 'onboarding' | 'member' | 'error' | 'linkError'
 
 export interface Membership {
   workspaceId: string
@@ -30,9 +31,13 @@ interface AuthState {
   profile: Profile | null
   membership: Membership | null
   error: string | null
+  /** Kind of the e-mail link that failed to verify; null outside the `linkError` phase. */
+  linkError: EmailLinkKind | null
   /** One-shot: the account was just deleted; the login screen shows a farewell notice until dismissed. */
   accountDeleted: boolean
   dismissAccountDeleted(): void
+  /** Leaves the `linkError` phase: reads the session and settles normally (no session -> signedOut). */
+  dismissLinkError(): Promise<void>
   init(): Promise<void>
   refreshMembership(): Promise<void>
   /** `captchaToken`: one-time Turnstile token, required by Supabase once CAPTCHA protection is on. */
@@ -54,6 +59,7 @@ const initialState = () => ({
   profile: null,
   membership: null,
   error: null,
+  linkError: null as EmailLinkKind | null,
   accountDeleted: false,
 })
 
@@ -87,9 +93,9 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       // Another user took over (e.g. sign-in in another tab): drop everything of the previous one.
       useGearStore.getState().exitBuild()
       useGearStore.getState().stopOnline()
-      set({ session, profile: profileOf(session), membership: null, error: null, phase: 'loading' })
+      set({ session, profile: profileOf(session), membership: null, error: null, linkError: null, phase: 'loading' })
     } else {
-      set({ session, profile: profileOf(session) })
+      set({ session, profile: profileOf(session), linkError: null })
     }
     const { data, error } = await supabase
       .from('memberships')
@@ -98,11 +104,11 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       .maybeSingle()
     if (seq !== loadSeq || get().phase === 'recovery') return
     if (error) {
-      set({ phase: 'error', membership: null, error: authErrorMessage(error) })
+      set({ phase: 'error', membership: null, error: authErrorMessage(error), linkError: null })
       return
     }
     if (!data) {
-      set({ phase: 'onboarding', membership: null, error: null })
+      set({ phase: 'onboarding', membership: null, error: null, linkError: null })
       return
     }
     const row = data as unknown as {
@@ -114,6 +120,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     set({
       phase: 'member',
       error: null,
+      linkError: null,
       membership: { workspaceId: row.workspace_id, workspaceName: ws?.name ?? '', role: row.role },
     })
   }
@@ -125,7 +132,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     if (wipeJoinToken) clearJoinToken()
     useGearStore.getState().exitBuild()
     useGearStore.getState().stopOnline()
-    set({ session: null, profile: null, membership: null, error: null, phase: 'signedOut', ...(markAccountDeleted ? { accountDeleted: true } : {}) })
+    set({ session: null, profile: null, membership: null, error: null, linkError: null, phase: 'signedOut', ...(markAccountDeleted ? { accountDeleted: true } : {}) })
   }
 
   function settleSafe(session: Session | null): void {
@@ -174,10 +181,49 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         }
       })
       unsubscribeAuth = () => sub.subscription.unsubscribe()
+      // E-mail links carry a token_hash; verify it once per page load, before the session is read.
+      // (Not awaited inside the listener above: verifyOtp holds the auth lock, so it lives here.)
+      const link = takeEmailLink()
+      if (link && link.tokenHash === null) {
+        set({ phase: 'linkError', linkError: link.kind })
+        return
+      }
       try {
+        if (link && link.tokenHash !== null) {
+          const { error: otpError } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.kind })
+          if (otpError) {
+            if (authErrorMessage(otpError) === NETWORK_MESSAGE) throw otpError
+            // Server rejected the link (used / expired). A recovery link is always an error;
+            // an e-mail link is harmless when the user is already signed in.
+            if (link.kind === 'recovery') {
+              set({ phase: 'linkError', linkError: 'recovery' })
+              return
+            }
+            const { data, error } = await supabase.auth.getSession()
+            if (error) throw error
+            if (!data.session) {
+              set({ phase: 'linkError', linkError: 'email' })
+              return
+            }
+            await settle(data.session)
+            return
+          }
+        }
         const { data, error } = await supabase.auth.getSession()
         if (error) throw error
         if (get().phase === 'recovery') return
+        await settle(data.session)
+      } catch (e) {
+        set({ phase: 'error', error: authErrorMessage(e) })
+      }
+    },
+
+    async dismissLinkError() {
+      if (get().phase !== 'linkError') return
+      set({ phase: 'loading', linkError: null, error: null })
+      try {
+        const { data, error } = await supabase!.auth.getSession()
+        if (error) throw error
         await settle(data.session)
       } catch (e) {
         set({ phase: 'error', error: authErrorMessage(e) })
