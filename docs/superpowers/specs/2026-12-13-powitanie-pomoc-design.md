@@ -101,7 +101,7 @@ Osoba, która właśnie dołączyła do Gear Room, ma od razu wiedzieć, **jak p
 - admin, komputer: 1, 2, 3, 4, 5;
 - admin, telefon: 1, 2, 3 (z tekstem „Tryb budowy działa na komputerze”), 4, 5;
 - uczestnik: 1, 2, 5.
-Bez EXPLORE karta 3 znika, a teksty kart 1 i 4 mówią o `LISTA` i wolnym miejscu w karcie półki.
+Bez EXPLORE karta 3 znika, a teksty kart 1 i 4 mówią o `LISTA`; dodawanie sprzętu bez 3D idzie przez przycisk `+ DODAJ SPRZĘT` w `LISTA` (wybór wolnego miejsca w formularzu).
 
 **Podświetlenie „Zacznij tutaj” (karta 5).** Po `Zakończ` modal się zamyka, a jeden element DOM dostaje podświetlenie: ramkę w kolorze akcentu, przyciemnione tło i dymek z tekstem oraz przyciskiem `Rozumiem`. Zamyka się po kliknięciu `Rozumiem`, Escape albo kliknięciu w podświetlony element (kliknięcie przechodzi do elementu). Cel:
 - admin na komputerze, z EXPLORE: przycisk `Tryb budowy` („Zacznij od ułożenia półek jak w Twoim magazynie”);
