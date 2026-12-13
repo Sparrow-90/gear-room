@@ -72,3 +72,6 @@ insert into public.assets (id, workspace_id, asset_code, name, category, home_sl
   ('bbbbbbbb-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'GR-0001', 'Rode Wireless GO II', 'wireless', 'A-1-1', 'A-1-1'),
   ('bbbbbbbb-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', 'GR-0002', 'Manfrotto 055', 'tripod', 'B-1-1', 'B-1-1'),
   ('cccccccc-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'GR-0001', 'Aputure 300d', 'light', 'A-1-1', 'A-1-1');
+
+-- Seeded people have already seen the welcome (new memberships start with welcomed_at null).
+update public.memberships set welcomed_at = now();
