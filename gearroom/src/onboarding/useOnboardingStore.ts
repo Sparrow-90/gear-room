@@ -20,6 +20,10 @@ interface OnboardingState {
   startTutorial(): void;
   loadWelcome(userId: string, workspaceId: string): Promise<void>;
   dismissWelcome(next: 'cards' | null): void;
+  /** Closes the tutorial cards (Pomiń / Escape); never touches the welcome flag. */
+  closeDialog(): void;
+  /** Zakończ on the last card. For now it only closes the dialog (the spotlight follows in Task 8). */
+  finishTutorial(): void;
   reset(): void;
 }
 
@@ -62,6 +66,8 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
     void markWelcomed();
     set({ welcome: 'seen', dialog: next });
   },
+  closeDialog: () => set({ dialog: null }),
+  finishTutorial: () => set({ dialog: null }),
   reset: () => {
     ++requestSeq;
     set({ helpOpen: false, dialog: null, welcome: 'unknown', welcomeFor: null });

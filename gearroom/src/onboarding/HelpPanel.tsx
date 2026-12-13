@@ -15,7 +15,7 @@ const UI_LABELS = [
 ];
 const LABEL_RE = new RegExp(`(${UI_LABELS.map((l) => l.replace(/[+]/g, '\\$&')).join('|')})`, 'u');
 
-function Step({ text }: { text: string }) {
+export function Step({ text }: { text: string }) {
   return (
     <>
       {text.split(LABEL_RE).map((part, i) =>
