@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRefreshOnFocus } from '../data/useRefreshOnFocus';
 import { HelpPanel } from '../onboarding/HelpPanel';
+import { Spotlight } from '../onboarding/Spotlight';
 import { WelcomeDialog } from '../onboarding/WelcomeDialog';
 import { useGearStore } from '../store/useGearStore';
 import { ActivityLog } from './ActivityLog';
@@ -156,6 +157,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
           <HelpPanel hasExplore={scene != null} />
         </div>
         <WelcomeDialog hasExplore={scene != null} />
+        <Spotlight />
         <ConfirmDialog
           open={pending != null}
           title="NIEZAPISANE ZMIANY"

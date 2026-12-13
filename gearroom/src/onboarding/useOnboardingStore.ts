@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { fetchWelcomed, markWelcomed } from '../data/welcome';
+import { useGearStore } from '../store/useGearStore';
+import { MOBILE_QUERY } from '../styles/breakpoints';
+import { pickSpotlight, type SpotlightTarget } from './pickSpotlight';
 
 const welcomedKey = (userId: string, workspaceId: string) => `gearroom.welcomed.${userId}.${workspaceId}`;
 
@@ -10,6 +13,8 @@ interface OnboardingState {
   helpOpen: boolean;
   /** The open onboarding dialog: the welcome screen or the tutorial cards. */
   dialog: 'welcome' | 'cards' | null;
+  /** The „Zacznij tutaj” highlight shown after the tutorial, or null. */
+  spotlight: SpotlightTarget | null;
   /** Welcome status of the current membership: not yet known, to be shown, or already seen. */
   welcome: 'unknown' | 'show' | 'seen';
   /** Membership whose welcome is being / was loaded (the sessionStorage key). */
@@ -22,14 +27,16 @@ interface OnboardingState {
   dismissWelcome(next: 'cards' | null): void;
   /** Closes the tutorial cards (Pomiń / Escape); never touches the welcome flag. */
   closeDialog(): void;
-  /** Zakończ on the last card. For now it only closes the dialog (the spotlight follows in Task 8). */
+  /** Zakończ on the last card: closes the dialog and highlights where to start (never changes the view). */
   finishTutorial(): void;
+  closeSpotlight(): void;
   reset(): void;
 }
 
 export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
   helpOpen: false,
   dialog: null,
+  spotlight: null,
   welcome: 'unknown',
   welcomeFor: null,
   openHelp: () => set({ helpOpen: true }),
@@ -67,9 +74,15 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
     set({ welcome: 'seen', dialog: next });
   },
   closeDialog: () => set({ dialog: null }),
-  finishTutorial: () => set({ dialog: null }),
+  finishTutorial: () => {
+    const g = useGearStore.getState();
+    const role = g.data.users.find((u) => u.id === g.currentUserId)?.role === 'admin' ? 'admin' : 'member';
+    const isMobile = typeof window !== 'undefined' && window.matchMedia?.(MOBILE_QUERY).matches === true;
+    set({ dialog: null, spotlight: pickSpotlight({ role, isMobile, view: g.view, building: g.build != null }) });
+  },
+  closeSpotlight: () => set({ spotlight: null }),
   reset: () => {
     ++requestSeq;
-    set({ helpOpen: false, dialog: null, welcome: 'unknown', welcomeFor: null });
+    set({ helpOpen: false, dialog: null, spotlight: null, welcome: 'unknown', welcomeFor: null });
   },
 }));
