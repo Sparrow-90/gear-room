@@ -89,3 +89,9 @@ flowchart LR
 6. **Chmura** — wdrożenie, audyt bezpieczeństwa, testy na żywo.
 
 Szczegóły kolejnych etapów: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+## Autor i prawa
+
+Autor: **Mateusz Wróbel**. Projekt jest w wersji beta (testy kursowe).
+
+© 2026 Mateusz Wróbel. Wszelkie prawa zastrzeżone. Kod jest publiczny do wglądu; kopiowanie i wykorzystanie wymaga zgody autora.

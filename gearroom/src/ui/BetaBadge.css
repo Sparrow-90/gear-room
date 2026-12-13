@@ -1,0 +1,16 @@
+/* Small mono tag after the wordmark, framed like the app's labels ("metka"). Sized in em so it follows the logo. */
+.beta-badge {
+  display: inline-block;
+  margin-left: 0.45em;
+  padding: 0.18em 0.4em 0.12em;
+  border: 1px solid var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-stretch: normal;
+  font-size: max(0.4em, 9px);
+  line-height: 1;
+  letter-spacing: 0.12em;
+  vertical-align: 0.55em;
+  color: var(--ink);
+  cursor: default;
+}

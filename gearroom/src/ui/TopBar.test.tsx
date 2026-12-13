@@ -21,6 +21,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('TopBar — tryb budowy', () => {
+  it('shows the BETA badge next to the logo', () => {
+    render(<TopBar />);
+    expect(screen.getByText('BETA')).toBeInTheDocument();
+  });
+
   it('has no build-mode button', () => {
     act(() => useGearStore.getState().setCurrentUser('u-admin'));
     render(<TopBar />);

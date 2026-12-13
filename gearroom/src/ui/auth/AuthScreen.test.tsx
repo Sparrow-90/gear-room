@@ -176,6 +176,12 @@ describe('AuthScreen', () => {
     render(<AuthScreen />)
     expect(screen.getByText('gearroom')).toBeInTheDocument()
   })
+
+  it('pokazuje plakietkę BETA przy logo i podpis autora w stopce', () => {
+    render(<AuthScreen />)
+    expect(screen.getByText('BETA')).toHaveAttribute('title', 'Wersja testowa — mogą zdarzyć się błędy')
+    expect(screen.getByText('© 2026 Mateusz Wróbel')).toBeInTheDocument()
+  })
 })
 
 // ── CAPTCHA (Cloudflare Turnstile) ──────────────────────────────────────────
