@@ -172,7 +172,7 @@ describe('AuthGate', () => {
 describe('AuthGate welcome', () => {
   it('calls loadWelcome(workspaceId) when needsStart', () => {
     renderMember({ mode: 'demo', workspaceId: null, dataStatus: 'idle' })
-    expect(loadWelcome).toHaveBeenCalledWith('w1')
+    expect(loadWelcome).toHaveBeenCalledWith('u1', 'w1')
   })
 
   it('does not load the welcome when already started or in demo phase', () => {
@@ -187,5 +187,22 @@ describe('AuthGate welcome', () => {
     resetOnboarding.mockClear()
     act(() => { useAuthStore.setState({ phase: 'signedOut' }) })
     expect(resetOnboarding).toHaveBeenCalled()
+  })
+
+  it('real store: open dialog, sign-out, other user signs in -> no dialog, loadWelcome with the new user', () => {
+    const real = useOnboardingStore.getInitialState()
+    const spy = vi.fn(async () => {})
+    useOnboardingStore.setState({ ...real, loadWelcome: spy })
+    renderMember()
+    act(() => { useOnboardingStore.setState({ dialog: 'welcome', helpOpen: true }) })
+    act(() => { useAuthStore.setState({ phase: 'signedOut', session: null, membership: null }) })
+    expect(useOnboardingStore.getState().dialog).toBeNull()
+    expect(useOnboardingStore.getState().helpOpen).toBe(false)
+    act(() => {
+      useGearStore.setState({ mode: 'demo', workspaceId: null, currentUserId: undefined, dataStatus: 'idle', startOnline })
+      useAuthStore.setState({ phase: 'member', session: sessionOf('u2'), membership: membershipOf('w1') })
+    })
+    expect(useOnboardingStore.getState().dialog).toBeNull()
+    expect(spy).toHaveBeenCalledWith('u2', 'w1')
   })
 })

@@ -47,7 +47,7 @@ describe('useOnboardingStore welcome', () => {
 
   it('welcomed false -> show + dialog welcome', async () => {
     fetchWelcomed.mockResolvedValue(false);
-    await useOnboardingStore.getState().loadWelcome('w1');
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
     expect(useOnboardingStore.getState().welcome).toBe('show');
     expect(useOnboardingStore.getState().dialog).toBe('welcome');
   });
@@ -56,32 +56,32 @@ describe('useOnboardingStore welcome', () => {
     for (const v of [true, null]) {
       useOnboardingStore.getState().reset();
       fetchWelcomed.mockResolvedValue(v);
-      await useOnboardingStore.getState().loadWelcome('w1');
+      await useOnboardingStore.getState().loadWelcome('u1', 'w1');
       expect(useOnboardingStore.getState().welcome).toBe('seen');
       expect(useOnboardingStore.getState().dialog).toBeNull();
     }
   });
 
   it('sessionStorage flag -> seen without RPC', async () => {
-    sessionStorage.setItem('gearroom.welcomed.w1', '1');
-    await useOnboardingStore.getState().loadWelcome('w1');
+    sessionStorage.setItem('gearroom.welcomed.u1.w1', '1');
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
     expect(fetchWelcomed).not.toHaveBeenCalled();
     expect(useOnboardingStore.getState().welcome).toBe('seen');
   });
 
   it('dismissWelcome(cards) marks once, stores flag, opens cards', async () => {
     fetchWelcomed.mockResolvedValue(false);
-    await useOnboardingStore.getState().loadWelcome('w1');
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
     useOnboardingStore.getState().dismissWelcome('cards');
     expect(markWelcomed).toHaveBeenCalledTimes(1);
     expect(useOnboardingStore.getState().dialog).toBe('cards');
     expect(useOnboardingStore.getState().welcome).toBe('seen');
-    expect(sessionStorage.getItem('gearroom.welcomed.w1')).toBe('1');
+    expect(sessionStorage.getItem('gearroom.welcomed.u1.w1')).toBe('1');
   });
 
   it('dismissWelcome(null) closes the dialog', async () => {
     fetchWelcomed.mockResolvedValue(false);
-    await useOnboardingStore.getState().loadWelcome('w1');
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
     useOnboardingStore.getState().dismissWelcome(null);
     expect(useOnboardingStore.getState().dialog).toBeNull();
   });
@@ -89,9 +89,9 @@ describe('useOnboardingStore welcome', () => {
   it('ignores a stale workspace result', async () => {
     let resolveA!: (v: boolean) => void;
     fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveA = r)));
-    const a = useOnboardingStore.getState().loadWelcome('wA');
+    const a = useOnboardingStore.getState().loadWelcome('u1', 'wA');
     fetchWelcomed.mockResolvedValueOnce(true);
-    await useOnboardingStore.getState().loadWelcome('wB');
+    await useOnboardingStore.getState().loadWelcome('u1', 'wB');
     resolveA(false);
     await a;
     expect(useOnboardingStore.getState().welcome).toBe('seen');
@@ -101,7 +101,7 @@ describe('useOnboardingStore welcome', () => {
   it('a result arriving after reset() is ignored', async () => {
     let resolveA!: (v: boolean) => void;
     fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveA = r)));
-    const a = useOnboardingStore.getState().loadWelcome('wA');
+    const a = useOnboardingStore.getState().loadWelcome('u1', 'wA');
     useOnboardingStore.getState().reset();
     resolveA(false);
     await a;
@@ -111,10 +111,43 @@ describe('useOnboardingStore welcome', () => {
 
   it('reset clears helpOpen, dialog and welcome', async () => {
     fetchWelcomed.mockResolvedValue(false);
-    await useOnboardingStore.getState().loadWelcome('w1');
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
     useOnboardingStore.getState().openHelp();
     useOnboardingStore.getState().reset();
     const s = useOnboardingStore.getState();
     expect([s.helpOpen, s.dialog, s.welcome]).toEqual([false, null, 'unknown']);
+  });
+
+  it('same workspace, other user: the first user\'s late answer is dropped', async () => {
+    let resolveA!: (v: boolean) => void;
+    fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveA = r)));
+    const a = useOnboardingStore.getState().loadWelcome('uA', 'w1');
+    useOnboardingStore.getState().reset();
+    fetchWelcomed.mockResolvedValueOnce(true);
+    await useOnboardingStore.getState().loadWelcome('uB', 'w1');
+    resolveA(false);
+    await a;
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+    expect(useOnboardingStore.getState().welcome).toBe('seen');
+  });
+
+  it('load -> dismiss -> late result of an earlier load does not reopen', async () => {
+    let resolveOld!: (v: boolean) => void;
+    fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveOld = r)));
+    const old = useOnboardingStore.getState().loadWelcome('u1', 'w1');
+    fetchWelcomed.mockResolvedValueOnce(false);
+    await useOnboardingStore.getState().loadWelcome('u1', 'w1');
+    useOnboardingStore.getState().dismissWelcome(null);
+    resolveOld(false);
+    await old;
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+    expect(useOnboardingStore.getState().welcome).toBe('seen');
+  });
+
+  it('the sessionStorage flag is per user', async () => {
+    sessionStorage.setItem('gearroom.welcomed.uA.w1', '1');
+    fetchWelcomed.mockResolvedValue(false);
+    await useOnboardingStore.getState().loadWelcome('uB', 'w1');
+    expect(useOnboardingStore.getState().dialog).toBe('welcome');
   });
 });

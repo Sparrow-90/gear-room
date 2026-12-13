@@ -44,7 +44,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!needsStart) return
     void startOnline(userId, workspaceId)
-    void loadWelcome(workspaceId)
+    void loadWelcome(userId, workspaceId)
   }, [needsStart, userId, workspaceId, startOnline, loadWelcome])
 
   // Logging out (or losing membership) must not leave the welcome / Help open for the next person.

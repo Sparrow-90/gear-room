@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { fetchWelcomed, markWelcomed } from '../data/welcome';
 
-const welcomedKey = (workspaceId: string) => `gearroom.welcomed.${workspaceId}`;
+const welcomedKey = (userId: string, workspaceId: string) => `gearroom.welcomed.${userId}.${workspaceId}`;
+
+/** Monotonic request id: bumped by every loadWelcome and reset, so late answers of older requests are dropped. */
+let requestSeq = 0;
 
 interface OnboardingState {
   helpOpen: boolean;
@@ -9,13 +12,13 @@ interface OnboardingState {
   dialog: 'welcome' | 'cards' | null;
   /** Welcome status of the current membership: not yet known, to be shown, or already seen. */
   welcome: 'unknown' | 'show' | 'seen';
-  /** Workspace whose welcome is being / was loaded; guards against stale async results. */
-  welcomeFor: string | null;
+  /** Membership whose welcome is being / was loaded (the sessionStorage key). */
+  welcomeFor: { userId: string; workspaceId: string } | null;
   openHelp(): void;
   closeHelp(): void;
   /** Closes Help and opens the tutorial cards; leaves the welcome flag alone. */
   startTutorial(): void;
-  loadWelcome(workspaceId: string): Promise<void>;
+  loadWelcome(userId: string, workspaceId: string): Promise<void>;
   dismissWelcome(next: 'cards' | null): void;
   reset(): void;
 }
@@ -28,11 +31,12 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
   openHelp: () => set({ helpOpen: true }),
   closeHelp: () => set({ helpOpen: false }),
   startTutorial: () => set({ helpOpen: false, dialog: 'cards' }),
-  loadWelcome: async (workspaceId) => {
-    set({ welcomeFor: workspaceId });
+  loadWelcome: async (userId, workspaceId) => {
+    const seq = ++requestSeq;
+    set({ welcomeFor: { userId, workspaceId } });
     let seen = false;
     try {
-      seen = sessionStorage.getItem(welcomedKey(workspaceId)) != null;
+      seen = sessionStorage.getItem(welcomedKey(userId, workspaceId)) != null;
     } catch {
       // storage unavailable: fall through to the database
     }
@@ -41,15 +45,16 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
       return;
     }
     const welcomed = await fetchWelcomed();
-    if (get().welcomeFor !== workspaceId) return;
+    if (seq !== requestSeq) return;
     if (welcomed === false) set({ welcome: 'show', dialog: 'welcome' });
     else set({ welcome: 'seen' });
   },
   dismissWelcome: (next) => {
-    const workspaceId = get().welcomeFor;
-    if (workspaceId) {
+    ++requestSeq; // a load still in flight must not reopen the dialog
+    const who = get().welcomeFor;
+    if (who) {
       try {
-        sessionStorage.setItem(welcomedKey(workspaceId), '1');
+        sessionStorage.setItem(welcomedKey(who.userId, who.workspaceId), '1');
       } catch {
         // best effort
       }
@@ -57,5 +62,8 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
     void markWelcomed();
     set({ welcome: 'seen', dialog: next });
   },
-  reset: () => set({ helpOpen: false, dialog: null, welcome: 'unknown', welcomeFor: null }),
+  reset: () => {
+    ++requestSeq;
+    set({ helpOpen: false, dialog: null, welcome: 'unknown', welcomeFor: null });
+  },
 }));
