@@ -335,4 +335,4 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - Stan „było powitanie” to prywatna kolumna `memberships.welcomed_at` + RPC `my_welcome_state` / `mark_welcomed` (migracja 23; wgrać do chmury przed aplikacją). `memberships` ma kolumnowy `SELECT`, więc nowe kolumny dopisuj do grantu. Konta z seeda są oznaczone jako powitane.
 - Testy: pgTAP dla migracji 23, jednostkowe komponentów `src/onboarding/`, nowe e2e `npm run e2e:welcome`; `e2e:auth` zamyka okno powitania po założeniu konta.
 - Poprawka e2e: `e2e:delete-account` szukał starego tekstu aktywności („Zwrot · GR-0001”); teraz „zwrot · Sony FX3”.
-- Znane (sprzed tej gałęzi): `e2e:team` scenariusz 2 nie znajduje maila (szablon potwierdzenia jest po polsku, test szuka „confirm”).
+- `e2e:team`: zaktualizowano dopasowanie maila potwierdzenia (polski temat, link `/potwierdz?token_hash=`).

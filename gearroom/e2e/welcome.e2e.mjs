@@ -78,6 +78,27 @@ async function scenario(name, fn) {
 const spotlight = (page) => page.getByRole('group', { name: 'Zacznij tutaj' })
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
+// The server flag, read through the user's own client (sessionStorage in the same tab could hide a broken RPC).
+async function expectServerWelcomed(email) {
+  const sb = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
+  const { error: se } = await sb.auth.signInWithPassword({ email, password: PASSWORD })
+  if (se) throw new Error(`sb sign-in ${email}: ${se.message}`)
+  const { data, error } = await sb.rpc('my_welcome_state')
+  if (error || !data?.ok || data.welcomed !== true) throw new Error(`my_welcome_state for ${email}: ${error?.message ?? JSON.stringify(data)}`)
+}
+// A fresh browser context (empty sessionStorage) logs the same user in: no welcome may appear.
+async function expectNoWelcomeInFreshContext(email, label) {
+  const ctx = await newCtx(); const page = await newPage(ctx, label)
+  await page.goto(APP)
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Zaloguj się' }).click()
+  await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
+  await page.waitForTimeout(2500)
+  if (await page.getByRole('dialog').count()) throw new Error(`welcome shown to ${email} in a fresh context`)
+  await ctx.close()
+}
+
 const adminEmail = `e2e-welcome-${stamp}@nowa.test`
 const memberEmail = `e2e-welcome-m-${stamp}@nowa.test`
 let adminCtx, admin, inviteToken
@@ -112,6 +133,8 @@ await scenario('2 reload: no welcome again', async () => {
   await admin.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
   await admin.waitForTimeout(2000)
   if (await admin.getByRole('dialog').count()) throw new Error('welcome reappeared after reload')
+  await expectServerWelcomed(adminEmail)
+  await expectNoWelcomeInFreshContext(adminEmail, 'admin-fresh')
 })
 
 await scenario('3 Pomoc: Urządzanie magazynu -> Uruchom -> cards -> Pomiń', async () => {
@@ -148,6 +171,8 @@ await scenario('4 member joins by code: welcome -> Przejdź do magazynu -> reloa
     await page.getByRole('button', { name: 'LISTA' }).waitFor({ timeout: 15000 })
     await page.waitForTimeout(2000)
     if (await page.getByRole('dialog').count()) throw new Error('welcome reappeared after reload')
+    await expectServerWelcomed(memberEmail)
+    await expectNoWelcomeInFreshContext(memberEmail, 'member-fresh')
     await account(page).click()
     await page.getByRole('menuitem', { name: 'Pomoc' }).click()
     const panel = page.getByRole('dialog', { name: 'Pomoc' })

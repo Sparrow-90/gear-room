@@ -127,8 +127,9 @@ async function mailLink(to, subjectPart) {
     const m = (list.messages ?? []).find((x) => !subjectPart || x.Subject.toLowerCase().includes(subjectPart))
     if (m) {
       const msg = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
-      const match = (msg.Text + ' ' + msg.HTML).match(/https?:\/\/[^\s"<>]*\/auth\/v1\/verify[^\s"<>]*/)
-      if (match) return match[0].replace(/&amp;/g, '&')
+      // The mail button links to the app (/potwierdz or /nowe-haslo) carrying token_hash.
+      const match = msg.HTML.match(/href="(https?:\/\/[^"]*\/(?:potwierdz|nowe-haslo)\?token_hash=[^"]*)"/)
+      if (match) return match[1].replace(/&amp;/g, '&')
     }
     await new Promise((r) => setTimeout(r, 500))
   }
@@ -208,7 +209,7 @@ await scenario('2 Mateusz invites a new account, which joins from onboarding and
   await ctxPage.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
   await ctxPage.getByRole('button', { name: 'Załóż konto' }).click()
   await ctxPage.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
-  await ctxPage.goto(await mailLink(NEW_EMAIL, 'confirm'))
+  await ctxPage.goto(await mailLink(NEW_EMAIL, 'potwierdź'))
   await ctxPage.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
   await ctxPage.getByText(/Studio A · uczestnik/).waitFor({ timeout: 10000 })
   await ctxPage.getByRole('button', { name: 'Dołącz do Studio A' }).click()
