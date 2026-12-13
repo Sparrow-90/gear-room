@@ -11,7 +11,7 @@ Dziś Supabase wysyła domyślne, angielskie maile („Confirm your signup / Fol
 - Dwa maile w jednym wspólnym układzie „Metka”: **potwierdzenie rejestracji** i **reset hasła**.
 - Po polsku, spójne wizualnie z aplikacją: czarny pasek z logo, szare tło, pomarańczowy kanciasty przycisk, etykiety mono wersalikami, „metka” w przerywanej ramce.
 - Przycisk i zapasowy link prowadzą na **domenę Gear Room**, nie Supabase (wariant B wybrany przez użytkownika).
-- Odporność na skanery linków (Outlook Safe Links, antywirusy), które „klikają” link i zużywają jednorazowy token.
+- Odporność na skanery linków, które pobierają adres bez uruchamiania aplikacji (zwykłe pobranie strony nie zużywa tokenu).
 
 ## Poza zakresem
 
@@ -42,7 +42,9 @@ Dziś Supabase wysyła domyślne, angielskie maile („Confirm your signup / Fol
 | | Opis | Za | Przeciw |
 |---|---|---|---|
 | A | Domyślny `{{ .ConfirmationURL }}` (link na `…supabase.co/auth/v1/verify`) | Same szablony, bez kodu | Obca, nieczytelna domena w mailu o haśle; skanery zużywają jednorazowy token → „link wygasł” |
-| **B (wybrane)** | Link na domenie aplikacji z `token_hash`; aplikacja wywołuje `verifyOtp` | Domena zgodna z aplikacją (dobra praktyka antyphishingowa); skanery nie uruchamiają JS, więc nie zużyją tokenu; działa na innym urządzeniu | Zmiana kodu, nowe ścieżki, testy i e2e |
+| **B (wybrane)** | Link na domenie aplikacji z `token_hash`; aplikacja wywołuje `verifyOtp` od razu po otwarciu strony | Domena zgodna z aplikacją (dobra praktyka antyphishingowa); skanery, które tylko pobierają stronę, nie zużyją tokenu; działa na innym urządzeniu | Zmiana kodu, nowe ścieżki, testy i e2e |
+
+Wariant pośredni (strona z przyciskiem „Potwierdź” przed `verifyOtp`, zalecany przez Supabase przeciw skanerom uruchamiającym JS) został odrzucony przez użytkownika na rzecz krótszej ścieżki; patrz decyzja 5.
 
 Wdrożenie szablonów: pliki w repo + `config.jsonc` (lokalnie Mailpit), do chmury użytkownik **wkleja** temat i HTML w panelu Supabase. `config push` odrzucone (patrz anty-cele).
 
@@ -52,6 +54,7 @@ Wdrożenie szablonów: pliki w repo + `config.jsonc` (lokalnie Mailpit), do chmu
 2. Styl: „Metka” (jak aplikacja), zaakceptowany na makiecie.
 3. Link na domenie Gear Room (B).
 4. Powitanie **„Cześć!” bez imienia** w obu mailach (powód: imię wpisuje rejestrujący, a mail trafia na niepotwierdzony adres; długość imienia nie jest ograniczona po stronie serwera).
+5. Link potwierdza się **od razu po otwarciu strony**, bez dodatkowego przycisku (wariant A). Ryzyko zaakceptowane świadomie: skanery uruchamiające JS (Supabase wymienia Microsoft Defender Safe Links) mogą zużyć token, zanim kliknie człowiek; wtedy osoba widzi ekran „link wygasł” i może się zarejestrować albo zresetować hasło ponownie. Strona z przyciskiem potwierdzenia to gotowa poprawka na później, gdyby problem wystąpił.
 
 ## Projekt
 
