@@ -95,13 +95,14 @@ export function helpSections(ctx: Ctx): HelpSection[] {
       group: 'setup',
       title: 'Jak dodać sprzęt?',
       adminOnly: true,
-      steps: [
-        ctx.hasExplore
-          ? 'Kliknij wolne miejsce na półce.'
-          : 'W LISTA otwórz kartę półki i kliknij wolne miejsce.',
-        'Wybierz Dodaj sprzęt tutaj.',
-        'Wpisz nazwę i kategorię.',
-      ],
+      steps: ctx.hasExplore
+        ? [
+            'Kliknij wolne miejsce na półce.',
+            'Wybierz Dodaj sprzęt tutaj.',
+            'Wpisz nazwę i kategorię.',
+            'Możesz też w LISTA kliknąć + DODAJ SPRZĘT i wybrać wolne miejsce w formularzu.',
+          ]
+        : ['W LISTA kliknij + DODAJ SPRZĘT.', 'Wpisz nazwę i kategorię.', 'Wybierz wolne miejsce.'],
     },
     {
       id: 'build',
@@ -124,7 +125,7 @@ export function helpSections(ctx: Ctx): HelpSection[] {
       adminOnly: true,
       steps: [
         'Otwórz zakładkę ZESPÓŁ.',
-        'Wybierz Zaproś osobę i wyślij zaproszenie e-mailem albo utwórz Link do dołączenia (Utwórz link).',
+        'Wybierz + Zaproś osobę i wyślij zaproszenie e-mailem albo utwórz Link do dołączenia (Utwórz link).',
       ],
     },
   ];
@@ -168,7 +169,7 @@ export function tutorialCards(ctx: Ctx): TutorialCard[] {
       title: 'Dodaj sprzęt',
       body: ctx.hasExplore
         ? 'Kliknij wolne miejsce na półce i wybierz Dodaj sprzęt tutaj. Wpisz nazwę i kategorię.'
-        : 'W LISTA otwórz kartę półki, kliknij wolne miejsce i wybierz Dodaj sprzęt tutaj. Wpisz nazwę i kategorię.',
+        : 'W LISTA kliknij + DODAJ SPRZĘT, wpisz nazwę i kategorię i wybierz wolne miejsce.',
       image: '/tutorial/add',
       imageAlt: 'Karta półki z wolnym miejscem i przyciskiem Dodaj sprzęt tutaj',
     });

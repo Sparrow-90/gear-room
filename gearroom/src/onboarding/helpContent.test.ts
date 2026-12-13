@@ -48,6 +48,20 @@ describe('helpSections', () => {
   });
 });
 
+describe('no explore add flow', () => {
+  it('points to + DODAJ SPRZĘT, not Dodaj sprzęt tutaj', () => {
+    const ctx = { ...base, hasExplore: false };
+    const texts = [
+      tutorialCards(ctx).find((c) => c.id === 'add')!.body,
+      helpSections(ctx).find((x) => x.id === 'add-gear')!.steps.join(' '),
+    ];
+    for (const t of texts) {
+      expect(t).not.toContain('Dodaj sprzęt tutaj');
+      expect(t).toContain('+ DODAJ SPRZĘT');
+    }
+  });
+});
+
 describe('texts', () => {
   it('contain no gendered forms', () => {
     const all: string[] = [HELP_ABOUT, ...Object.values(WELCOME).flat()];
