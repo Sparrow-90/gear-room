@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthGate } from './AuthGate'
 import { useGearStore } from '../store/useGearStore'
 import { useAuthStore, type AuthPhase } from './useAuthStore'
+import { useOnboardingStore } from '../onboarding/useOnboardingStore'
 
 const init = vi.fn(async () => {})
 const refreshMembership = vi.fn(async () => {})
@@ -15,6 +16,8 @@ function renderAt(phase: AuthPhase, extra: object = {}) {
 }
 
 const startOnline = vi.fn(async () => {})
+const loadWelcome = vi.fn(async () => {})
+const resetOnboarding = vi.fn()
 const reloadWorkspace = vi.fn(async () => true)
 
 const sessionOf = (id: string) => ({ user: { id } }) as never
@@ -33,6 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.getState().reset()
   useGearStore.setState(useGearStore.getInitialState())
+  useOnboardingStore.setState({ loadWelcome, reset: resetOnboarding })
 })
 
 describe('AuthGate', () => {
@@ -162,5 +166,26 @@ describe('AuthGate', () => {
     expect(refreshMembership).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Wyloguj' }))
     expect(signOut).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AuthGate welcome', () => {
+  it('calls loadWelcome(workspaceId) when needsStart', () => {
+    renderMember({ mode: 'demo', workspaceId: null, dataStatus: 'idle' })
+    expect(loadWelcome).toHaveBeenCalledWith('w1')
+  })
+
+  it('does not load the welcome when already started or in demo phase', () => {
+    renderMember()
+    expect(loadWelcome).not.toHaveBeenCalled()
+    renderAt('demo')
+    expect(loadWelcome).not.toHaveBeenCalled()
+  })
+
+  it('leaving the member phase calls reset()', () => {
+    renderMember()
+    resetOnboarding.mockClear()
+    act(() => { useAuthStore.setState({ phase: 'signedOut' }) })
+    expect(resetOnboarding).toHaveBeenCalled()
   })
 })

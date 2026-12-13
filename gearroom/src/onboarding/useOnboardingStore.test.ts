@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { fetchWelcomed, markWelcomed } = vi.hoisted(() => ({
+  fetchWelcomed: vi.fn(),
+  markWelcomed: vi.fn(async () => {}),
+}));
+vi.mock('../data/welcome', () => ({ fetchWelcomed, markWelcomed }));
+
 import { useOnboardingStore } from './useOnboardingStore';
 
 describe('useOnboardingStore', () => {
@@ -28,5 +35,86 @@ describe('useOnboardingStore dialog', () => {
     expect(useOnboardingStore.getState().dialog).toBe('cards');
     useOnboardingStore.getState().reset();
     expect(useOnboardingStore.getState().dialog).toBeNull();
+  });
+});
+
+describe('useOnboardingStore welcome', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    useOnboardingStore.getState().reset();
+  });
+
+  it('welcomed false -> show + dialog welcome', async () => {
+    fetchWelcomed.mockResolvedValue(false);
+    await useOnboardingStore.getState().loadWelcome('w1');
+    expect(useOnboardingStore.getState().welcome).toBe('show');
+    expect(useOnboardingStore.getState().dialog).toBe('welcome');
+  });
+
+  it('welcomed true or null -> seen, no dialog', async () => {
+    for (const v of [true, null]) {
+      useOnboardingStore.getState().reset();
+      fetchWelcomed.mockResolvedValue(v);
+      await useOnboardingStore.getState().loadWelcome('w1');
+      expect(useOnboardingStore.getState().welcome).toBe('seen');
+      expect(useOnboardingStore.getState().dialog).toBeNull();
+    }
+  });
+
+  it('sessionStorage flag -> seen without RPC', async () => {
+    sessionStorage.setItem('gearroom.welcomed.w1', '1');
+    await useOnboardingStore.getState().loadWelcome('w1');
+    expect(fetchWelcomed).not.toHaveBeenCalled();
+    expect(useOnboardingStore.getState().welcome).toBe('seen');
+  });
+
+  it('dismissWelcome(cards) marks once, stores flag, opens cards', async () => {
+    fetchWelcomed.mockResolvedValue(false);
+    await useOnboardingStore.getState().loadWelcome('w1');
+    useOnboardingStore.getState().dismissWelcome('cards');
+    expect(markWelcomed).toHaveBeenCalledTimes(1);
+    expect(useOnboardingStore.getState().dialog).toBe('cards');
+    expect(useOnboardingStore.getState().welcome).toBe('seen');
+    expect(sessionStorage.getItem('gearroom.welcomed.w1')).toBe('1');
+  });
+
+  it('dismissWelcome(null) closes the dialog', async () => {
+    fetchWelcomed.mockResolvedValue(false);
+    await useOnboardingStore.getState().loadWelcome('w1');
+    useOnboardingStore.getState().dismissWelcome(null);
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+  });
+
+  it('ignores a stale workspace result', async () => {
+    let resolveA!: (v: boolean) => void;
+    fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveA = r)));
+    const a = useOnboardingStore.getState().loadWelcome('wA');
+    fetchWelcomed.mockResolvedValueOnce(true);
+    await useOnboardingStore.getState().loadWelcome('wB');
+    resolveA(false);
+    await a;
+    expect(useOnboardingStore.getState().welcome).toBe('seen');
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+  });
+
+  it('a result arriving after reset() is ignored', async () => {
+    let resolveA!: (v: boolean) => void;
+    fetchWelcomed.mockReturnValueOnce(new Promise<boolean>((r) => (resolveA = r)));
+    const a = useOnboardingStore.getState().loadWelcome('wA');
+    useOnboardingStore.getState().reset();
+    resolveA(false);
+    await a;
+    expect(useOnboardingStore.getState().welcome).toBe('unknown');
+    expect(useOnboardingStore.getState().dialog).toBeNull();
+  });
+
+  it('reset clears helpOpen, dialog and welcome', async () => {
+    fetchWelcomed.mockResolvedValue(false);
+    await useOnboardingStore.getState().loadWelcome('w1');
+    useOnboardingStore.getState().openHelp();
+    useOnboardingStore.getState().reset();
+    const s = useOnboardingStore.getState();
+    expect([s.helpOpen, s.dialog, s.welcome]).toEqual([false, null, 'unknown']);
   });
 });
