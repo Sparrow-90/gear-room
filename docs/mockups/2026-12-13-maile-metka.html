@@ -1,0 +1,72 @@
+<h2>Metka: oba maile we wspólnym układzie</h2>
+<p class="subtitle">Ten sam szkielet (pasek z logo, etykieta kroku, nagłówek, tekst, przycisk, „metka” z ważnością i zapasowym linkiem, stopka). Zmieniają się tylko treść i etykieta. Uwagi do tekstu napisz w terminalu.</p>
+
+<style>
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(400px,1fr)); gap:1.25rem; align-items:start; }
+  .inbox { font:13px/1.4 -apple-system,Helvetica,Arial,sans-serif; background:#fff; color:#222; border:1px solid #ddd; border-bottom:none; padding:10px 14px; }
+  .inbox b { color:#000; } .inbox .pre { color:#777; } .inbox .from { color:#777; font-size:12px; }
+  .wrap { background:#d3d5d0; padding:22px 14px 26px; border:1px solid #ddd; }
+  .sans { font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif; }
+  .mono { font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace; }
+  .note { font-size:12px; color:var(--text-secondary); margin-top:.5rem; }
+</style>
+
+<div class="two">
+
+  <div>
+    <p class="label">1 · Potwierdzenie rejestracji</p>
+    <div class="inbox"><b>Gear Room</b> <span class="from">&lt;gearroom.powiadomienia@gmail.com&gt;</span><br><b>Potwierdź adres e-mail w Gear Room</b><br><span class="pre">Jedno kliknięcie i możesz założyć studio albo dołączyć do zespołu.</span></div>
+    <div class="wrap">
+      <div style="max-width:460px;margin:0 auto;border:1px solid #0e0e0e;background:#eeefeb;">
+        <div style="background:#0e0e0e;padding:14px 22px;"><span class="sans" style="color:#eeefeb;font-weight:800;font-size:21px;letter-spacing:-0.5px;">gearroom<span style="color:#e8743b;">.</span></span></div>
+        <div style="padding:26px 22px 6px;">
+          <div class="mono" style="font-size:11px;letter-spacing:1.5px;color:#555852;">REJESTRACJA · KROK 1 Z 2</div>
+          <div class="sans" style="font-size:25px;font-weight:800;line-height:1.15;color:#0e0e0e;margin:8px 0 14px;">Potwierdź swój adres e-mail</div>
+          <p class="sans" style="font-size:15px;line-height:1.55;color:#0e0e0e;margin:0 0 8px;">Cześć!</p>
+          <p class="sans" style="font-size:15px;line-height:1.55;color:#0e0e0e;margin:0 0 22px;">dzięki za rejestrację w Gear Room. Potwierdź adres, a potem załóż studio albo dołącz do zespołu.</p>
+          <a class="mono" style="display:inline-block;background:#e8743b;color:#0e0e0e;font-weight:700;font-size:13px;letter-spacing:1.5px;padding:15px 24px;border:1px solid #0e0e0e;text-decoration:none;">POTWIERDŹ ADRES →</a>
+          <div class="mono" style="margin:24px 0 0;border:1px dashed #9a9c96;padding:12px 14px;font-size:11px;color:#555852;line-height:1.7;">
+            <span style="color:#0e0e0e;">ADRES</span>&nbsp;&nbsp; ola@studio-b.pl<br>
+            <span style="color:#0e0e0e;">WAŻNY</span>&nbsp;&nbsp; 1 godzinę od wysłania<br>
+            <span style="color:#0e0e0e;">LINK</span>&nbsp;&nbsp;&nbsp; przycisk nie działa? skopiuj do przeglądarki:<br>
+            <span style="color:#0e0e0e;word-break:break-all;">https://gear-room-bice.vercel.app/potwierdz?token=…</span>
+          </div>
+        </div>
+        <p class="sans" style="padding:16px 22px 20px;margin:0;font-size:13px;line-height:1.55;color:#555852;">Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość. Bez potwierdzenia konto nie zostanie aktywowane.</p>
+        <div class="mono" style="border-top:1px solid #0e0e0e;padding:12px 22px;font-size:10px;letter-spacing:1px;color:#555852;line-height:1.7;">GEAR ROOM · <u>REGULAMIN</u> · <u>PRYWATNOŚĆ</u><br>KONTAKT: GEARROOM.POWIADOMIENIA@GMAIL.COM</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">2 · Reset hasła</p>
+    <div class="inbox"><b>Gear Room</b> <span class="from">&lt;gearroom.powiadomienia@gmail.com&gt;</span><br><b>Ustaw nowe hasło do Gear Room</b><br><span class="pre">Ktoś poprosił o zmianę hasła. Jeśli to Ty, link czeka w środku.</span></div>
+    <div class="wrap">
+      <div style="max-width:460px;margin:0 auto;border:1px solid #0e0e0e;background:#eeefeb;">
+        <div style="background:#0e0e0e;padding:14px 22px;"><span class="sans" style="color:#eeefeb;font-weight:800;font-size:21px;letter-spacing:-0.5px;">gearroom<span style="color:#e8743b;">.</span></span></div>
+        <div style="padding:26px 22px 6px;">
+          <div class="mono" style="font-size:11px;letter-spacing:1.5px;color:#555852;">KONTO · RESET HASŁA</div>
+          <div class="sans" style="font-size:25px;font-weight:800;line-height:1.15;color:#0e0e0e;margin:8px 0 14px;">Ustaw nowe hasło</div>
+          <p class="sans" style="font-size:15px;line-height:1.55;color:#0e0e0e;margin:0 0 8px;">Cześć!</p>
+          <p class="sans" style="font-size:15px;line-height:1.55;color:#0e0e0e;margin:0 0 22px;">dostaliśmy prośbę o zmianę hasła do Twojego konta. Kliknij przycisk i wpisz nowe hasło.</p>
+          <a class="mono" style="display:inline-block;background:#e8743b;color:#0e0e0e;font-weight:700;font-size:13px;letter-spacing:1.5px;padding:15px 24px;border:1px solid #0e0e0e;text-decoration:none;">USTAW NOWE HASŁO →</a>
+          <div class="mono" style="margin:24px 0 0;border:1px dashed #9a9c96;padding:12px 14px;font-size:11px;color:#555852;line-height:1.7;">
+            <span style="color:#0e0e0e;">KONTO</span>&nbsp;&nbsp; ola@studio-b.pl<br>
+            <span style="color:#0e0e0e;">WAŻNY</span>&nbsp;&nbsp; 1 godzinę, działa jeden raz<br>
+            <span style="color:#0e0e0e;">LINK</span>&nbsp;&nbsp;&nbsp; przycisk nie działa? skopiuj do przeglądarki:<br>
+            <span style="color:#0e0e0e;word-break:break-all;">https://gear-room-bice.vercel.app/nowe-haslo?token=…</span>
+          </div>
+        </div>
+        <p class="sans" style="padding:16px 22px 20px;margin:0;font-size:13px;line-height:1.55;color:#555852;"><b style="color:#0e0e0e;">To nie Ty?</b> Zignoruj tę wiadomość. Twoje hasło się nie zmieni, a bez tego linku nikt go nie ustawi.</p>
+        <div class="mono" style="border-top:1px solid #0e0e0e;padding:12px 22px;font-size:10px;letter-spacing:1px;color:#555852;line-height:1.7;">GEAR ROOM · <u>REGULAMIN</u> · <u>PRYWATNOŚĆ</u><br>KONTAKT: GEARROOM.POWIADOMIENIA@GMAIL.COM</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="section" style="margin-top:1.5rem">
+  <p class="label">Zmiany względem pierwszej makiety</p>
+  <p class="note">Neutralne „jeśli to nie Ty zakładasz konto” · powitanie „Cześć!” bez imienia (imię wpisuje rejestrujący, a mail idzie na niepotwierdzony adres) · „metka” w ramce z polami ADRES / WAŻNY / LINK, jak plakietka sprzętu w aplikacji · reset hasła ma mocniej zaznaczone „To nie Ty?”, bo to mail istotny dla bezpieczeństwa · logo jako tekst, nie obrazek (Gmail i Outlook często blokują obrazki, a tekst zawsze się pokaże; zamiast fontu Archivo będzie gruby Helvetica/Arial) · ważność 1 godzina (tak jest w ustawieniach lokalnych; w chmurze sprawdzimy).</p>
+  <p class="note">Adres zapasowego linku jest tu na domenie Gear Room. To zależy od wyboru technicznego, o który zapytam w terminalu.</p>
+</div>

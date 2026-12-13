@@ -36,6 +36,11 @@ beforeEach(() => {
 })
 
 describe('AuthGate', () => {
+  it('linkError pokazuje ekran LINK NIEAKTUALNY', () => {
+    renderAt('linkError', { linkError: 'email' })
+    expect(screen.getByRole('heading', { name: 'LINK NIEAKTUALNY' })).toBeInTheDocument()
+  })
+
   it('faza demo renderuje aplikację', () => {
     renderAt('demo')
     expect(screen.getByText('APP')).toBeInTheDocument()

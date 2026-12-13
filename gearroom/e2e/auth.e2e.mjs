@@ -42,12 +42,14 @@ const signOut = async (page) => {
   await account(page).click()
   await page.getByRole('menuitem', { name: 'Wyloguj' }).click()
 }
-async function newPage(ctx, label, { expectHttp400 = false } = {}) {
+async function newPage(ctx, label, { expectHttp400 = false, expectHttp403 = false } = {}) {
   const page = await ctx.newPage()
   page.on('console', (m) => {
     if (m.type() !== 'error') return
     // The wrong-password scenario legitimately makes the browser log one 400 from the auth endpoint.
     if (expectHttp400 && /status of 400/.test(m.text())) return
+    // A used or expired mail link makes the auth endpoint answer 403 (the app then shows LINK NIEAKTUALNY).
+    if (expectHttp403 && /status of 403/.test(m.text())) return
     consoleErrors.push(`[${label}] ${m.text()}`)
   })
   page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`))
@@ -82,12 +84,28 @@ async function mailLink(to, subjectPart) {
     const m = (list.messages ?? []).find((x) => !subjectPart || x.Subject.toLowerCase().includes(subjectPart))
     if (m) {
       const msg = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
-      const match = (msg.Text + ' ' + msg.HTML).match(/https?:\/\/[^\s"<>]*\/auth\/v1\/verify[^\s"<>]*/)
-      if (match) return match[0].replace(/&amp;/g, '&')
+      // The first href is the button: a link to the app (/potwierdz or /nowe-haslo) carrying token_hash.
+      const match = msg.HTML.match(/href="(https?:\/\/[^"]*\/(?:potwierdz|nowe-haslo)\?token_hash=[^"]*)"/)
+      if (match) return match[1].replace(/&amp;/g, '&')
     }
     await new Promise((r) => setTimeout(r, 500))
   }
   throw new Error(`No mail with link for ${to}`)
+}
+
+// The visible copy-paste fallback URL (the span after "skopiuj do przeglądarki:"), HTML-unescaped.
+async function mailTextLink(to, subjectPart) {
+  for (let i = 0; i < 40; i++) {
+    const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()
+    const m = (list.messages ?? []).find((x) => !subjectPart || x.Subject.toLowerCase().includes(subjectPart))
+    if (m) {
+      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
+      const match = msg.HTML.match(/skopiuj do przeglądarki:\s*<br\s*\/?>\s*<span[^>]*>\s*(https?:\/\/[^<\s]+)\s*<\/span>/)
+      if (match) return match[1].replace(/&amp;/g, '&')
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`No mail with text link for ${to}`)
 }
 
 async function scenario(name, fn) {
@@ -109,6 +127,8 @@ async function sbSignedIn(email, password) {
 
 const stamp = Date.now()
 let inviteToken = null
+let usedConfirmLink = null
+let usedResetLink = null
 
 // 1. Login / logout
 await scenario('1 login and logout (Mateusz)', async () => {
@@ -161,13 +181,24 @@ await scenario('3 sign-up, confirmation, create organization', async () => {
   await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
   await page.getByText(email).waitFor()
   await shots(page, '03-sprawdz-skrzynke')
-  const link = await mailLink(email, 'confirm')
+  const link = await mailLink(email, 'potwierdź')
   await page.goto(link)
   await page.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+  if (page.url().includes('token_hash')) throw new Error('token_hash not stripped from URL')
   await shots(page, '04-onboarding')
   await page.getByLabel('Nazwa organizacji').fill('Studio E2E')
   await page.getByRole('button', { name: 'Utwórz' }).click()
   await expectApp(page, 'Ewa')
+  await ctx.close()
+  usedConfirmLink = link
+})
+
+// 3b. The same confirmation link, already used, opened in a fresh browser (no session).
+await scenario('3b used confirmation link in a fresh browser', async () => {
+  if (!usedConfirmLink) throw new Error('scenario 3 gave no link')
+  const ctx = await newCtx(); const page = await newPage(ctx, 's3b', { expectHttp403: true })
+  await page.goto(usedConfirmLink)
+  await page.getByRole('heading', { name: 'LINK NIEAKTUALNY' }).waitFor({ timeout: 15000 })
   await ctx.close()
 })
 
@@ -190,7 +221,7 @@ await scenario('4 invite link across tabs', async () => {
   await page.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
   await page.getByRole('button', { name: 'Załóż konto' }).click()
   await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
-  const link = await mailLink(email, 'confirm')
+  const link = await mailLink(email, 'potwierdź')
   const tab2 = await newPage(ctx, 's4-tab2')
   await tab2.goto(link)
   await tab2.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
@@ -220,7 +251,57 @@ await scenario('4 invite link across tabs', async () => {
   }
 })
 
-// 5. Password reset for Ola
+// 4b. Invite link, confirmation opened on another "device" (new context, no shared localStorage): join must travel via `next`.
+await scenario('4b invite link confirmed on another device', async () => {
+  const admin = await sbSignedIn('mateusz@studio-a.test', PASSWORD)
+  try {
+    const { data, error } = await admin.rpc('create_invite_link')
+    if (error || !data?.ok) throw new Error(`create_invite_link failed: ${error?.message ?? JSON.stringify(data)}`)
+    const token = data.token
+    const email = `e2e-join2-${stamp}@nowa.test`
+    const ctx = await newCtx(); const page = await newPage(ctx, 's4b')
+    await page.goto(`${APP}/?join=${token}`)
+    await page.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }).click()
+    await page.getByLabel('Imię').fill('Jan Drugi')
+    await page.getByLabel('E-mail').fill(email)
+    await page.getByLabel('Hasło').fill(PASSWORD)
+    await page.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
+    await page.getByRole('button', { name: 'Załóż konto' }).click()
+    await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+    const link = await mailLink(email, 'potwierdź')
+    await ctx.close()
+    const ctx2 = await newCtx(); const other = await newPage(ctx2, 's4b-other')
+    await other.goto(link)
+    await other.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+    const codeValue = await other.getByLabel('Kod zaproszenia').inputValue()
+    if (!codeValue.includes(token)) throw new Error(`code field not prefilled on another device (got "${codeValue}")`)
+    await ctx2.close()
+
+    // Same flow, but the confirmation is opened through the visible copy-paste fallback link from the mail.
+    const email2 = `e2e-join3-${stamp}@nowa.test`
+    const ctx3 = await newCtx(); const page3 = await newPage(ctx3, 's4b-text')
+    await page3.goto(`${APP}/?join=${token}`)
+    await page3.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }).click()
+    await page3.getByLabel('Imię').fill('Jan Trzeci')
+    await page3.getByLabel('E-mail').fill(email2)
+    await page3.getByLabel('Hasło').fill(PASSWORD)
+    await page3.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
+    await page3.getByRole('button', { name: 'Załóż konto' }).click()
+    await page3.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+    const textLink = await mailTextLink(email2, 'potwierdź')
+    await ctx3.close()
+    const ctx4 = await newCtx(); const other2 = await newPage(ctx4, 's4b-text-other')
+    await other2.goto(textLink)
+    await other2.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+    const codeValue2 = await other2.getByLabel('Kod zaproszenia').inputValue()
+    if (!codeValue2.includes(token)) throw new Error(`code field not prefilled via the fallback text link (got "${codeValue2}")`)
+    await ctx4.close()
+  } finally {
+    await admin.rpc('revoke_invite_link')
+  }
+})
+
+// 6. Legal pages without signing in
 await scenario('6 legal pages without signing in', async () => {
   const ctx = await browser.newContext()
   const page = await newPage(ctx, 'legal')
@@ -235,6 +316,7 @@ await scenario('6 legal pages without signing in', async () => {
   console.log('OK    6 /regulamin and /polityka-prywatnosci open without signing in; back link returns to login')
 })
 
+// 5. Password reset for Ola
 await scenario('5 password reset (Ola)', async () => {
   const email = 'ola@studio-b.test'
   const ctx = await newCtx(); const page = await newPage(ctx, 's5')
@@ -244,9 +326,11 @@ await scenario('5 password reset (Ola)', async () => {
   await page.getByLabel('E-mail').fill(email)
   await page.getByRole('button', { name: 'Wyślij link' }).click()
   await page.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
-  const link = await mailLink(email, 'reset')
+  const link = await mailLink(email, 'hasło')
   await page.goto(link)
   await page.getByRole('heading', { name: 'NOWE HASŁO' }).waitFor({ timeout: 15000 })
+  if (page.url().includes('token_hash')) throw new Error('token_hash not stripped from URL')
+  usedResetLink = link
   await shots(page, '06-nowe-haslo')
   await page.getByLabel('Hasło').fill(NEW_PASSWORD)
   await page.getByRole('button', { name: 'Ustaw hasło' }).click()
@@ -256,6 +340,15 @@ await scenario('5 password reset (Ola)', async () => {
   await page.getByRole('heading', { name: 'LOGOWANIE' }).waitFor()
   await fillLogin(page, email, NEW_PASSWORD)
   await expectApp(page, 'Ola')
+  await ctx.close()
+})
+
+// 5b. The reset link, already used, in a fresh browser.
+await scenario('5b used reset link', async () => {
+  if (!usedResetLink) throw new Error('scenario 5 gave no link')
+  const ctx = await newCtx(); const page = await newPage(ctx, 's5b', { expectHttp403: true })
+  await page.goto(usedResetLink)
+  await page.getByRole('heading', { name: 'LINK NIEAKTUALNY' }).waitFor({ timeout: 15000 })
   await ctx.close()
 })
 

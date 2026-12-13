@@ -43,6 +43,22 @@
     {
       "source": "/polityka-prywatnosci/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/potwierdz",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/potwierdz/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/nowe-haslo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/nowe-haslo/",
+      "destination": "/index.html"
     }
   ]
 }

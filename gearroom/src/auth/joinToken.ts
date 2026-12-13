@@ -2,17 +2,19 @@ const KEY = 'gearroom-join-token'
 // localStorage (not per-tab) so the token survives the e-mail confirmation link opening in a new tab.
 const TTL_MS = 24 * 60 * 60 * 1000
 
+export function saveJoinToken(token: string): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ token, savedAt: Date.now() }))
+  } catch {
+    // Storage unavailable: the token is simply lost, the user can paste the link instead.
+  }
+}
+
 /** Stores the `?join=` token for later (it must survive sign-up, e-mail confirmation and sign-in) and strips it from the URL. */
 export function captureJoinToken(url: URL): void {
   const token = url.searchParams.get('join')
   if (token === null) return
-  if (token) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ token, savedAt: Date.now() }))
-    } catch {
-      // Storage unavailable: the token is simply lost, the user can paste the link instead.
-    }
-  }
+  if (token) saveJoinToken(token)
   url.searchParams.delete('join')
   try {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)

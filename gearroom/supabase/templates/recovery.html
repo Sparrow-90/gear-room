@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<title>Ustaw nowe hasło do Gear Room</title>
+</head>
+<body style="margin:0;padding:0;background-color:#d3d5d0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">Ktoś poprosił o zmianę hasła. Jeśli to Ty, link czeka w środku.&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#d3d5d0" style="background-color:#d3d5d0;">
+  <tr>
+    <td align="center" style="padding:24px 12px 28px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#eeefeb" style="width:100%;max-width:600px;background-color:#eeefeb;border:1px solid #0e0e0e;border-collapse:separate;">
+        <tr>
+          <td bgcolor="#0e0e0e" style="background-color:#0e0e0e;padding:14px 22px;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:21px;font-weight:800;letter-spacing:-0.5px;line-height:1.2;color:#eeefeb;">gearroom<span style="color:#e8743b;">.</span></td>
+        </tr>
+        <tr>
+          <td style="padding:26px 22px 6px;">
+            <div style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:11px;letter-spacing:1.5px;line-height:1.4;color:#555852;">KONTO · RESET HASŁA</div>
+            <h1 style="margin:8px 0 14px;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:25px;font-weight:800;line-height:1.15;color:#0e0e0e;">Ustaw nowe hasło</h1>
+            <p style="margin:0 0 8px;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0e0e0e;">Cześć!</p>
+            <p style="margin:0 0 22px;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0e0e0e;">Dostaliśmy prośbę o zmianę hasła do Twojego konta. Kliknij przycisk i wpisz nowe hasło.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+              <tr>
+                <td bgcolor="#e8743b" style="background-color:#e8743b;border:1px solid #0e0e0e;padding:15px 24px;mso-padding-alt:15px 24px 15px 24px;">
+                  <a href="{{ .SiteURL }}/nowe-haslo?token_hash={{ .TokenHash }}&type=recovery" target="_blank" style="display:block;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:13px;font-weight:700;letter-spacing:1.5px;line-height:1.2;color:#0e0e0e;text-decoration:none;">USTAW NOWE HASŁO →</a>
+                </td>
+              </tr>
+            </table>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border-collapse:separate;">
+              <tr>
+                <td style="border:1px dashed #9a9c96;padding:12px 14px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:11px;line-height:1.7;color:#555852;">
+                  <span style="color:#0e0e0e;">KONTO</span>&nbsp;&nbsp; {{ .Email }}<br>
+                  <span style="color:#0e0e0e;">WAŻNY</span>&nbsp;&nbsp; 1 godzinę, działa jeden raz<br>
+                  <span style="color:#0e0e0e;">LINK</span>&nbsp;&nbsp;&nbsp; przycisk nie działa? skopiuj do przeglądarki:<br>
+                  <span style="color:#0e0e0e;word-break:break-all;">{{ .SiteURL }}/nowe-haslo?token_hash={{ .TokenHash }}&type=recovery</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 22px 20px;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:#555852;"><b style="color:#0e0e0e;">To nie Ty?</b> Zignoruj tę wiadomość. Twoje hasło się nie zmieni, a bez tego linku nikt go nie ustawi.</td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #0e0e0e;padding:12px 22px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:10px;letter-spacing:1px;line-height:1.7;color:#555852;">GEAR ROOM · <a href="{{ .SiteURL }}/regulamin" target="_blank" style="color:#555852;text-decoration:underline;">REGULAMIN</a> · <a href="{{ .SiteURL }}/polityka-prywatnosci" target="_blank" style="color:#555852;text-decoration:underline;">PRYWATNOŚĆ</a><br>KONTAKT: <a href="mailto:gearroom.powiadomienia@gmail.com" style="color:#555852;text-decoration:none;">GEARROOM.POWIADOMIENIA@GMAIL.COM</a></td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

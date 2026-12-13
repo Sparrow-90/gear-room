@@ -29,6 +29,8 @@ npm run dev           # http://localhost:5173
 | Baza, logowanie, zmiany na żywo | Supabase Free, projekt `gear-room` (UE) | Schemat wyłącznie z migracji w `gearroom/supabase/migrations/`. |
 | Maile (potwierdzenie konta, reset hasła) | osobne konto Gmail jako SMTP w Supabase | Hasło do aplikacji Google wpisane tylko w panelu Supabase. |
 
+Uwaga: plik `gearroom/supabase/.temp/rest-version` zostawiony przez połączenie z chmurą może zablokować lokalne `npm run db:start` (przypina nieistniejący obraz postgrest) — na czas startu odsuń go na bok.
+
 **Zmienne w Vercelu (tylko środowisko Production):** `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Obie są publiczne. Nigdy nie dodawaj tam klucza `secret`/`service_role` ani hasła do bazy i nie włączaj integracji Supabase w Vercelu (wstrzykuje klucze secret).
 
 ## Utrzymanie
@@ -72,6 +74,17 @@ Brak wersji = konto założone przed wprowadzeniem zapisu (2026-12-08). Po usuni
 1. Sprawdź folder Spam u odbiorcy.
 2. Supabase → Authentication → Logs: błędy SMTP.
 3. Jeśli Google zablokował wysyłkę albo unieważnił hasło do aplikacji: wygeneruj nowe (myaccount.google.com/apppasswords na koncie powiadomień) i wpisz je w Supabase → Authentication → Emails → SMTP Settings.
+
+### Maile konta (szablony)
+- Pliki: `gearroom/supabase/templates/confirmation.html` (potwierdzenie konta) i `recovery.html` (reset hasła). Lokalnie ładuje je Supabase z ustawień szablonów; w chmurze trzeba wkleić je ręcznie w panelu. Linki w mailach prowadzą na domenę aplikacji (`/potwierdz`, `/nowe-haslo`), nie na adres Supabase.
+- **Kolejność wdrożenia:** najpierw aplikacja na produkcji (strony `/potwierdz` i `/nowe-haslo`), dopiero potem panel Supabase. W odwrotnej kolejności nowe maile prowadziłyby na nieistniejące strony.
+- Panel Supabase:
+  - Authentication → URL Configuration: Site URL `https://gear-room-bice.vercel.app` (bez końcowego `/`), Redirect URLs `https://gear-room-bice.vercel.app/**`.
+  - Email OTP Expiration: gdy wartość ≠ 3600 s, popraw tekst „1 godzinę” w obu szablonach.
+  - Emails → Templates: „Confirm signup” i „Reset password” — temat („Potwierdź adres e-mail w Gear Room”, „Ustaw nowe hasło do Gear Room”) oraz HTML z pliku.
+  - SMTP Settings → Sender name: „Gear Room”.
+- Test na produkcji: rejestracja i reset hasła; sprawdź wygląd w Gmail (web i telefon, tryb ciemny).
+- Plan B, gdy skanery linków w skrzynkach zużywają jednorazowy link: strona pośrednia z przyciskiem, który dopiero weryfikuje link (decyzja 5 w specyfikacji `docs/superpowers/specs/2026-12-13-maile-auth-design.md`).
 
 ### Usuwanie kont (RODO)
 - Kto chce zniknąć, robi to sam: avatar → „Usuń konto”. Funkcja `delete_account` usuwa imię, e-mail, avatar, stanowisko i członkostwo oraz zaproszenia wystawione na ten e-mail; jedyna osoba w studiu usuwa razem z kontem całe studio (pokój, sprzęt, historia).

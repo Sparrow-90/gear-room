@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Branded Polish auth e-mails. Restart (npm run db:stop && npm run db:start) to reload them.
+      // The same HTML is pasted into the cloud dashboard (Authentication > Email Templates).
+      "template": {
+        "confirmation": {
+          "subject": "Potwierdź adres e-mail w Gear Room",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Ustaw nowe hasło do Gear Room",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -29,6 +29,20 @@ describe('AuthScreen', () => {
     expect(signIn).toHaveBeenCalledWith('a@b.pl', 'tajne1234')
   })
 
+  it('onSignedIn po udanym logowaniu, nie po nieudanym', async () => {
+    const onSignedIn = vi.fn()
+    const user = userEvent.setup()
+    render(<AuthScreen onSignedIn={onSignedIn} />)
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl')
+    await user.type(screen.getByLabelText('Hasło'), 'tajne1234')
+    signIn.mockResolvedValueOnce({ ok: false, message: 'Nieprawidłowy e-mail lub hasło.' })
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(onSignedIn).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+  })
+
   it('błąd logowania pokazuje alert i nie czyści pól', async () => {
     signIn.mockResolvedValue({ ok: false, message: 'Nieprawidłowy e-mail lub hasło.' })
     const user = userEvent.setup()

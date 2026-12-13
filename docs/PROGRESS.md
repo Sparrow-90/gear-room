@@ -323,3 +323,8 @@ Plan: `docs/superpowers/plans/2026-12-03-chmura-darmowa.md`.
 - **Zapis akceptacji** (2026-12-08): przy rejestracji do metadanych konta trafia `terms_version` (= `LEGAL_VERSION` w `src/ui/legal/legalRoute.ts`, obecnie `2026-12-09`); data akceptacji = `auth.users.created_at` (zegar serwera). Konta sprzed tej zmiany nie mają wpisu. Przy zmianie Regulaminu zmień `LEGAL_VERSION` razem z `LEGAL_EFFECTIVE`.
 - Zmiana treści dokumentów: edytuj `legalTexts.tsx` i datę w `legalRoute.ts`; o istotnych zmianach poinformuj użytkowników e-mailem (Regulamin: 7 dni wcześniej).
 - Testy: `LegalPage.test.tsx`, `AuthScreen`/`OnboardingScreen`/`TopBar`; E2E `e2e:auth` scenariusz 6 (strony bez logowania), rejestracja zaznacza pole.
+
+## Maile konta na domenie aplikacji (gałąź `feat/email-templates`, 2026-12-13)
+- Maile potwierdzenia i resetu hasła mają polską, markową treść (`gearroom/supabase/templates/`); linki prowadzą na `/potwierdz` i `/nowe-haslo` w aplikacji, która sama weryfikuje `token_hash`. Zużyty lub wygasły link pokazuje ekran „LINK NIEAKTUALNY”; token znika z adresu.
+- E2E `e2e:auth`: nowe scenariusze 3b, 4b (potwierdzenie na innym urządzeniu zachowuje zaproszenie przez `next`) i 5b.
+- Wdrożenie do chmury: aplikacja, potem panel Supabase (szczegóły: `docs/UTRZYMANIE.md`, „Maile konta (szablony)”).
