@@ -25,7 +25,8 @@ mkdirSync(OUT, { recursive: true })
 if (DEBUG) mkdirSync(DEBUG, { recursive: true })
 
 // Own Vite server in demo mode: empty Supabase env in the process env wins over .env files.
-const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
+// Spawned directly with node (not via npx), so killing it really stops the server and frees the port.
+const vite = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort'], {
   cwd: ROOT,
   env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -36,6 +37,7 @@ vite.stderr.on('data', (d) => { viteLog += d })
 let browser
 const cleanup = () => { try { vite.kill('SIGTERM') } catch { /* already gone */ } }
 process.on('exit', cleanup)
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(); process.exit(130) })
 const fail = async (code, msg) => { console.error(msg); await browser?.close().catch(() => {}); cleanup(); process.exit(code) }
 
 try {
@@ -65,6 +67,7 @@ try {
   const run = async (variant, viewport, shots) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 })
     const page = await ctx.newPage()
+    await page.clock.setFixedTime(new Date(2026, 11, 1, 10, 0, 0)) // fixed „now”: reproducible timestamps in the shots
     await page.addInitScript(() => { try { sessionStorage.clear() } catch { /* ignore */ } })
     await page.goto(APP)
     try { await page.getByRole('button', { name: 'Reset demo' }).waitFor({ timeout: 15000 }) } catch { await fail(2, 'to nie jest tryb demo (brak przycisku „Reset demo”)') }
