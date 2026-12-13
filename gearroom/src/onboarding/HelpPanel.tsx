@@ -25,8 +25,14 @@ function Step({ text }: { text: string }) {
   );
 }
 
+/** Mounts the body only while open, so the accordion starts with the first item expanded on every opening. */
 export function HelpPanel({ hasExplore }: { hasExplore: boolean }) {
   const open = useOnboardingStore((s) => s.helpOpen);
+  return open ? <HelpPanelBody hasExplore={hasExplore} /> : null;
+}
+
+function HelpPanelBody({ hasExplore }: { hasExplore: boolean }) {
+  const open = true;
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const role = useGearStore((s) => (s.data.users.find((u) => u.id === s.currentUserId)?.role === 'admin' ? 'admin' : 'member'));
   const panelRef = useRef<HTMLElement>(null);

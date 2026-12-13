@@ -61,6 +61,17 @@ describe('HelpPanel', () => {
     expect(qs[0]).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('reopening resets the accordion to only the first item expanded', async () => {
+    setup();
+    let qs = screen.getAllByRole('button', { name: /\?$/ });
+    await userEvent.click(qs[1]);
+    await userEvent.click(qs[0]);
+    act(() => useOnboardingStore.getState().closeHelp());
+    act(() => useOnboardingStore.getState().openHelp());
+    qs = screen.getAllByRole('button', { name: /\?$/ });
+    expect(qs.map((q) => q.getAttribute('aria-expanded'))).toEqual(['true', ...qs.slice(1).map(() => 'false')]);
+  });
+
   it('focuses the heading on open; Escape and × close it and focus returns to Konto', async () => {
     setup();
     expect(screen.getByRole('heading', { name: 'Pomoc' })).toHaveFocus();
