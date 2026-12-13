@@ -100,7 +100,7 @@ Kolory z `src/styles/tokens.css`: tło `#d3d5d0`, karta `#eeefeb`, tusz `#0e0e0e
   - Błąd (wygasł, już użyty, niepoprawny) → ekran błędu linku (poniżej). Błąd sieci → istniejący komunikat sieciowy.
 - Stare linki (`#access_token=…` z domyślnego szablonu) nadal działają przez `detectSessionInUrl`, bez zmian.
 - Nowe strony nie potrzebują CAPTCHA: endpoint `/verify` w GoTrue jest tylko za limitem zapytań, nie za Turnstile. Nie dodawać widgetu.
-- Nieudane `verifyOtp` przy istniejącej sesji (*decyzja wykonawcy*): przy **potwierdzeniu** wygrywa istniejąca sesja tego samego konta (konto jest już potwierdzone) i aplikacja idzie normalną ścieżką (onboarding albo member). Przy **resecie** zawsze ekran błędu: zużyty link nie może otwierać ustawiania hasła.
+- Nieudane `verifyOtp` przy istniejącej sesji (*decyzja wykonawcy*): przy **potwierdzeniu** wygrywa każda istniejąca sesja, bo nieudane `verifyOtp` nie zwraca użytkownika i nie da się ustalić, którego konta dotyczył link, więc aplikacja idzie normalną ścieżką (onboarding albo member). Przy **resecie** zawsze ekran błędu: zużyty link nie może otwierać ustawiania hasła.
 
 ### Ekran błędu linku
 

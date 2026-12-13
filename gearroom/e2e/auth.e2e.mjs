@@ -93,6 +93,21 @@ async function mailLink(to, subjectPart) {
   throw new Error(`No mail with link for ${to}`)
 }
 
+// The visible copy-paste fallback URL (the span after "skopiuj do przeglądarki:"), HTML-unescaped.
+async function mailTextLink(to, subjectPart) {
+  for (let i = 0; i < 40; i++) {
+    const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()
+    const m = (list.messages ?? []).find((x) => !subjectPart || x.Subject.toLowerCase().includes(subjectPart))
+    if (m) {
+      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
+      const match = msg.HTML.match(/skopiuj do przeglądarki:\s*<br\s*\/?>\s*<span[^>]*>\s*(https?:\/\/[^<\s]+)\s*<\/span>/)
+      if (match) return match[1].replace(/&amp;/g, '&')
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`No mail with text link for ${to}`)
+}
+
 async function scenario(name, fn) {
   try {
     await fn()
@@ -261,12 +276,32 @@ await scenario('4b invite link confirmed on another device', async () => {
     const codeValue = await other.getByLabel('Kod zaproszenia').inputValue()
     if (!codeValue.includes(token)) throw new Error(`code field not prefilled on another device (got "${codeValue}")`)
     await ctx2.close()
+
+    // Same flow, but the confirmation is opened through the visible copy-paste fallback link from the mail.
+    const email2 = `e2e-join3-${stamp}@nowa.test`
+    const ctx3 = await newCtx(); const page3 = await newPage(ctx3, 's4b-text')
+    await page3.goto(`${APP}/?join=${token}`)
+    await page3.getByRole('button', { name: 'Nie masz konta? Zarejestruj się' }).click()
+    await page3.getByLabel('Imię').fill('Jan Trzeci')
+    await page3.getByLabel('E-mail').fill(email2)
+    await page3.getByLabel('Hasło').fill(PASSWORD)
+    await page3.getByRole('checkbox', { name: /Akceptuję Regulamin/ }).check()
+    await page3.getByRole('button', { name: 'Załóż konto' }).click()
+    await page3.getByRole('heading', { name: 'SPRAWDŹ SKRZYNKĘ' }).waitFor()
+    const textLink = await mailTextLink(email2, 'potwierdź')
+    await ctx3.close()
+    const ctx4 = await newCtx(); const other2 = await newPage(ctx4, 's4b-text-other')
+    await other2.goto(textLink)
+    await other2.getByRole('heading', { name: 'DOŁĄCZ DO ORGANIZACJI' }).waitFor({ timeout: 15000 })
+    const codeValue2 = await other2.getByLabel('Kod zaproszenia').inputValue()
+    if (!codeValue2.includes(token)) throw new Error(`code field not prefilled via the fallback text link (got "${codeValue2}")`)
+    await ctx4.close()
   } finally {
     await admin.rpc('revoke_invite_link')
   }
 })
 
-// 5. Password reset for Ola
+// 6. Legal pages without signing in
 await scenario('6 legal pages without signing in', async () => {
   const ctx = await browser.newContext()
   const page = await newPage(ctx, 'legal')
@@ -281,6 +316,7 @@ await scenario('6 legal pages without signing in', async () => {
   console.log('OK    6 /regulamin and /polityka-prywatnosci open without signing in; back link returns to login')
 })
 
+// 5. Password reset for Ola
 await scenario('5 password reset (Ola)', async () => {
   const email = 'ola@studio-b.test'
   const ctx = await newCtx(); const page = await newPage(ctx, 's5')
