@@ -1,16 +1,15 @@
-/* Small mono tag after the wordmark, framed like the app's labels ("metka"). Sized in em so it follows the logo. */
+/* Quiet mono tag after the wordmark: no frame, muted ink, so it informs without competing with the logo.
+   --muted keeps readable contrast (4.9:1 on --bg). Sized in em so it follows the logo. */
 .beta-badge {
   display: inline-block;
-  margin-left: 0.45em;
-  padding: 0.18em 0.4em 0.12em;
-  border: 1px solid var(--ink);
+  margin-left: 0.4em;
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 400;
   font-stretch: normal;
   font-size: max(0.4em, 9px);
   line-height: 1;
-  letter-spacing: 0.12em;
-  vertical-align: 0.55em;
-  color: var(--ink);
+  letter-spacing: 0.14em;
+  vertical-align: 0.6em;
+  color: var(--muted);
   cursor: default;
 }
