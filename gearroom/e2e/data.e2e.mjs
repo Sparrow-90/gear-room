@@ -227,7 +227,7 @@ await scenario('6 Piotrek returns FX3 as needing attention, Mateusz sees status 
   await c.getByText('Zgłoszona usterka').waitFor({ timeout: 5000 })
   await c.getByText('Pęknięty osłonowy filtr E2E').waitFor({ timeout: 5000 })
   await mateusz.getByRole('button', { name: 'AKTYWNOŚĆ' }).click()
-  await mateusz.getByText(/Piotrek · Zwrot · GR-0001/).first().waitFor()
+  await mateusz.getByText(/Piotrek · zwrot · Sony FX3 GR-0001/).first().waitFor()
 })
 
 await scenario('6b Mateusz adds headphones: listed in the Słuchawki group, still there after reload', async () => {
