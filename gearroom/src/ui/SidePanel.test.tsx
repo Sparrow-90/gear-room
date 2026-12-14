@@ -55,10 +55,34 @@ describe('SidePanelContent — dodawanie z pustego miejsca', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Dodano sprzęt.');
   });
 
-  it('członek nie widzi „Dodaj sprzęt tutaj”', () => {
+  it('członek nie widzi „Dodaj sprzęt tutaj”, tylko informację, że sprzęt dodaje admin', () => {
     act(() => useGearStore.getState().select({ kind: 'slot', id: 'A-3-3' }));
     render(<SidePanelContent />);
     expect(screen.queryByRole('button', { name: 'Dodaj sprzęt tutaj' })).not.toBeInTheDocument();
+    expect(screen.getByText('Sprzęt na regałach dodaje admin studia.')).toBeInTheDocument();
+  });
+
+  it('admin, widok regału: „+ Dodaj” przy każdym wolnym miejscu otwiera NOWY SPRZĘT z tym miejscem', async () => {
+    const user = userEvent.setup();
+    const { data } = useGearStore.getState();
+    const fixtureId = data.slots.find((s) => s.id === 'A-3-3')!.fixtureId;
+    const taken = new Set(data.assets.map((a) => a.homeSlotId));
+    const freeCount = data.slots.filter((s) => s.fixtureId === fixtureId && !taken.has(s.id)).length;
+    act(() => {
+      useGearStore.getState().setCurrentUser('u-admin');
+      useGearStore.getState().select({ kind: 'fixture', id: fixtureId });
+    });
+    render(<SidePanelContent />);
+    expect(screen.getAllByRole('button', { name: /^Dodaj sprzęt w miejscu / })).toHaveLength(freeCount);
+    await user.click(screen.getByRole('button', { name: 'Dodaj sprzęt w miejscu A·3·3' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Miejsce')).toHaveValue('A-3-3');
+  });
+
+  it('członek, widok regału: wolne miejsca bez przycisku', () => {
+    const fixtureId = useGearStore.getState().data.slots.find((s) => s.id === 'A-3-3')!.fixtureId;
+    act(() => useGearStore.getState().select({ kind: 'fixture', id: fixtureId }));
+    render(<SidePanelContent />);
+    expect(screen.queryByRole('button', { name: /^Dodaj sprzęt w miejscu / })).not.toBeInTheDocument();
   });
 
   it('miejsce zajęte (także przez lastSlotId) nie ma „Dodaj sprzęt tutaj”', () => {

@@ -70,6 +70,7 @@ export function SidePanelContent() {
   } else if (selection.kind === 'fixture') {
     const fixture = data.fixtures.find((f) => f.id === selection.id);
     const slots = data.slots.filter((s) => s.fixtureId === selection.id);
+    const occupied = occupiedSlotIds(data);
     body = (
       <section>
         <h2>{fixture?.label ?? 'Regał'}</h2>
@@ -88,7 +89,20 @@ export function SidePanelContent() {
                     {returnedHereText(returnedHere)}
                   </button>
                 ) : (
-                  <span>Wolne miejsce</span>
+                  <>
+                    <span className="side-panel__slot-free">Wolne miejsce</span>
+                    {/* Admin: add straight from the rack list (the small slot marker in the scene is easy to miss). */}
+                    {isAdmin && !occupied.has(slot.id) && (
+                      <button
+                        type="button"
+                        className="btn side-panel__slot-add"
+                        aria-label={`Dodaj sprzęt w miejscu ${slot.label}`}
+                        onClick={() => setAddToSlot(slot.id)}
+                      >
+                        + Dodaj
+                      </button>
+                    )}
+                  </>
                 )}
               </li>
             );
@@ -118,6 +132,7 @@ export function SidePanelContent() {
             Dodaj sprzęt tutaj
           </button>
         )}
+        {!isAdmin && slot && free && <p className="side-panel__hint side-panel__note">Sprzęt na regałach dodaje admin studia.</p>}
       </section>
     );
   }
