@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { isEditable } from './isEditable';
 import './BottomSheet.css';
 
 interface BottomSheetProps {
@@ -22,12 +23,6 @@ interface BottomSheetProps {
 export function BottomSheet({ open, onClose, title, docked = false, onCollapse, children }: BottomSheetProps) {
   if (!open && !docked) return null;
   return <OpenSheet onClose={onClose} title={title} docked={docked} onCollapse={onCollapse}>{children}</OpenSheet>;
-}
-
-/** Escape inside a form field belongs to the field; closing the sheet there would discard the form. */
-function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.matches('input, textarea, select') || target.isContentEditable;
 }
 
 function OpenSheet({ onClose, title, docked, onCollapse, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {

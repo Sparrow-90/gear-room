@@ -5,6 +5,7 @@ import { OnboardingScreen } from '../ui/auth/OnboardingScreen'
 import '../ui/auth/AuthScreen.css'
 import { useGearStore } from '../store/useGearStore'
 import { useAuthStore } from './useAuthStore'
+import { useOnboardingStore } from '../onboarding/useOnboardingStore'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const phase = useAuthStore((s) => s.phase)
@@ -24,6 +25,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const stopOnline = useGearStore((s) => s.stopOnline)
   const notMember = useGearStore((s) => s.mode === 'online' && s.lastError === 'NOT_MEMBER')
 
+  const loadWelcome = useOnboardingStore((s) => s.loadWelcome)
+  const resetOnboarding = useOnboardingStore((s) => s.reset)
+
   const userId = session?.user.id ?? null
   const workspaceId = membership?.workspaceId ?? null
   // The store holds another account's (or no) data: never render it, load this account's workspace first.
@@ -38,8 +42,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [phase, dataError])
 
   useEffect(() => {
-    if (needsStart) void startOnline(userId, workspaceId)
-  }, [needsStart, userId, workspaceId, startOnline])
+    if (!needsStart) return
+    void startOnline(userId, workspaceId)
+    void loadWelcome(userId, workspaceId)
+  }, [needsStart, userId, workspaceId, startOnline, loadWelcome])
+
+  // Logging out (or losing membership) must not leave the welcome / Help open for the next person.
+  useEffect(() => {
+    if (phase !== 'member') resetOnboarding()
+  }, [phase, resetOnboarding])
 
   // An RPC said we are no longer a member: drop the organisation's data and re-read the membership (usually lands on
   // onboarding). refreshMembership leaves the `member` phase synchronously, so the store is not restarted meanwhile.

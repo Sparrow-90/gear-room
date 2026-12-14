@@ -10,7 +10,8 @@
   --ok: #2e7d32; /* live status dot (graphic): 4.05:1 on --panel, 3.47:1 on --bg */
   --paper: #eeefeb; /* lightest surface: available chip, thumbnail tiles. --ink on it 16.7:1, --muted 6.3:1 */
   --paper-hi: #fff; /* brightest ground: the selected list row. --ink on it 19.3:1, --muted 7.2:1 */
-  --line-soft: 1px solid #b9bbb5; /* quiet divider / tile edge (decorative, not a boundary that must be seen) */
+  --line-soft-color: #b9bbb5; /* the colour alone, for text-decoration and the like */
+  --line-soft: 1px solid var(--line-soft-color); /* quiet divider / tile edge (decorative, not a boundary that must be seen) */
   /* Asset status chips (shared.css .status-badge), each with a 7 px decorative dot before the text (the text carries the status):
      AVAILABLE  --paper ground, 1px --ink border, --ink text 16.7:1, --ok dot (4.4:1 on --paper).
      CHECKED_OUT --ink ground, white text 19.3:1, white dot.

@@ -5,6 +5,7 @@ Instrukcja dla deweloperów. Opis projektu i instrukcja testu: [README](../READM
 - **Kod aplikacji:** `gearroom/` (React + Vite + three.js, Supabase)
 - **Postęp i decyzje:** [`docs/PROGRESS.md`](PROGRESS.md), plany i specyfikacje w [`docs/superpowers/`](superpowers/)
 - **Zrzuty do README:** `npm run shots:readme` robi zrzuty z lokalnej bazy (konto Mateusza z seeda, serwer `npm run dev`). Obecne zrzuty powstały na ręcznie przygotowanych danych testowych Studia A (meble z trybu budowy, ok. 20 sprzętów, wypożyczenia, avatary) — na samym seedzie wyjdą uboższe.
+- **Zrzuty samouczka:** `npm run shots:tutorial` (w `gearroom/`) robi zrzuty z danych demo (fikcyjne Studio A, bez kont i bazy; skrypt sam uruchamia Vite na :5175) do `gearroom/public/tutorial/`. Odśwież je po każdej zmianie wyglądu ekranów pokazanych w samouczku (karta sprzętu, tryb budowy, układ topbaru, kolory) i zacommituj zmienione pliki `.webp`.
 
 ## Praca lokalna
 
@@ -40,6 +41,10 @@ Uwaga: plik `gearroom/supabase/.temp/rest-version` zostawiony przez połączenie
 2. Podgląd tego, co trafi do chmury: `npx supabase db push --remote --dry-run`.
 3. Wgranie: `npx supabase db push --remote` (bez `--include-seed` — dane testowe nigdy nie trafiają do chmury).
 4. Kontrola: `npx supabase db advisors --remote`.
+
+**Okno powitania (migracja `20261213000023_welcome.sql`):** aplikacja wywołuje nowe RPC `my_welcome_state` i `mark_welcomed`, więc tę migrację wgraj do chmury **przed** wdrożeniem aplikacji; inaczej ekran powitania po cichu się nie pokaże (zapytanie o stan zwraca błąd, a aplikacja traktuje to jak brak danych). Vercel buduje `main` automatycznie, więc tę migrację wgraj do bazy produkcyjnej **przed scaleniem PR do `main`** (`npx supabase db push --remote`).
+
+**Kontrakt `memberships`:** tabela ma kolumnowy `SELECT` (`grant select (…) on public.memberships to authenticated`), bo `welcomed_at` jest prywatne. `select *` z klienta kończy się błędem. Każda nowa kolumna `memberships`, którą klient ma czytać, musi trafić do tego grantu (w tej samej migracji); kolumn prywatnych nie dodawaj.
 
 > ⚠️ **Nigdy nie uruchamiaj `supabase config push`** na podłączony projekt: `config.jsonc` ma adresy `localhost` i nadpisałby ustawienia logowania w chmurze. Ustawienia Auth zmieniaj w panelu Supabase.
 
