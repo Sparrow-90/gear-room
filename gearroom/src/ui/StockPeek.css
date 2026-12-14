@@ -14,7 +14,7 @@
   padding: 0 0 env(safe-area-inset-bottom);
   font: inherit;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-ui);
   color: var(--ink);
   text-align: left;
   background: var(--panel);
@@ -27,9 +27,9 @@
 .stock-peek[hidden] { display: none; }
 .stock-peek__grip { grid-column: 1 / -1; justify-self: center; width: 48px; height: 4px; margin: 8px 0 2px; background: var(--ink); }
 .stock-peek__text { min-width: 0; padding: 8px 14px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stock-peek__text b { font-family: var(--font-display); font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+.stock-peek__text b { font-family: var(--font-display); font-weight: 800; font-size: var(--text-h3); font-variant-numeric: tabular-nums; }
 .stock-peek__warn[data-warn] { background: var(--accent); color: var(--accent-ink); padding: 2px 6px; }
-.stock-peek__chev { padding: 8px 16px 12px; font-size: 11px; }
+.stock-peek__chev { padding: 8px 16px 12px; font-size: var(--text-label); }
 .stock-peek:hover { background: var(--bg); }
 .stock-peek:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
 @keyframes stock-peek-in { from { transform: translateY(100%); } }

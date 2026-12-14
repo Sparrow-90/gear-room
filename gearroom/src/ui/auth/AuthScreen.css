@@ -1,11 +1,11 @@
-.auth-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 13px; }
-.auth-screen__loading { margin: 0; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.auth-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: var(--text-ui); }
+.auth-screen__loading { margin: 0; font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; }
 .auth-card { width: 420px; max-width: 100%; background: var(--panel); border: var(--line); }
-.auth-card__title { margin: 0; padding: 12px; border-bottom: var(--line); font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 20px; line-height: 1.1; text-transform: uppercase; }
+.auth-card__title { margin: 0; padding: 12px; border-bottom: var(--line); font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: var(--text-h2); line-height: 1.1; text-transform: uppercase; }
 .auth-card__body { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
 .auth-card__body p { margin: 0; overflow-wrap: anywhere; }
 .auth-field { display: flex; flex-direction: column; gap: 4px; }
-.auth-field span { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.auth-field span { color: var(--muted); font-size: var(--text-label); letter-spacing: var(--track-label); text-transform: uppercase; }
 .auth-field input { font: inherit; color: var(--ink); background: transparent; border: var(--line); padding: 8px; min-width: 0; }
 .auth-field input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .auth-card__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }
@@ -20,7 +20,7 @@
 @media (max-width: 760px) { .auth-field input { font-size: 16px; } .auth-screen { align-items: stretch; } .auth-brand { align-self: flex-start; } }
 .auth-section { display: flex; flex-direction: column; gap: 12px; }
 .auth-section + .auth-section, .auth-card__error + .auth-section { padding-top: 12px; border-top: var(--line); }
-.auth-section__title { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.auth-section__title { margin: 0; font-size: var(--text-label); font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .auth-invites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .auth-invites__item { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: var(--line); padding: 8px; }
 .auth-invites__item span { min-width: 0; overflow-wrap: anywhere; }
@@ -28,9 +28,9 @@
 .auth-captcha { min-height: 65px; }
 /* Sign-up: Regulamin acceptance (required) and the privacy notice (information only). */
 .auth-terms { display: flex; flex-direction: column; gap: 6px; }
-.auth-terms__check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.auth-terms__check { display: flex; gap: 8px; align-items: flex-start; font-size: var(--text-ui); cursor: pointer; }
 .auth-terms__check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); }
-.auth-terms__info { margin: 0; color: var(--muted); font-size: 12px; }
+.auth-terms__info { margin: 0; color: var(--muted); font-size: var(--text-caption); }
 .auth-terms a, .legal-links a { color: var(--ink); }
-.legal-links { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: 12px; color: var(--muted); }
+.legal-links { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: var(--text-caption); color: var(--muted); }
 .legal-links__nav { display: contents; }
