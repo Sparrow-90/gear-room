@@ -1,7 +1,7 @@
 .scene { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
 .scene-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 700;
   white-space: nowrap;
   color: var(--ink);
@@ -32,7 +32,7 @@
   gap: 2px;
   padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink);
   background: var(--panel);
   border: var(--line);
@@ -51,7 +51,7 @@
   background: var(--panel);
   transform: rotate(45deg);
 }
-.gear-tip__name { font-size: 13px; font-weight: 700; }
+.gear-tip__name { font-size: var(--text-ui); font-weight: 700; }
 .gear-tip__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .gear-tip__status { font-weight: 700; border: var(--line); padding: 0 5px; background: var(--bg); }
 .gear-tip__status--out { background: var(--ink); color: #fff; } /* as the „Pobrany” chip (shared.css); accent means attention */
@@ -79,7 +79,7 @@
 .scene-controls { position: absolute; right: 12px; bottom: 12px; z-index: 30; display: flex; background: var(--panel); border: var(--line); }
 .scene-controls__btn {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   white-space: nowrap;
   color: var(--ink);

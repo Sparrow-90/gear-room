@@ -10,10 +10,10 @@ beforeEach(() => {
 });
 
 describe('StockPeek', () => {
-  it('liczniki w tekście i pełna nazwa dostępna; uwaga bez akcentu, gdy 0', () => {
+  it('liczniki w trzech kolumnach i pełna nazwa dostępna; uwaga bez akcentu, gdy 0', () => {
     render(<StockPeek onOpen={() => {}} />);
     const peek = screen.getByRole('button', { name: 'Stan magazynu: 4 dostępne, 0 pobrane, 0 wymaga uwagi — rozwiń' });
-    expect(peek).toHaveTextContent('4 dostępne · 0 pobrane · 0 uwaga');
+    expect([...peek.querySelectorAll('.stock-peek__stat')].map((e) => e.textContent)).toEqual(['4 dostępne', '0 pobrane', '0 wymaga uwagi']);
     expect(peek).toHaveAttribute('aria-expanded', 'false');
     expect(peek.querySelector('[data-warn]')).toBeNull();
   });
@@ -22,7 +22,7 @@ describe('StockPeek', () => {
     const s = createSeed();
     useGearStore.setState({ data: { ...s, assets: s.assets.map((a, i) => (i === 0 ? { ...a, status: 'NEEDS_ATTENTION' as const } : a)) } });
     render(<StockPeek onOpen={() => {}} />);
-    expect(screen.getByRole('button', { name: /3 dostępne, 0 pobrane, 1 wymaga uwagi/ }).querySelector('[data-warn]')).toHaveTextContent('1 uwaga');
+    expect(screen.getByRole('button', { name: /3 dostępne, 0 pobrane, 1 wymaga uwagi/ }).querySelector('[data-warn]')).toHaveTextContent('1 wymaga uwagi');
   });
 
   it('pusty magazyn: „Magazyn jest pusty” zamiast liczników', () => {

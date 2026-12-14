@@ -6,6 +6,8 @@ interface BottomSheetProps {
   open: boolean;
   onClose(): void;
   title: string;
+  /** Sheet only: a quiet line under the title (e.g. „KAMERA · GR-0001”). */
+  subtitle?: string;
   /**
    * Desktop: render as the static side column instead of a sheet. Both modes share one element tree,
    * so crossing the breakpoint keeps the children mounted (an open dialog and its typed text survive).
@@ -20,12 +22,12 @@ interface BottomSheetProps {
  * Mobile detail panel pinned to the bottom edge: collapsed header (~72 px) or expanded to 70vh.
  * With `docked` it is the desktop side panel and is always shown (`open` only matters for the sheet).
  */
-export function BottomSheet({ open, onClose, title, docked = false, onCollapse, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, subtitle, docked = false, onCollapse, children }: BottomSheetProps) {
   if (!open && !docked) return null;
-  return <OpenSheet onClose={onClose} title={title} docked={docked} onCollapse={onCollapse}>{children}</OpenSheet>;
+  return <OpenSheet onClose={onClose} title={title} subtitle={subtitle} docked={docked} onCollapse={onCollapse}>{children}</OpenSheet>;
 }
 
-function OpenSheet({ onClose, title, docked, onCollapse, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {
+function OpenSheet({ onClose, title, subtitle, docked, onCollapse, children }: Omit<BottomSheetProps, 'open'> & { docked: boolean }) {
   const [expanded, setExpanded] = useState(true);
   const titleId = useId();
   const bodyId = useId();
@@ -83,7 +85,10 @@ function OpenSheet({ onClose, title, docked, onCollapse, children }: Omit<Bottom
           >
             <span className="bottom-sheet__grip" aria-hidden="true" />
           </button>
-          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="bottom-sheet__title">{title}</h2>
+          <div className="bottom-sheet__titles">
+            <h2 ref={titleRef} id={titleId} tabIndex={-1} className="bottom-sheet__title">{title}</h2>
+            {subtitle && <p className="bottom-sheet__sub">{subtitle}</p>}
+          </div>
           <button type="button" className="bottom-sheet__close" aria-label="Zamknij panel" onClick={onClose}>
             <span aria-hidden="true">×</span>
           </button>

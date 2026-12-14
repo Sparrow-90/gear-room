@@ -26,6 +26,14 @@ h3 {
   margin: 0;
 }
 
+/* MOBILE_QUERY (src/styles/breakpoints.ts): fields at 16 px, or iOS Safari zooms the whole page on focus. */
+@media (max-width: 760px) {
+  /* :is() gives all three the specificity of the input selector (0,2,1), above rules like `.x__field textarea`. */
+  :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+    font-size: var(--text-input-mobile);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -44,3 +52,8 @@ h3 {
 
 /* Screen-reader-only text (shared by the app shell and the sign-in screens). */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Short descriptions and hints: no lone last word („Zostaw puste.” on a line of its own). */
+.side-panel__hint, .build-panel__hint, .action-dialog__hint, .overview__hint, .profile-dialog__hint, .welcome__hint, .welcome__lead, .help-panel__a {
+  text-wrap: pretty;
+}

@@ -12,7 +12,7 @@ dialog.welcome {
   border: var(--line);
   box-shadow: 6px 6px 0 var(--ink);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__inner { padding-bottom: env(safe-area-inset-bottom); }
@@ -20,27 +20,27 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__art img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; object-position: top center; }
 .welcome__body { padding: 20px; display: grid; gap: 12px; }
 .welcome__cardhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.welcome__eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
-.welcome__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1.15; text-wrap: balance; }
-.welcome__title--card { font-size: 18px; }
+.welcome__eyebrow { font-size: var(--text-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.welcome__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--text-h1); line-height: 1.15; text-wrap: balance; }
+.welcome__title--card { font-size: var(--text-h3); }
 /* Focused by script when the cards open (not reachable with Tab): no ring. */
 .welcome__title--card:focus { outline: none; }
-.welcome__lead { margin: 0; font-size: 13px; }
-.welcome__points { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.welcome__lead { margin: 0; font-size: var(--text-ui); }
+.welcome__points { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--text-ui); }
 .welcome__points li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
 .welcome__points li::before { content: '■'; color: var(--accent); font-size: 10px; line-height: 20px; }
 .welcome__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: var(--line); }
-.welcome__primary { box-shadow: 3px 3px 0 var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; white-space: nowrap; }
+.welcome__primary { box-shadow: 3px 3px 0 var(--ink); text-transform: none; letter-spacing: 0; font-size: var(--text-ui); white-space: nowrap; }
 /* Card navigation (Dalej / Zakończ) matches Wstecz: capitals like every .btn; only the welcome CTA keeps sentence case. */
-.welcome__primary--nav { text-transform: uppercase; letter-spacing: 0.04em; font-size: inherit; }
-.welcome__ghost { font: inherit; font-weight: 700; font-size: 13px; padding: 8px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.welcome__primary--nav { text-transform: uppercase; letter-spacing: var(--track-button); font-size: inherit; }
+.welcome__ghost { font: inherit; font-weight: 700; font-size: var(--text-ui); padding: 8px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .welcome__ghost:focus-visible, .welcome .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.welcome__skip { padding: 0; font-weight: 600; }
-.welcome__hint { margin: 0; padding: 0 20px 14px; font-size: 11.5px; color: var(--muted); }
+.welcome__skip { padding: 0; font-weight: 700; }
+.welcome__hint { margin: 0; padding: 0 20px 14px; font-size: var(--text-caption); color: var(--muted); }
 .welcome__dots { display: flex; gap: 6px; }
 .welcome__dots i { display: block; width: 8px; height: 8px; border: var(--line); background: var(--paper); }
 .welcome__dots i.is-on { background: var(--ink); }
-.welcome .ui { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; border: var(--line); padding: 0 5px; background: var(--paper-hi); white-space: nowrap; }
+.welcome .ui { font-family: var(--font-mono); font-size: var(--text-label); font-weight: 700; border: var(--line); padding: 0 5px; background: var(--paper-hi); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .welcome__primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); } }
 /* MOBILE_QUERY from src/styles/breakpoints.ts: full width with a 16 px margin. */
 @media (max-width: 760px) {

@@ -102,6 +102,13 @@ Brak wersji = konto założone przed wprowadzeniem zapisu (2026-12-08). Po usuni
 ### Przejście na profesjonalną wysyłkę i własną domenę
 Domena + Resend (lub inny dostawca SMTP): w Supabase zmieniasz tylko ustawienia SMTP, a w Vercelu dodajesz domenę. Potem w Supabase → Authentication → URL Configuration zmień Site URL i Redirect URL na nową domenę (gwiazdki tylko po własnej domenie, np. `https://twoja-domena.pl/**`, nigdy `*.vercel.app`).
 
+### Typografia (skala tekstu)
+- **Rozmiary tylko z tokenów** w `src/styles/tokens.css`: `--text-label` 11, `--text-caption` 12, `--text-ui` 13, `--text-ui-lg` 14, `--text-body` 16 (strony prawne), `--text-h3` 18, `--text-h2` 20, `--text-h1` 24, `--text-stat` 32. Poza skalą zostają tylko awatary, logo i znaki graficzne (×, ■).
+- **Wersaliki:** `--track-label` (0,06 em) dla etykiet, `--track-button` (0,04 em) dla przycisków; kod kreskowy ma własny, szeroki odstęp.
+- **Pola na telefonie mają 16 px** (reguła w `globals.css`), inaczej Safari na iOS przybliża stronę. Nowe pole nie potrzebuje nic dopisywać.
+- **JetBrains Mono jest ładowany w wagach 400 i 700.** Nie używaj 600 (przeglądarka i tak pokaże 700).
+- **Nazwy sprzętu na ekranie** przechodzą przez `noBreakHyphen` (`src/ui/displayName.ts`), żeby „24‑70” się nie łamało. Zapisane dane i wyszukiwanie zostają bez zmian.
+
 ## Bezpieczeństwo — zasady
 - Do repozytorium trafiają tylko wartości publiczne. `.env*` (poza `.env.example`) jest w `.gitignore`.
 - Hasła (baza, Gmail) i klucze secret żyją tylko w panelach usług i w menedżerze haseł.

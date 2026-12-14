@@ -222,8 +222,27 @@ describe('AssetCard', () => {
     const { container } = render(<AssetCard assetId="GR-0001" />);
     expect(container.querySelector('.asset-card__head img.gear-thumb')).toHaveAttribute('src', '/gear/camera.png');
     expect(screen.getByText('MIEJSCE').nextElementSibling).toHaveTextContent('REGAŁ A · A·2·1');
-    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('—');
-    expect(screen.getByText('OD').nextElementSibling).toHaveTextContent('—');
+    // Free gear: no „TRZYMA / OD” cells (they would only say „—”).
+    expect(screen.queryByText('TRZYMA')).toBeNull();
+    expect(screen.queryByText('OD')).toBeNull();
+  });
+
+  it('pobrany: TRZYMA i OD wracają z osobą i czasem', async () => {
+    expect(await useGearStore.getState().checkoutAsset('GR-0001')).toBe(true);
+    render(<AssetCard assetId="GR-0001" />);
+    expect(screen.getByText('TRZYMA').nextElementSibling).toHaveTextContent('Kuba');
+    expect(screen.getByText('OD').nextElementSibling!.querySelector('time')).not.toBeNull();
+  });
+
+  it('w panelu na telefonie fokus z innego widoku trafia na tytuł panelu (nagłówek karty jest tam ukryty)', () => {
+    const sheet = document.createElement('div');
+    sheet.className = 'bottom-sheet';
+    sheet.innerHTML = '<h2 class="bottom-sheet__title" tabindex="-1">Sony FX3</h2>';
+    document.body.appendChild(sheet);
+    requestCardFocus('asset:GR-0001');
+    render(<AssetCard assetId="GR-0001" />, { container: sheet.appendChild(document.createElement('div')) });
+    expect(sheet.querySelector('.bottom-sheet__title')).toHaveFocus();
+    sheet.remove();
   });
 
   it('historia: osoba · co (rzeczownik, bez form rodzajowych)', async () => {

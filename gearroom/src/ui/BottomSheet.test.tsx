@@ -11,6 +11,11 @@ describe('BottomSheet', () => {
     expect(screen.getByText('Treść karty')).toBeVisible();
   });
 
+  it('subtitle: a quiet line under the title, not part of the region name', () => {
+    render(<BottomSheet open onClose={() => {}} title="Sony FX3" subtitle="KAMERA · GR-0001"><p>Treść karty</p></BottomSheet>);
+    expect(screen.getByRole('region', { name: 'Sony FX3' })).toHaveTextContent('KAMERA · GR-0001');
+  });
+
   it('renders nothing when closed', () => {
     render(<BottomSheet open={false} onClose={() => {}} title="Sony FX3"><p>Treść karty</p></BottomSheet>);
     expect(screen.queryByRole('region')).not.toBeInTheDocument();

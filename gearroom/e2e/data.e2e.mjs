@@ -107,14 +107,17 @@ async function scenario(name, fn) {
   }
 }
 
-const STUDIO_A_NAMES = ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5', 'Regał A', 'Mateusz', 'Piotrek', 'Albert']
+// The UI shows digit ranges with a non-breaking hyphen (src/ui/displayName.ts: „24‑70”), so every check matches both
+// spellings: a leak shown as „24‑70” must still be caught.
+const shown = (n) => n.replace(/(\d)-(?=\d)/g, '$1\u2011')
+const STUDIO_A_NAMES = ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5', 'Regał A', 'Mateusz', 'Piotrek', 'Albert'].flatMap((n) => [...new Set([n, shown(n)])])
 let mateusz, albert, albertStale, piotrek
 
 await scenario('1 Mateusz sees Regał A and 3 devices, no transitional banner', async () => {
   mateusz = await newPage('mateusz')
   await login(mateusz, 'mateusz@studio-a.test')
   await goList(mateusz)
-  for (const n of ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5']) await row(mateusz, n).first().waitFor({ timeout: 10000 })
+  for (const n of ['Sony FX3', 'Sony FE 24-70 GM II', 'Rode NTG5']) await row(mateusz, shown(n)).first().waitFor({ timeout: 10000 })
   if ((await assetRows(mateusz).count()) !== 3) throw new Error('expected 3 asset rows')
   // The module label is offered in the slot picker of the add-asset dialog.
   await mateusz.getByRole('button', { name: '+ DODAJ SPRZĘT' }).click()
@@ -224,7 +227,7 @@ await scenario('6 Piotrek returns FX3 as needing attention, Mateusz sees status 
   await c.getByText('Zgłoszona usterka').waitFor({ timeout: 5000 })
   await c.getByText('Pęknięty osłonowy filtr E2E').waitFor({ timeout: 5000 })
   await mateusz.getByRole('button', { name: 'AKTYWNOŚĆ' }).click()
-  await mateusz.getByText(/Piotrek · Zwrot · GR-0001/).first().waitFor()
+  await mateusz.getByText(/Piotrek · zwrot · Sony FX3 GR-0001/).first().waitFor()
 })
 
 await scenario('6b Mateusz adds headphones: listed in the Słuchawki group, still there after reload', async () => {

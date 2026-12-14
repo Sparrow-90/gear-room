@@ -25,7 +25,7 @@
   color: #fff;
   border-left: 4px solid var(--paper);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.4;
   pointer-events: auto;
   /* Interruptible (a transition, not keyframes): entering from 8 px below, leaving faster with a smaller drop. */

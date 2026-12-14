@@ -28,6 +28,20 @@
   --line: 1px solid #000;
   /* Widest a text view (AKTYWNOŚĆ, ZESPÓŁ) grows in the main column; the list table takes the full width. */
   --view-max: 1120px;
+  /* Type scale (one step per role; avatars, the logo and decorative glyphs sit outside it). */
+  --text-label: 11px; /* uppercase field labels, eyebrows, tags */
+  --text-caption: 12px; /* meta, hints, timestamps */
+  --text-ui: 13px; /* default interface text */
+  --text-ui-lg: 14px; /* emphasised rows, menu names */
+  --text-h3: 18px; /* dialog and panel titles */
+  --text-h2: 20px; /* card titles */
+  --text-h1: 24px; /* page titles */
+  --text-stat: 32px; /* big numbers */
+  --text-body: 16px; /* long-form reading (legal pages) */
+  --text-input-mobile: 16px; /* iOS Safari zooms into fields below 16 px */
+  /* Letter-spacing for capitals: labels and buttons. */
+  --track-label: 0.06em;
+  --track-button: 0.04em;
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
