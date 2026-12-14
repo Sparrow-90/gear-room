@@ -40,8 +40,12 @@
 .side-panel__hint { font-size: var(--text-caption); color: var(--muted); }
 .side-panel__slots { list-style: none; margin: 12px 0 0; padding: 0; }
 .side-panel__slots li { display: flex; gap: 10px; align-items: center; border-top: var(--line); padding: 8px 0; font-size: var(--text-caption); }
-.side-panel__slots button { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--ink); text-decoration: underline; }
+.side-panel__slots button:not(.btn) { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--ink); text-decoration: underline; }
 .side-panel__slot-label { font-weight: 700; min-width: 56px; }
+.side-panel__slot-free { color: var(--muted); }
+/* Outlined, not accent: several per list, and accent is for the one primary action of a view. */
+.side-panel__slot-add { margin-left: auto; flex: none; white-space: nowrap; padding: 4px 8px; font-size: var(--text-label); }
+.side-panel__note { margin: 12px 0 0; padding-top: 8px; border-top: var(--line-soft); }
 
 .app-shell__offline { margin: 0; padding: 10px 14px; border-bottom: var(--line); background: var(--ink); color: var(--panel); font-family: var(--font-mono); font-size: var(--text-caption); font-weight: 700; }
 .app-shell__offline:empty { display: none; }
