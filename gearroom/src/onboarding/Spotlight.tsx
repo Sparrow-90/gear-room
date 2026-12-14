@@ -6,6 +6,7 @@ import '../ui/shared.css';
 import type { SpotlightTarget } from './pickSpotlight';
 import { useOnboardingStore } from './useOnboardingStore';
 import './Spotlight.css';
+import { focusOnOpen } from '../ui/quietFocus';
 
 const SELECTOR: Record<SpotlightTarget, string> = {
   build: '[data-tour="build"]',
@@ -85,7 +86,7 @@ function ActiveSpotlight({ target }: { target: SpotlightTarget }) {
   const shown = rect != null;
   useEffect(() => {
     if (!shown) return;
-    okRef.current?.focus({ preventScroll: true });
+    focusOnOpen(okRef.current, { preventScroll: true });
     const a = tipRef.current && play(tipRef.current, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: DURATION.fade });
     return () => a?.cancel();
   }, [shown]);

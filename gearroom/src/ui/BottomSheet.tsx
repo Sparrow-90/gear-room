@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { isEditable } from './isEditable';
 import './BottomSheet.css';
+import { focusOnOpen } from './quietFocus';
 
 interface BottomSheetProps {
   open: boolean;
@@ -42,7 +43,7 @@ function OpenSheet({ onClose, title, subtitle, docked, onCollapse, children }: O
     const returnTo = document.activeElement;
     // Never pull focus out of a modal dialog (ActionDialog) or out of the sheet itself.
     if (!returnTo?.closest('dialog[open]') && !(root && returnTo && root.contains(returnTo))) {
-      titleRef.current?.focus({ preventScroll: true });
+      focusOnOpen(titleRef.current, { preventScroll: true });
     }
     return () => {
       const now = document.activeElement;

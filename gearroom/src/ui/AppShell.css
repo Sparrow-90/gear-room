@@ -116,7 +116,7 @@
 /* Dropdown under the avatar (mockup "Menu pod avatarem"), right-aligned to the user group. */
 .account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: var(--shadow-pop); text-transform: none; letter-spacing: 0; }
 .account-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; font-size: var(--text-ui-lg); font-weight: 700; text-align: left; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; text-decoration: none; }
-.account-menu__item:focus-visible { background: var(--bg); }
+.account-menu__item:focus-visible:not([data-quiet-focus]) { background: var(--bg); }
 @media (hover: hover) { .account-menu__item:hover:not(:disabled) { background: var(--bg); } } /* touch: no :hover latched after a tap */
 .account-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
 .account-menu__sep { border-top: var(--line); }

@@ -11,6 +11,7 @@ import { Step } from './HelpPanel';
 import { WELCOME, tutorialCards } from './helpContent';
 import { useOnboardingStore } from './useOnboardingStore';
 import './WelcomeDialog.css';
+import { focusOnOpen } from '../ui/quietFocus';
 
 /** One native `<dialog>` for the welcome screen and the tutorial cards (mounted by AppShell, after the workspace is loaded). */
 export function WelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
@@ -64,7 +65,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
   // Entering the cards (from the welcome screen or from Help): focus the card title, not „Dalej”. A button focused
   // by script shows its focus ring before any key press; the title has none, is read out first and keeps the arrows working.
   useEffect(() => {
-    if (screen === 'cards') cardTitleRef.current?.focus({ preventScroll: true });
+    if (screen === 'cards') focusOnOpen(cardTitleRef.current, { preventScroll: true });
   }, [screen]);
 
   // Wstecz turns disabled on card 1: keep keyboard focus (and the arrow keys) in the dialog.

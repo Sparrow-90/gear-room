@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type KeyboardEvent, type MouseEvent, ty
 import { play } from './motion/play';
 import { DURATION } from './motion/tokens';
 import { prefersReducedMotion } from './motion/useReducedMotion';
+import { focusOnOpen } from './quietFocus';
 
 const ENTER: Keyframe[] = [
   { opacity: 0, transform: 'scale(0.96)', filter: 'blur(4px)' },
@@ -59,7 +60,7 @@ export function useModalDialog(onDismiss: (exit: DialogExit, via: DismissVia) =>
       play(el, ENTER, { duration: DURATION.dialog }),
       play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: DURATION.dialog, pseudoElement: BACKDROP }),
     ].filter((a): a is Animation => a !== null);
-    initialFocus.current?.focus();
+    focusOnOpen(initialFocus.current);
     return () => {
       exiting.current = null;
       clearTimeout(keptOpenTimer.current);
