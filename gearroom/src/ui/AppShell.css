@@ -16,7 +16,7 @@
 .topbar__reset { cursor: pointer; border-right: 0; margin-left: auto; }
 .topbar__dot { color: var(--accent); }
 .topbar__search-toggle { display: none; cursor: pointer; }
-.topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); }
+@media (hover: hover) { .topbar__reset:hover, .topbar__tab:hover:not([aria-current='page']), .topbar__search-toggle:hover { background: var(--bg); } } /* touch: no :hover latched after a tap */
 /* Waiting for a layout save to finish (leaving build mode mid-save is blocked). */
 .topbar__tab:disabled, .topbar__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -26,7 +26,8 @@
 .search__dropdown { position: absolute; top: calc(100% + 11px); left: -14px; right: -14px; min-width: 280px; background: var(--panel); border: var(--line); z-index: 10; text-transform: none; letter-spacing: 0; }
 .search__dropdown ul { list-style: none; margin: 0; padding: 0; }
 .search__item { display: flex; gap: 10px; align-items: center; width: 100%; font: inherit; font-size: var(--text-caption); text-align: left; background: transparent; border: 0; border-bottom: var(--line); padding: 10px 14px; cursor: pointer; color: var(--ink); }
-.search__item:hover, .search__item:focus-visible { background: var(--bg); }
+.search__item:focus-visible { background: var(--bg); }
+@media (hover: hover) { .search__item:hover { background: var(--bg); } } /* touch: no :hover latched after a tap */
 .search__name { font-weight: 700; flex: 1; }
 .search__empty { margin: 0; padding: 12px 14px; font-size: var(--text-caption); }
 
@@ -35,7 +36,7 @@
 .app-shell__scene { position: absolute; inset: 0; }
 /* Build-mode bar (desktop) over the scene's top edge: the canvas keeps its size (see AppShell). */
 .app-shell__build-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 40; }
-.side-panel { width: 380px; flex: none; border-left: var(--line); background: var(--panel); padding: 16px; overflow-y: auto; overflow-x: clip; /* the card slides in from 24 px right: no scrollbar flash */ }
+.side-panel { overscroll-behavior: contain; width: 380px; flex: none; border-left: var(--line); background: var(--panel); padding: 16px; overflow-y: auto; overflow-x: clip; /* the card slides in from 24 px right: no scrollbar flash */ }
 .side-panel__hint { font-size: var(--text-caption); color: var(--muted); }
 .side-panel__slots { list-style: none; margin: 12px 0 0; padding: 0; }
 .side-panel__slots li { display: flex; gap: 10px; align-items: center; border-top: var(--line); padding: 8px 0; font-size: var(--text-caption); }
@@ -68,8 +69,8 @@
   .list-table tbody tr:not(.list-table__group):not([aria-current='true']):hover > td { background: var(--panel); }
 }
 /* Selected row (mockup `tr.sel`): a white ground and a 4 px accent bar on its left edge. */
-.list-table tbody tr[aria-current='true'] > td { background: var(--paper-hi); }
-.list-table tbody tr[aria-current='true'] > td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.list-table tbody tr[aria-current='true'] > td { background: var(--selected-bg); }
+.list-table tbody tr[aria-current='true'] > td:first-child { box-shadow: var(--selected-bar); }
 .list-table tbody tr:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* AKTYWNOŚĆ: ActivityLog.css. */
@@ -113,12 +114,15 @@
 .topbar__user-group { position: relative; margin-left: auto; border-right: 0; border-left: var(--line); }
 .topbar__user-group + .topbar__reset { margin-left: 0; border-left: var(--line); }
 /* Dropdown under the avatar (mockup "Menu pod avatarem"), right-aligned to the user group. */
-.account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.12); text-transform: none; letter-spacing: 0; }
+.account-menu { position: absolute; top: 100%; right: 0; z-index: 20; width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; background: var(--panel); border: var(--line); box-shadow: var(--shadow-pop); text-transform: none; letter-spacing: 0; }
 .account-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; font-size: var(--text-ui-lg); font-weight: 700; text-align: left; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; text-decoration: none; }
-.account-menu__item:hover:not(:disabled), .account-menu__item:focus-visible { background: var(--bg); }
+.account-menu__item:focus-visible { background: var(--bg); }
+@media (hover: hover) { .account-menu__item:hover:not(:disabled) { background: var(--bg); } } /* touch: no :hover latched after a tap */
 .account-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
 .account-menu__sep { border-top: var(--line); }
-.account-menu__item svg { width: 16px; height: 16px; flex: none; }
+.account-menu__item svg { width: 16px; height: 16px; flex: none; stroke-width: var(--icon-stroke); }
+.account-menu__item svg * { vector-effect: non-scaling-stroke; }
+.topbar__search-toggle svg * { stroke-width: var(--icon-stroke); vector-effect: non-scaling-stroke; }
 .account-menu__item--danger { color: var(--danger-ink); }
 .account-menu__item--small { font-size: var(--text-ui); font-weight: 700; padding-block: 8px; }
 .account-menu__who { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: var(--line); }

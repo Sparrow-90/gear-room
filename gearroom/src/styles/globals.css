@@ -34,6 +34,11 @@ h3 {
   }
 }
 
+/* Buttons draw their own pressed state (.btn:active): no grey iOS tap flash on top of it. */
+button, a, summary, [role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

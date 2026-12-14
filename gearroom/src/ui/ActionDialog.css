@@ -11,6 +11,8 @@ dialog.action-dialog {
   border: var(--line);
   font-family: var(--font-mono);
   font-size: var(--text-ui);
+  box-shadow: var(--shadow-dialog);
+  overscroll-behavior: contain;
 }
 .action-dialog__inner { padding-bottom: env(safe-area-inset-bottom); }
 .action-dialog::backdrop { background: rgb(14 14 14 / 0.35); }
@@ -54,6 +56,6 @@ dialog.action-dialog {
 
 /* MOBILE_QUERY from src/styles/breakpoints.ts: full width, pinned to the bottom edge. */
 @media (max-width: 760px) {
-  dialog.action-dialog { width: 100%; max-width: none; margin: auto 0 0; max-height: 85dvh; }
+  dialog.action-dialog { width: 100%; max-width: none; margin: auto 0 0; max-height: 85dvh; box-shadow: var(--shadow-sheet); }
 }
 .confirm-dialog__message { margin: 0; }

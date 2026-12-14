@@ -10,7 +10,8 @@ dialog.welcome {
   color: var(--ink);
   background: var(--panel);
   border: var(--line);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: var(--shadow-dialog);
+  overscroll-behavior: contain;
   font-family: var(--font-mono);
   font-size: var(--text-ui);
 }
@@ -30,7 +31,7 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__points li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
 .welcome__points li::before { content: '■'; color: var(--accent); font-size: 10px; line-height: 20px; }
 .welcome__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: var(--line); }
-.welcome__primary { box-shadow: 3px 3px 0 var(--ink); text-transform: none; letter-spacing: 0; font-size: var(--text-ui); white-space: nowrap; }
+.welcome__primary { text-transform: none; letter-spacing: 0; font-size: var(--text-ui); white-space: nowrap; }
 /* Card navigation (Dalej / Zakończ) matches Wstecz: capitals like every .btn; only the welcome CTA keeps sentence case. */
 .welcome__primary--nav { text-transform: uppercase; letter-spacing: var(--track-button); font-size: inherit; }
 .welcome__ghost { font: inherit; font-weight: 700; font-size: var(--text-ui); padding: 8px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -41,7 +42,6 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__dots i { display: block; width: 8px; height: 8px; border: var(--line); background: var(--paper); }
 .welcome__dots i.is-on { background: var(--ink); }
 .welcome .ui { font-family: var(--font-mono); font-size: var(--text-label); font-weight: 700; border: var(--line); padding: 0 5px; background: var(--paper-hi); white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) { .welcome__primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); } }
 /* MOBILE_QUERY from src/styles/breakpoints.ts: full width with a 16 px margin. */
 @media (max-width: 760px) {
   dialog.welcome { width: calc(100vw - 32px); }

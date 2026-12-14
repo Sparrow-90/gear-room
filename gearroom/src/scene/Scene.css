@@ -36,7 +36,7 @@
   color: var(--ink);
   background: var(--panel);
   border: var(--line);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: var(--shadow-pop);
   pointer-events: none;
   user-select: none;
   /* Grows out of the anchor: `--tip-from` points back at it (per placement below). */
@@ -95,7 +95,8 @@
 .scene-controls__btn:first-child { border-left: 0; }
 /* Icon buttons (turn, zoom): one stroke weight, square caps, drawn in the text colour. */
 .scene-controls__btn--icon { display: grid; place-items: center; width: 38px; padding: 0; }
-.scene-controls__icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.scene-controls__icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: square; }
+.scene-controls__icon * { vector-effect: non-scaling-stroke; }
 .scene-controls__btn:active:not(:disabled) { transform: scale(0.97); }
 .scene-controls__btn:focus-visible { background: var(--bg); }
 /* Build mode entry: dark; save: accent. Focus is an outline so the fill (and its meaning) stays. */

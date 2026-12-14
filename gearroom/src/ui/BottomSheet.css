@@ -10,7 +10,7 @@
   max-height: 70dvh;
   background: var(--panel);
   border-top: var(--line);
-  box-shadow: 0 -8px 0 0 rgb(0 0 0 / 0.06);
+  box-shadow: var(--shadow-sheet);
 }
 .bottom-sheet[data-expanded='true'] { height: 70vh; height: 70dvh; }
 
@@ -61,6 +61,6 @@
   border-left: var(--line);
   cursor: pointer;
 }
-.bottom-sheet__handle:hover, .bottom-sheet__close:hover { background: var(--bg); }
+@media (hover: hover) { .bottom-sheet__handle:hover, .bottom-sheet__close:hover { background: var(--bg); } } /* touch: no :hover latched after a tap */
 .bottom-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; padding: 12px; overscroll-behavior: contain; }
 .bottom-sheet__body[hidden] { display: none; }
