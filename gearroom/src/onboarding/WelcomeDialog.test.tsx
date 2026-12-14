@@ -70,6 +70,12 @@ describe('WelcomeDialog', () => {
     expect(dlg.querySelector('picture source')).toHaveAttribute('srcset', '/tutorial/welcome-mobile.webp');
   });
 
+  it('welcome screen opens with focus on its title, not on the orange button (no ring before any key press)', () => {
+    render(<WelcomeDialog hasExplore />);
+    expect(screen.getByRole('heading', { name: WELCOME.title })).toHaveFocus();
+    expect(screen.getByRole('button', { name: WELCOME.primary })).not.toHaveFocus();
+  });
+
   it('Pokaż samouczek → cards, first card "1 / 5" for admin desktop; welcome marked seen', async () => {
     render(<WelcomeDialog hasExplore />);
     await userEvent.click(screen.getByRole('button', { name: WELCOME.primary }));
