@@ -40,6 +40,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const cardTitleRef = useRef<HTMLHeadingElement>(null);
 
   const backRef = useRef<HTMLButtonElement>(null);
   const toAccount = useRef(false);
@@ -59,9 +60,10 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
     exitAnim(() => (s.dialog === 'welcome' ? s.dismissWelcome(null) : closeCards()));
   });
 
-  // Entering the cards from the welcome screen unmounts the focused button: hand focus to „Dalej”.
+  // Entering the cards (from the welcome screen or from Help): focus the card title, not „Dalej”. A button focused
+  // by script shows its focus ring before any key press; the title has none, is read out first and keeps the arrows working.
   useEffect(() => {
-    if (screen === 'cards') nextRef.current?.focus({ preventScroll: true });
+    if (screen === 'cards') cardTitleRef.current?.focus({ preventScroll: true });
   }, [screen]);
 
   // Wstecz turns disabled on card 1: keep keyboard focus (and the arrow keys) in the dialog.
@@ -121,7 +123,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
               <span className="welcome__eyebrow" aria-live="polite">{at + 1} / {cards.length}</span>
               <button type="button" className="welcome__ghost welcome__skip" onClick={() => exit(closeCards)}>Pomiń</button>
             </div>
-            <h2 id={titleId} className="welcome__title welcome__title--card">{card.title}</h2>
+            <h2 ref={cardTitleRef} id={titleId} tabIndex={-1} className="welcome__title welcome__title--card">{card.title}</h2>
             <p className="welcome__lead"><Step text={card.body} /></p>
           </div>
         </div>

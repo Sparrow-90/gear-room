@@ -100,6 +100,23 @@ describe('WelcomeDialog', () => {
     expect(screen.getByText('1 / 3')).toBeInTheDocument();
   });
 
+  it('opening the cards puts focus on the card title, not on a button (no focus ring before any key press)', () => {
+    asRole('member');
+    useOnboardingStore.setState({ dialog: 'cards' });
+    render(<WelcomeDialog hasExplore />);
+    expect(screen.getByRole('heading', { name: 'Pobierz sprzęt' })).toHaveFocus();
+  });
+
+  it('entering the cards from the welcome screen also focuses the card title', async () => {
+    asRole('member');
+    useOnboardingStore.setState({ dialog: 'welcome', welcome: 'show' });
+    render(<WelcomeDialog hasExplore />);
+    await userEvent.click(screen.getByRole('button', { name: /Pokaż samouczek/ }));
+    expect(screen.getByRole('heading', { name: 'Pobierz sprzęt' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+  });
+
   it('Dalej/Wstecz and arrows move; Wstecz disabled on first; last card button is Zakończ', async () => {
     asRole('member');
     useOnboardingStore.setState({ dialog: 'cards' });

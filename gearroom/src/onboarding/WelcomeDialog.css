@@ -23,6 +23,8 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .welcome__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1.15; text-wrap: balance; }
 .welcome__title--card { font-size: 18px; }
+/* Focused by script when the cards open (not reachable with Tab): no ring. */
+.welcome__title--card:focus { outline: none; }
 .welcome__lead { margin: 0; font-size: 13px; }
 .welcome__points { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .welcome__points li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
