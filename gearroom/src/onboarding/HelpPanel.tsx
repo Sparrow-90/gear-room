@@ -8,6 +8,7 @@ import { MOBILE_QUERY } from '../styles/breakpoints';
 import { isEditable } from '../ui/isEditable';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import './HelpPanel.css';
+import { focusOnOpen } from '../ui/quietFocus';
 
 /** Exact UI labels, rendered as small bordered chips. Longest first so "+ DODAJ SPRZĘT" wins over shorter overlaps. */
 const UI_LABELS = [
@@ -49,7 +50,7 @@ function HelpPanelBody({ hasExplore }: { hasExplore: boolean }) {
 
   useLayoutEffect(() => {
     if (!open) return;
-    headingRef.current?.focus({ preventScroll: true });
+    focusOnOpen(headingRef.current, { preventScroll: true });
     const el = panelRef.current;
     const anim = el && play(el, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: DURATION.panel });
     return () => anim?.cancel();

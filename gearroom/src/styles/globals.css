@@ -34,6 +34,11 @@ h3 {
   }
 }
 
+/* Focus the app moved on open, before any key press (src/ui/quietFocus.ts): no ring, no focus fill. */
+[data-quiet-focus]:focus-visible {
+  outline: none !important;
+}
+
 /* Buttons draw their own pressed state (.btn:active): no grey iOS tap flash on top of it. */
 button, a, summary, [role='button'] {
   -webkit-tap-highlight-color: transparent;

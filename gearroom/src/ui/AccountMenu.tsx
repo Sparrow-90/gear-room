@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { legalLink } from './legal/LegalLinks';
+import { focusOnOpen } from './quietFocus';
 
 export interface AccountMenuProps {
   id: string;
@@ -28,7 +29,7 @@ export function AccountMenu({
   const enabled = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
 
   useEffect(() => {
-    enabled()[0]?.focus();
+    focusOnOpen(enabled()[0]);
     const outside = (e: PointerEvent) => {
       const target = e.target as Node;
       if (ref.current?.contains(target) || triggerRef.current?.contains(target)) return;
