@@ -133,9 +133,9 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
             {cards.map((c, i) => <i key={c.id} className={i === at ? 'is-on' : undefined} />)}
           </span>
           {at === last ? (
-            <button ref={nextRef} type="button" className="btn btn--primary welcome__primary" onClick={() => exit(() => store().finishTutorial())}>Zakończ</button>
+            <button ref={nextRef} type="button" className="btn btn--primary welcome__primary welcome__primary--nav" onClick={() => exit(() => store().finishTutorial())}>Zakończ</button>
           ) : (
-            <button ref={nextRef} type="button" className="btn btn--primary welcome__primary" onClick={() => go(at + 1)}>Dalej</button>
+            <button ref={nextRef} type="button" className="btn btn--primary welcome__primary welcome__primary--nav" onClick={() => go(at + 1)}>Dalej</button>
           )}
         </div>
       </div>

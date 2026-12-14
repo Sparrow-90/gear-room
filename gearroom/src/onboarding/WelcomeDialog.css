@@ -31,6 +31,8 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__points li::before { content: '■'; color: var(--accent); font-size: 10px; line-height: 20px; }
 .welcome__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: var(--line); }
 .welcome__primary { box-shadow: 3px 3px 0 var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; white-space: nowrap; }
+/* Card navigation (Dalej / Zakończ) matches Wstecz: capitals like every .btn; only the welcome CTA keeps sentence case. */
+.welcome__primary--nav { text-transform: uppercase; letter-spacing: 0.04em; font-size: inherit; }
 .welcome__ghost { font: inherit; font-weight: 700; font-size: 13px; padding: 8px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .welcome__ghost:focus-visible, .welcome .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .welcome__skip { padding: 0; font-weight: 600; }
