@@ -32,7 +32,7 @@ dialog.action-dialog {
 .action-dialog__count { color: var(--muted); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
 .action-dialog__count--over { color: var(--danger-ink); font-weight: 700; }
 .action-dialog__field textarea[aria-invalid='true'] { border-color: var(--danger-ink); outline: 2px solid var(--danger-ink); outline-offset: -2px; }
-.action-dialog__hint { margin: 0; color: var(--muted); font-size: var(--text-label); }
+.action-dialog__hint { margin: 0; color: var(--muted); font-size: var(--text-caption); }
 .action-dialog__notice { margin: 0; border: var(--line); border-left: 6px solid var(--accent); padding: 6px 8px; font-weight: 700; }
 .action-dialog__notice:empty { display: none; }
 .action-dialog__error { margin: 0; border: var(--line); border-left-width: 6px; padding: 6px 8px; font-weight: 700; }

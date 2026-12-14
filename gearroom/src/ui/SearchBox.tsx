@@ -4,6 +4,7 @@ import { MOBILE_QUERY } from '../styles/breakpoints';
 import { useGearStore } from '../store/useGearStore';
 import { StatusBadge } from './StatusBadge';
 import { useMediaQuery } from './useMediaQuery';
+import { noBreakHyphen } from './displayName';
 
 export function SearchBox({ inputRef, onChoose }: {
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -85,7 +86,7 @@ export function SearchBox({ inputRef, onChoose }: {
               {results.map((a) => (
                 <li key={a.id}>
                   <button type="button" className="search__item" onClick={() => choose(a.id)}>
-                    <span className="search__name">{a.name}</span>
+                    <span className="search__name">{noBreakHyphen(a.name)}</span>
                     <span className="search__code">{a.assetCode}</span>
                     <StatusBadge status={a.status} />
                   </button>

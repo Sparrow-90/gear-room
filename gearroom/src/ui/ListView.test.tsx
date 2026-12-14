@@ -63,8 +63,8 @@ describe('ListView — grupy kategorii', () => {
   it('click and Enter in a row of the second group select the asset', async () => {
     const user = userEvent.setup();
     render(<ListView />);
-    await user.click(screen.getByText('Sony FE 24-70 GM II'));
-    expect(screen.getByRole('row', { name: /Sony FE 24-70/ })).toHaveAttribute('aria-current', 'true');
+    await user.click(screen.getByText('Sony FE 24\u201170 GM II'));
+    expect(screen.getByRole('row', { name: /Sony FE 24\u201170/ })).toHaveAttribute('aria-current', 'true');
     screen.getByRole('row', { name: /Rode NTG5/ }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('row', { name: /Rode NTG5/ })).toHaveAttribute('aria-current', 'true');

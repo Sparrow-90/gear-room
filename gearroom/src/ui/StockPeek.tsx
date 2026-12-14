@@ -22,10 +22,11 @@ export function StockPeek({ onOpen, hidden = false, buttonRef }: { onOpen: () =>
         {empty ? (
           'Magazyn jest pusty'
         ) : (
-          <>
-            <b>{counts.available}</b> dostępne · <b>{counts.out}</b> pobrane ·{' '}
-            <span className="stock-peek__warn" data-warn={counts.attention > 0 || undefined}><b>{counts.attention}</b> uwaga</span>
-          </>
+          <span className="stock-peek__stats">
+            <span className="stock-peek__stat"><b>{counts.available}</b> dostępne</span>
+            <span className="stock-peek__stat"><b>{counts.out}</b> pobrane</span>
+            <span className="stock-peek__stat stock-peek__warn" data-warn={counts.attention > 0 || undefined}><b>{counts.attention}</b> wymaga uwagi</span>
+          </span>
         )}
       </span>
       <span className="stock-peek__chev" aria-hidden="true">▲</span>

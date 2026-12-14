@@ -35,17 +35,21 @@
   cursor: pointer;
 }
 .bottom-sheet__grip { display: block; width: 48px; height: 4px; background: var(--ink); }
+.bottom-sheet__titles { align-self: center; min-width: 0; padding: 8px 14px; display: grid; gap: 3px; }
+/* The sheet carries the only copy of the name on a phone (the card hides its own head), so it may wrap to two lines. */
 .bottom-sheet__title {
-  align-self: center;
-  min-width: 0;
-  padding: 0 14px;
   font-size: var(--text-h3);
   line-height: 1.1;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
+/* Focused by script when the sheet opens (not reachable with Tab): no ring, as .welcome__title--card. */
+.bottom-sheet__title:focus { outline: none; }
+.bottom-sheet__sub { margin: 0; color: var(--muted); font-size: var(--text-label); letter-spacing: var(--track-label); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bottom-sheet__close {
   width: 48px;
   font: inherit;

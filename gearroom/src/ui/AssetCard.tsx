@@ -26,6 +26,7 @@ import { archivedToast, resolveToast } from './toast/actionToasts';
 import { toastScope } from './toast/toastStore';
 import './shared.css';
 import './AssetCard.css';
+import { noBreakHyphen } from './displayName';
 
 /** `notice`: a success message to show (and focus) when the card opens, e.g. „Dodano sprzęt.” after a create. */
 export function AssetCard({ assetId, notice }: { assetId: string; notice?: string }) {
@@ -63,7 +64,11 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
   // every focusAsset (its nonce), so a request for the card already open is taken now, not left for a later open.
   const focusNonce = useGearStore((s) => s.focus?.nonce);
   useEffect(() => {
-    if (takeCardFocus(`asset:${assetId}`)) headingRef.current?.focus({ preventScroll: true });
+    if (!takeCardFocus(`asset:${assetId}`)) return;
+    // In the phone sheet the card head is hidden (the sheet header shows the name): land on the sheet title instead.
+    const h = headingRef.current;
+    const target = h?.closest('.bottom-sheet')?.querySelector<HTMLElement>('.bottom-sheet__title') ?? h;
+    target?.focus({ preventScroll: true });
   }, [assetId, focusNonce]);
 
   const view = selectAssetView(data, assetId);
@@ -115,7 +120,7 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <header className="asset-card__head">
           <GearThumb category={asset.category} size={96} />
           <div className="asset-card__title">
-            <h2 ref={headingRef} tabIndex={-1} className="asset-card__name">{asset.name}</h2>
+            <h2 ref={headingRef} tabIndex={-1} className="asset-card__name">{noBreakHyphen(asset.name)}</h2>
             <p className="asset-card__category">{categoryLabel(asset.category)}{asset.serial ? ` · SN ${asset.serial}` : ''}</p>
           </div>
           <span className="asset-card__code">{asset.assetCode}</span>
@@ -124,18 +129,19 @@ function AssetCardInner({ assetId, notice }: { assetId: string; notice?: string 
         <dl className="asset-card__grid">
           <div><dt>STATUS</dt><dd><Swap k={asset.status}><StatusBadge status={asset.status} /></Swap></dd></div>
           <div><dt>MIEJSCE</dt><dd>{place}</dd></div>
-          <div><dt>TRZYMA</dt><dd>{loan ? actorName(data, loan.borrowerId) : '—'}</dd></div>
-          <div>
-            <dt>OD</dt>
-            <dd>
-              {loan ? (
-                <>
+          {/* Who holds it and since when: only while it is out (two cells of „—” said nothing for free gear). */}
+          {loan && (
+            <>
+              <div><dt>TRZYMA</dt><dd>{actorName(data, loan.borrowerId)}</dd></div>
+              <div>
+                <dt>OD</dt>
+                <dd>
                   <time dateTime={loan.checkedOutAt}>{formatRelative(loan.checkedOutAt, now)}</time>
                   <span className="asset-card__abs" title={formatTime(loan.checkedOutAt)}> · {formatShortTime(loan.checkedOutAt, now)}</span>
-                </>
-              ) : '—'}
-            </dd>
-          </div>
+                </dd>
+              </div>
+            </>
+          )}
         </dl>
 
         <div className="asset-card__barcode">

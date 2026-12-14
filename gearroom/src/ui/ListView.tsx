@@ -8,6 +8,7 @@ import { GearThumb } from './GearThumb';
 import { ListMotion } from './motion/ListMotion';
 import { StatusBadge } from './StatusBadge';
 import './shared.css';
+import { noBreakHyphen } from './displayName';
 
 export function ListView() {
   const data = useGearStore((s) => s.data);
@@ -81,7 +82,7 @@ export function ListView() {
                   <td className="list-table__name">
                     <span className="list-table__item">
                       <GearThumb category={a.category} size={36} />
-                      <span>{a.name}</span>
+                      <span>{noBreakHyphen(a.name)}</span>
                     </span>
                   </td>
                   <td className="list-table__opt list-table__code">{a.assetCode}</td>

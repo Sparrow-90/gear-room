@@ -14,7 +14,7 @@ import { ListView } from './ListView';
 import { play } from './motion/play';
 import { DURATION } from './motion/tokens';
 import { clearViewMotion, isViewMotion } from './motion/viewMotion';
-import { selectionTitle } from './selectionTitle';
+import { selectionSubtitle, selectionTitle } from './selectionTitle';
 import { SidePanelContent } from './SidePanel';
 import { StockPeek } from './StockPeek';
 import { TeamView } from './TeamView';
@@ -149,6 +149,7 @@ export function AppShell({ scene, notice }: { scene: ReactNode; notice?: string 
             onClose={() => (showOverview ? setOverviewOpen(false) : buildPanel ? useGearStore.getState().selectDraftFixture(null) : select(null))}
             onCollapse={showOverview ? () => setOverviewOpen(false) : undefined}
             title={buildPanel ? 'TRYB BUDOWY' : showOverview ? 'Stan magazynu' : selectionTitle(data, selection)}
+            subtitle={buildPanel || showOverview ? undefined : selectionSubtitle(data, selection)}
           >
             {buildPanel ? <BuildPanel /> : <SidePanelContent />}
           </BottomSheet>

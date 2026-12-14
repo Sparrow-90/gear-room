@@ -3,13 +3,15 @@
 .asset-card > *:last-child { border-bottom: 0; }
 .asset-card__head { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .asset-card__head .gear-thumb { width: 96px; height: 96px; }
+/* Phone sheet: its header already shows the name, category and code, so the card starts at the status. */
+.bottom-sheet .asset-card__head { display: none; }
 .asset-card__name { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: var(--text-h2); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
 .asset-card__name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .asset-card__code { align-self: start; border: var(--line); padding: 2px 6px; font-weight: 700; white-space: nowrap; }
 .asset-card__grid { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; }
 .asset-card__grid > div { padding: 8px 12px; border-right: var(--line); border-bottom: var(--line); }
 .asset-card__grid > div:nth-child(2n) { border-right: 0; }
-.asset-card__grid > div:nth-child(n + 3) { border-bottom: 0; }
+.asset-card__grid > div:nth-last-child(-n + 2) { border-bottom: 0; } /* last row: 2 or 4 cells */
 .asset-card__grid dt { color: var(--muted); font-size: var(--text-label); letter-spacing: var(--track-label); text-transform: uppercase; }
 .asset-card__grid dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .asset-card__abs { font-weight: 400; font-size: var(--text-label); color: var(--muted); }
