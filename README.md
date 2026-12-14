@@ -94,4 +94,4 @@ Szczegóły kolejnych etapów: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 Autor: **Mateusz Wróbel**. Projekt jest w wersji beta (testy kursowe).
 
-© 2026 Mateusz Wróbel. Wszelkie prawa zastrzeżone. Kod jest publiczny do wglądu; kopiowanie i wykorzystanie wymaga zgody autora.
+© 2026 Mateusz Wróbel. Kod jest udostępniony na licencji [PolyForm Noncommercial 1.0.0](LICENSE.md): wolno go oglądać, uruchamiać, zmieniać i dzielić się nim w celach niekomercyjnych (nauka, hobby, testy, organizacje non-profit i edukacyjne). Wykorzystanie komercyjne wymaga osobnej zgody autora.
