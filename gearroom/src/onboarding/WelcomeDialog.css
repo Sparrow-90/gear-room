@@ -23,12 +23,16 @@ dialog.welcome::backdrop { background: rgb(14 14 14 / 0.35); }
 .welcome__eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .welcome__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1.15; text-wrap: balance; }
 .welcome__title--card { font-size: 18px; }
+/* Focused by script when the cards open (not reachable with Tab): no ring. */
+.welcome__title--card:focus { outline: none; }
 .welcome__lead { margin: 0; font-size: 13px; }
 .welcome__points { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .welcome__points li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
 .welcome__points li::before { content: '■'; color: var(--accent); font-size: 10px; line-height: 20px; }
 .welcome__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: var(--line); }
 .welcome__primary { box-shadow: 3px 3px 0 var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; white-space: nowrap; }
+/* Card navigation (Dalej / Zakończ) matches Wstecz: capitals like every .btn; only the welcome CTA keeps sentence case. */
+.welcome__primary--nav { text-transform: uppercase; letter-spacing: 0.04em; font-size: inherit; }
 .welcome__ghost { font: inherit; font-weight: 700; font-size: 13px; padding: 8px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .welcome__ghost:focus-visible, .welcome .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .welcome__skip { padding: 0; font-weight: 600; }
