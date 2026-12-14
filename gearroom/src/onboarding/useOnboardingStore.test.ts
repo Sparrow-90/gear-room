@@ -18,6 +18,13 @@ describe('useOnboardingStore', () => {
     expect(useOnboardingStore.getState().helpOpen).toBe(false);
   });
 
+  it('openHelp clears the spotlight so Help never sits under its dim', () => {
+    useOnboardingStore.setState({ spotlight: 'list' });
+    useOnboardingStore.getState().openHelp();
+    expect(useOnboardingStore.getState().spotlight).toBeNull();
+    expect(useOnboardingStore.getState().helpOpen).toBe(true);
+  });
+
   it('reset clears helpOpen', () => {
     useOnboardingStore.getState().openHelp();
     useOnboardingStore.getState().reset();

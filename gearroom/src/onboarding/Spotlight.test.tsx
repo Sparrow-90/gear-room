@@ -112,6 +112,20 @@ describe('Spotlight', () => {
     expect(el.isConnected).toBe(true);
   });
 
+  it('Escape in an input or an already handled Escape does not close it', () => {
+    addTarget('list');
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    useOnboardingStore.setState({ spotlight: 'list' });
+    render(<Spotlight />);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(useOnboardingStore.getState().spotlight).toBe('list');
+    const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    ev.preventDefault();
+    document.body.dispatchEvent(ev);
+    expect(useOnboardingStore.getState().spotlight).toBe('list');
+  });
+
   it('Escape closes', () => {
     addTarget('build');
     useOnboardingStore.setState({ spotlight: 'build' });

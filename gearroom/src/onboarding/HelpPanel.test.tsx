@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useGearStore } from '../store/useGearStore';
@@ -82,6 +82,16 @@ describe('HelpPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
     expect(useOnboardingStore.getState().helpOpen).toBe(false);
     expect(screen.getByRole('button', { name: 'Konto' })).toHaveFocus();
+  });
+
+  it('Escape typed in an input, or already handled, does not close it', () => {
+    render(<><input aria-label="Szukaj" /><HelpPanel hasExplore /></>);
+    fireEvent.keyDown(screen.getByLabelText('Szukaj'), { key: 'Escape' });
+    expect(useOnboardingStore.getState().helpOpen).toBe(true);
+    const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    ev.preventDefault();
+    document.body.dispatchEvent(ev);
+    expect(useOnboardingStore.getState().helpOpen).toBe(true);
   });
 
   it('click outside closes it; click on the Konto button does not', async () => {

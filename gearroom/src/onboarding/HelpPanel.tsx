@@ -5,6 +5,7 @@ import { DURATION } from '../ui/motion/tokens';
 import { HELP_ABOUT, helpSections } from './helpContent';
 import { useOnboardingStore } from './useOnboardingStore';
 import { MOBILE_QUERY } from '../styles/breakpoints';
+import { isEditable } from '../ui/isEditable';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import './HelpPanel.css';
 
@@ -57,7 +58,8 @@ function HelpPanelBody({ hasExplore }: { hasExplore: boolean }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(true);
+      if (e.key !== 'Escape' || e.defaultPrevented || isEditable(e.target)) return;
+      close(true);
     };
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element | null;

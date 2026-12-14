@@ -166,7 +166,8 @@ try {
     return null
   }
 
-  const reset = (store) => store((s) => { document.querySelectorAll('[data-shot-hl]').forEach((e) => e.removeAttribute('data-shot-hl')); s.getState().exitBuild(); s.getState().resetDemo(); s.getState().setCurrentUser('u-admin'); s.getState().select(null) })
+  const reset = (store, user = 'u-admin') => store((s, u) => { document.querySelectorAll('[data-shot-hl]').forEach((e) => e.removeAttribute('data-shot-hl')); s.getState().exitBuild(); s.getState().resetDemo(); s.getState().setCurrentUser(u); s.getState().select(null) }, user)
+  // Checkout / return are shown to members, so they are shot as the demo member Kuba (no admin-only EDYTUJ / WYCOFAJ Z UŻYTKU).
 
   const welcomeShot = (m) => ({
     welcome: async (api) => {
@@ -177,14 +178,14 @@ try {
 
   const shots = (m) => ({
     checkout: async ({ store, page, viewport }) => {
-      await reset(store)
+      await reset(store, 'u-member')
       await store((s) => s.getState().select({ kind: 'asset', id: 'GR-0001' }))
       await page.waitForTimeout(800)
       const b = await hl(page, '.asset-card', 'Pobierz')
       return m ? around(b, viewport) : { x: 330, y: 150, width: 940, height: 470 }
     },
     return: async ({ store, page, viewport }) => {
-      await reset(store)
+      await reset(store, 'u-member')
       await store(async (s) => { await s.getState().checkoutAsset('GR-0001'); s.getState().select({ kind: 'asset', id: 'GR-0001' }) })
       await page.waitForTimeout(800)
       const b = await hl(page, '.asset-card', 'Zwróć')

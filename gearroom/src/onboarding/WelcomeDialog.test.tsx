@@ -129,6 +129,36 @@ describe('WelcomeDialog', () => {
     expect(markWelcomed).not.toHaveBeenCalled();
   });
 
+  it('Wstecz back to card 1 hands focus to Dalej, so the arrows keep working', async () => {
+    asRole('member');
+    useOnboardingStore.setState({ dialog: 'cards' });
+    render(<WelcomeDialog hasExplore />);
+    await userEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    screen.getByRole('button', { name: 'Wstecz' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dalej' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+  });
+
+  it('Pomiń and Escape on cards (from Help) return focus to Konto; Zakończ does not', async () => {
+    useOnboardingStore.setState({ dialog: 'cards', welcome: 'seen' });
+    const konto = document.createElement('button');
+    konto.setAttribute('aria-label', 'Konto');
+    document.body.appendChild(konto);
+    const { unmount } = render(<WelcomeDialog hasExplore />);
+    await userEvent.click(screen.getByRole('button', { name: 'Pomiń' }));
+    expect(konto).toHaveFocus();
+    unmount();
+    konto.blur();
+    useOnboardingStore.setState({ dialog: 'cards' });
+    render(<WelcomeDialog hasExplore />);
+    cancel();
+    expect(konto).toHaveFocus();
+    konto.remove();
+  });
+
   it('Escape on a card closes without markWelcomed', () => {
     useOnboardingStore.setState({ dialog: 'cards', welcome: 'seen' });
     render(<WelcomeDialog hasExplore />);

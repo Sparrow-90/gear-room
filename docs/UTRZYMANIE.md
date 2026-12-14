@@ -42,7 +42,7 @@ Uwaga: plik `gearroom/supabase/.temp/rest-version` zostawiony przez połączenie
 3. Wgranie: `npx supabase db push --remote` (bez `--include-seed` — dane testowe nigdy nie trafiają do chmury).
 4. Kontrola: `npx supabase db advisors --remote`.
 
-**Okno powitania (migracja `20261213000023_welcome.sql`):** aplikacja wywołuje nowe RPC `my_welcome_state` i `mark_welcomed`, więc tę migrację wgraj do chmury **przed** wdrożeniem aplikacji; inaczej ekran powitania zgłosi błąd serwera.
+**Okno powitania (migracja `20261213000023_welcome.sql`):** aplikacja wywołuje nowe RPC `my_welcome_state` i `mark_welcomed`, więc tę migrację wgraj do chmury **przed** wdrożeniem aplikacji; inaczej ekran powitania po cichu się nie pokaże (zapytanie o stan zwraca błąd, a aplikacja traktuje to jak brak danych). Vercel buduje `main` automatycznie, więc tę migrację wgraj do bazy produkcyjnej **przed scaleniem PR do `main`** (`npx supabase db push --remote`).
 
 **Kontrakt `memberships`:** tabela ma kolumnowy `SELECT` (`grant select (…) on public.memberships to authenticated`), bo `welcomed_at` jest prywatne. `select *` z klienta kończy się błędem. Każda nowa kolumna `memberships`, którą klient ma czytać, musi trafić do tego grantu (w tej samej migracji); kolumn prywatnych nie dodawaj.
 

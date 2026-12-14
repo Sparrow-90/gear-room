@@ -41,15 +41,33 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
+  const backRef = useRef<HTMLButtonElement>(null);
+  const toAccount = useRef(false);
+
+  // Pomiń / Escape: the opener (Help's „Uruchom”) is gone by then, so focus returns to the account button, as Help's own close does.
+  // finishTutorial is not this path: the spotlight takes focus there.
+  const closeCards = () => {
+    toAccount.current = true;
+    useOnboardingStore.getState().closeDialog();
+  };
+  useEffect(() => () => {
+    if (toAccount.current) document.querySelector<HTMLElement>('button[aria-label="Konto"]')?.focus();
+  }, []);
+
   const { dialogProps, focusFirst, exit } = useModalDialog((exitAnim) => {
     const s = useOnboardingStore.getState();
-    exitAnim(() => (s.dialog === 'welcome' ? s.dismissWelcome(null) : s.closeDialog()));
+    exitAnim(() => (s.dialog === 'welcome' ? s.dismissWelcome(null) : closeCards()));
   });
 
   // Entering the cards from the welcome screen unmounts the focused button: hand focus to „Dalej”.
   useEffect(() => {
     if (screen === 'cards') nextRef.current?.focus({ preventScroll: true });
   }, [screen]);
+
+  // Wstecz turns disabled on card 1: keep keyboard focus (and the arrow keys) in the dialog.
+  useEffect(() => {
+    if (at === 0 && backRef.current && document.activeElement === backRef.current) nextRef.current?.focus({ preventScroll: true });
+  }, [at]);
 
   // A short slide-fade when the card changes (not on the first one shown).
   const shown = useRef(at);
@@ -101,14 +119,14 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
           <div className="welcome__body">
             <div className="welcome__cardhead">
               <span className="welcome__eyebrow" aria-live="polite">{at + 1} / {cards.length}</span>
-              <button type="button" className="welcome__ghost welcome__skip" onClick={() => exit(() => store().closeDialog())}>Pomiń</button>
+              <button type="button" className="welcome__ghost welcome__skip" onClick={() => exit(closeCards)}>Pomiń</button>
             </div>
             <h2 id={titleId} className="welcome__title welcome__title--card">{card.title}</h2>
             <p className="welcome__lead"><Step text={card.body} /></p>
           </div>
         </div>
         <div className="welcome__actions">
-          <button type="button" className="btn" disabled={at === 0} onClick={() => go(at - 1)}>Wstecz</button>
+          <button ref={backRef} type="button" className="btn" disabled={at === 0} onClick={() => go(at - 1)}>Wstecz</button>
           <span className="welcome__dots" aria-hidden="true">
             {cards.map((c, i) => <i key={c.id} className={i === at ? 'is-on' : undefined} />)}
           </span>

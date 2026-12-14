@@ -39,7 +39,7 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
   spotlight: null,
   welcome: 'unknown',
   welcomeFor: null,
-  openHelp: () => set({ helpOpen: true }),
+  openHelp: () => set({ helpOpen: true, spotlight: null }),
   closeHelp: () => set({ helpOpen: false }),
   startTutorial: () => set({ helpOpen: false, dialog: 'cards' }),
   loadWelcome: async (userId, workspaceId) => {

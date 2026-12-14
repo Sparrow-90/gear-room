@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { play } from '../ui/motion/play';
 import { DURATION } from '../ui/motion/tokens';
+import { isEditable } from '../ui/isEditable';
 import '../ui/shared.css';
 import type { SpotlightTarget } from './pickSpotlight';
 import { useOnboardingStore } from './useOnboardingStore';
@@ -57,7 +58,8 @@ function ActiveSpotlight({ target }: { target: SpotlightTarget }) {
     };
     closeRef.current = closeToTarget;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeToTarget();
+      if (e.key !== 'Escape' || e.defaultPrevented || isEditable(e.target)) return;
+      closeToTarget();
     };
     // Capture phase, no preventDefault: the target still receives the click and does its normal job.
     const onClick = (e: MouseEvent) => {
