@@ -42,6 +42,15 @@
   /* Letter-spacing for capitals: labels and buttons. */
   --track-label: 0.06em;
   --track-button: 0.04em;
+  /* Elevation: hard offset shadows in ink, two levels; the border stays (forced-colors mode drops shadows). */
+  --shadow-pop: 3px 3px 0 var(--ink); /* menus, tooltips */
+  --shadow-dialog: 6px 6px 0 var(--ink); /* modal dialogs */
+  --shadow-sheet: 0 -8px 0 0 rgb(0 0 0 / 0.06); /* panels and dialogs pinned to the bottom edge (phone) */
+  /* Rendered stroke of interface icons, beside bold (700) labels: same at every icon size (non-scaling-stroke). */
+  --icon-stroke: 2.5px;
+  /* The one marker for „this row is open in the panel” (LISTA, ZESPÓŁ). Ink, not accent: accent = primary action / attention. */
+  --selected-bar: inset 4px 0 0 var(--ink);
+  --selected-bg: var(--paper-hi);
   --font-display: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }

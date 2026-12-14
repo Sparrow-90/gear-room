@@ -2,7 +2,7 @@
    except the tooltip itself. The dimming is the ring's own huge shadow, so the target stays clickable. */
 .spotlight { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 .spotlight__ring { position: fixed; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgb(14 14 14 / 0.45); pointer-events: none; }
-.spotlight__tip { position: fixed; box-sizing: border-box; padding: 12px 14px; background: var(--panel); color: var(--ink); border: var(--line); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.2); display: grid; gap: 8px; justify-items: start; pointer-events: auto; }
+.spotlight__tip { position: fixed; box-sizing: border-box; padding: 12px 14px; background: var(--panel); color: var(--ink); border: var(--line); box-shadow: var(--shadow-pop); display: grid; gap: 8px; justify-items: start; pointer-events: auto; }
 .spotlight__title { font-family: var(--font-display); font-size: var(--text-ui-lg); text-transform: uppercase; letter-spacing: var(--track-button); }
 .spotlight__text { margin: 0; font-size: var(--text-ui); }
 .spotlight__arrow { position: absolute; width: 10px; height: 10px; background: var(--panel); transform: rotate(45deg); }

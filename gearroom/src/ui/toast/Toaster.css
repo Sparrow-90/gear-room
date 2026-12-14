@@ -61,7 +61,7 @@
   opacity: 0.7;
   cursor: pointer;
 }
-.toast__close:hover { opacity: 1; }
+@media (hover: hover) { .toast__close:hover { opacity: 1; } } /* touch: no :hover latched after a tap */
 .toast__close:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; }
 
 @media (prefers-reduced-motion: reduce) {

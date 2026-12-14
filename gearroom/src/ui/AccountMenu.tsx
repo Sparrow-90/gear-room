@@ -78,7 +78,7 @@ export function AccountMenu({
   };
 
   const icon = (children: ReactNode) => (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">{children}</svg>
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">{children}</svg>
   );
 
   return (

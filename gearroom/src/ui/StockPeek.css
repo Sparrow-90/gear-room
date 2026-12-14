@@ -20,7 +20,7 @@
   background: var(--panel);
   border: 0;
   border-top: var(--line);
-  box-shadow: 0 -8px 0 0 rgb(0 0 0 / 0.06);
+  box-shadow: var(--shadow-sheet);
   cursor: pointer;
   animation: stock-peek-in var(--d-panel) var(--ease-out);
 }
@@ -35,7 +35,7 @@
 .stock-peek__warn[data-warn] { background: var(--accent); color: var(--accent-ink); }
 .stock-peek__warn[data-warn] b { color: var(--accent-ink); }
 .stock-peek__chev { padding: 8px 16px 12px; font-size: var(--text-label); }
-.stock-peek:hover { background: var(--bg); }
+@media (hover: hover) { .stock-peek:hover { background: var(--bg); } } /* touch: no :hover latched after a tap */
 .stock-peek:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
 @keyframes stock-peek-in { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .stock-peek { animation: none; } }

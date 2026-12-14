@@ -60,6 +60,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
     exitAnim(() => (s.dialog === 'welcome' ? s.dismissWelcome(null) : closeCards()));
   });
 
+  // The welcome screen opens with focus on its title too (focusFirst), not on „Pokaż samouczek”: same reason as below.
   // Entering the cards (from the welcome screen or from Help): focus the card title, not „Dalej”. A button focused
   // by script shows its focus ring before any key press; the title has none, is read out first and keeps the arrows working.
   useEffect(() => {
@@ -97,7 +98,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
           <Art base="/tutorial/welcome" alt="" />
           <div className="welcome__body">
             <span className="welcome__eyebrow">{workspaceName}</span>
-            <h2 id={titleId} className="welcome__title">{WELCOME.title}</h2>
+            <h2 ref={focusFirst} id={titleId} tabIndex={-1} className="welcome__title">{WELCOME.title}</h2>
             <p className="welcome__lead">{WELCOME.lead}</p>
             <ul className="welcome__points">
               {WELCOME.points.map((p) => <li key={p}>{p}</li>)}
@@ -105,7 +106,7 @@ function OpenWelcomeDialog({ hasExplore }: { hasExplore: boolean }) {
           </div>
           <div className="welcome__actions">
             <button type="button" className="welcome__ghost" onClick={() => exit(() => store().dismissWelcome(null))}>{WELCOME.secondary}</button>
-            <button ref={focusFirst} type="button" className="btn btn--primary welcome__primary" onClick={() => store().dismissWelcome('cards')}>{WELCOME.primary}</button>
+            <button type="button" className="btn btn--primary welcome__primary" onClick={() => store().dismissWelcome('cards')}>{WELCOME.primary}</button>
           </div>
           <p className="welcome__hint">{WELCOME.hint}</p>
         </div>

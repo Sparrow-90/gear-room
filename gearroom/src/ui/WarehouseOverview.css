@@ -26,7 +26,7 @@
 .overview__who { border-top: var(--line); }
 .overview__row, .overview__ev { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); text-align: left; background: transparent; border: 0; border-bottom: var(--line-soft); }
 button.overview__row, button.overview__ev { cursor: pointer; }
-button.overview__row:hover, button.overview__ev:hover { background: var(--bg); }
+@media (hover: hover) { button.overview__row:hover, button.overview__ev:hover { background: var(--bg); } } /* touch: no :hover latched after a tap */
 button.overview__row:focus-visible, button.overview__ev:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .overview__row { padding: 8px 4px; font-size: var(--text-ui); }
 .overview__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

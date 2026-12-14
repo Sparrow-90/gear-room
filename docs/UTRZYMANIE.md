@@ -107,6 +107,10 @@ Domena + Resend (lub inny dostawca SMTP): w Supabase zmieniasz tylko ustawienia 
 - **Wersaliki:** `--track-label` (0,06 em) dla etykiet, `--track-button` (0,04 em) dla przycisków; kod kreskowy ma własny, szeroki odstęp.
 - **Pola na telefonie mają 16 px** (reguła w `globals.css`), inaczej Safari na iOS przybliża stronę. Nowe pole nie potrzebuje nic dopisywać.
 - **JetBrains Mono jest ładowany w wagach 400 i 700.** Nie używaj 600 (przeglądarka i tak pokaże 700).
+- **Cienie:** `--shadow-pop` (menu, dymki), `--shadow-dialog` (okna), `--shadow-sheet` (panele i okna przyklejone do dołu na telefonie). Główne przyciski są płaskie, bez cienia.
+- **Ikony:** linia `--icon-stroke` (2,5 px na ekranie, `vector-effect: non-scaling-stroke`), kolor zawsze `currentColor`.
+- **Zaznaczony wiersz:** `--selected-bar` + `--selected-bg` (czarny pasek, nie pomarańczowy: pomarańcz = główna akcja / uwaga).
+- **`:hover` tylko w `@media (hover: hover)`**, inaczej na telefonie podświetlenie zostaje po stuknięciu.
 - **Nazwy sprzętu na ekranie** przechodzą przez `noBreakHyphen` (`src/ui/displayName.ts`), żeby „24‑70” się nie łamało. Zapisane dane i wyszukiwanie zostają bez zmian.
 
 ## Bezpieczeństwo — zasady

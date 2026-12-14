@@ -58,7 +58,7 @@
 .team-history__entries li:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .team-history__error { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .team-link-btn { justify-self: start; padding: 0; font: inherit; font-weight: 700; color: var(--ink); background: none; border: 0; text-decoration: underline; cursor: pointer; }
-.team-link-btn:hover { background: var(--accent); color: var(--accent-ink); }
+@media (hover: hover) { .team-link-btn:hover { background: var(--accent); color: var(--accent-ink); } } /* touch: no :hover latched after a tap */
 .team-link-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Invite form: stacked in the panel. */
